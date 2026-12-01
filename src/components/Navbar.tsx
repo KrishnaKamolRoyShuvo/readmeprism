@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react';
+import { Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
+
+interface NavbarProps {
+  base: string;
+}
+
+function GitHubIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.06 11.06 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+    </svg>
+  );
+}
+
+export default function Navbar({ base }: NavbarProps) {
+  const [isDark, setIsDark] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setIsDark(document.documentElement.classList.contains('dark'));
+
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const toggleTheme = () => {
+    const nextDark = !isDark;
+    setIsDark(nextDark);
+    document.documentElement.classList.toggle('dark', nextDark);
+    localStorage.setItem('rp-theme', nextDark ? 'dark' : 'light');
+  };
+
+  const links = [
+    { label: 'Builder', href: `${base}#builder` },
+    { label: 'CV to README', href: `${base}cv-to-github-readme/` },
+    { label: 'Templates', href: `${base}templates/` },
+    { label: 'Guide', href: `${base}guide/` },
+  ];
+
+  return (
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? 'bg-white/75 dark:bg-[#050507]/75 backdrop-blur-xl border-b border-slate-900/10 dark:border-white/10 shadow-sm'
+          : 'bg-transparent border-b border-transparent'
+      }`}
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
+        {/* Brand */}
+        <a href={base} className="flex items-center gap-3 group">
+          <div className="relative">
+            <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2] opacity-55 group-hover:opacity-90 blur-md transition-opacity duration-300" />
+            <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2] flex items-center justify-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)]">
+              <Sparkles className="w-5 h-5 text-white" />
+            </div>
+          </div>
+          <span className="text-lg font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2]">
+            ReadmePrism
+          </span>
+        </a>
+
+        {/* Desktop Nav */}
+        <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          {links.map((item) => (
+            <a
+              key={item.label}
+              href={item.href}
+              className="px-3.5 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] transition-colors"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
+            title={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/70 dark:bg-white/[0.07] border border-slate-900/10 dark:border-white/12 hover:border-[#0a84ff]/50 transition-all cursor-pointer"
+          >
+            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[#5e5ce6]" />}
+            <span className="hidden sm:inline">{isDark ? 'Day' : 'Night'}</span>
+          </button>
+
+          <a
+            href="https://github.com/KrishnaKamolRoyShuvo/readmeprism"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2] hover:opacity-90 transition-opacity shadow-sm"
+          >
+            <GitHubIcon className="w-4 h-4" />
+            <span>Star Free</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label="Toggle menu"
+            className="md:hidden p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-900/10 dark:hover:bg-white/10"
+          >
+            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Drawer */}
+      {menuOpen && (
+        <div className="md:hidden px-4 pb-4 pt-2 bg-white/90 dark:bg-[#0a0b10]/95 backdrop-blur-xl border-b border-slate-900/10 dark:border-white/10">
+          <div className="flex flex-col gap-1">
+            {links.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className="px-3 py-2.5 rounded-xl text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
