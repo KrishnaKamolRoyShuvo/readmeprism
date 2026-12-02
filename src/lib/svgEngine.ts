@@ -1,4 +1,11 @@
-import { resolveDropdownValue, type ProfileData, type ProjectItem } from './types';
+import {
+  FONT_PRESETS,
+  resolveDropdownValue,
+  type BorderStyle,
+  type CornerRadiusStyle,
+  type ProfileData,
+  type ProjectItem,
+} from './types';
 
 export interface GeneratedBundle {
   readmeMarkdown: string;
@@ -7,9 +14,6 @@ export interface GeneratedBundle {
 
 const SILENT_ATTRIBUTION =
   'Crafted with ReadmePrism (https://krishnakamolroyshuvo.github.io/readmeprism/) by Krishna Kamol Roy Shuvo';
-
-const SANS = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
-const MONO = "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace";
 
 function escapeXml(input: string): string {
   return input
@@ -52,8 +56,110 @@ function wrapText(text: string, maxChars: number, maxLines: number): string[] {
   return lines;
 }
 
+interface ResolvedTokens {
+  sans: string;
+  mono: string;
+  isLight: boolean;
+  bg: string;
+  surface: string;
+  titleColor: string;
+  bodyColor: string;
+  mutedColor: string;
+  dividerColor: string;
+  innerSheen: string;
+  radiusLg: number;
+  radiusMd: number;
+  pillRadius: number;
+  borderStyle: BorderStyle;
+}
+
+function getTokens(profile: ProfileData): ResolvedTokens {
+  const font = FONT_PRESETS.find((f) => f.id === profile.design.fontId) ?? FONT_PRESETS[0];
+  const isLight = profile.design.surfaceMode === 'light';
+
+  const radiusMap: Record<CornerRadiusStyle, { lg: number; md: number; pill: number }> = {
+    sharp: { lg: 4, md: 4, pill: 4 },
+    rounded: { lg: 18, md: 12, pill: 18 },
+    pill: { lg: 28, md: 18, pill: 19 },
+  };
+  const rad = radiusMap[profile.design.radius];
+
+  // Auto-adapt surface/bg when user flips Light <-> Dark SVG mode manually
+  const darkHexLooksLight = /^#(f|e|d)/i.test(profile.theme.bannerBg.trim());
+  const bg = isLight
+    ? darkHexLooksLight
+      ? profile.theme.bannerBg
+      : '#F6F8FA'
+    : darkHexLooksLight
+      ? '#0D1117'
+      : profile.theme.bannerBg;
+
+  const surface = isLight
+    ? /^#(f|e)/i.test(profile.theme.surface.trim())
+      ? profile.theme.surface
+      : '#FFFFFF'
+    : /^#(f|e)/i.test(profile.theme.surface.trim())
+      ? '#161B22'
+      : profile.theme.surface;
+
+  return {
+    sans: font.sans,
+    mono: font.mono,
+    isLight,
+    bg,
+    surface,
+    titleColor: isLight ? '#1F2328' : '#FFFFFF',
+    bodyColor: isLight ? '#32383F' : '#C9D1D9',
+    mutedColor: isLight ? '#656D76' : '#8B949E',
+    dividerColor: isLight ? 'rgba(31, 35, 40, 0.10)' : 'rgba(255, 255, 255, 0.08)',
+    innerSheen: isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.03)',
+    radiusLg: rad.lg,
+    radiusMd: rad.md,
+    pillRadius: rad.pill,
+    borderStyle: profile.design.borderStyle,
+  };
+}
+
+function renderCardFrame(
+  w: number,
+  h: number,
+  radius: number,
+  fill: string,
+  primary: string,
+  tokens: ResolvedTokens,
+  gradId?: string
+): string {
+  const { borderStyle, isLight } = tokens;
+
+  if (borderStyle === 'brutalist') {
+    const shadowColor = isLight ? '#1F2328' : primary;
+    return `
+  <rect x="6" y="6" width="${w - 7}" height="${h - 7}" rx="${radius}" fill="${shadowColor}" fill-opacity="${
+      isLight ? '0.88' : '0.45'
+    }" />
+  <rect x="1" y="1" width="${w - 7}" height="${h - 7}" rx="${radius}" fill="${fill}" stroke="${
+      isLight ? '#1F2328' : primary
+    }" stroke-width="2.2" />`;
+  }
+
+  if (borderStyle === 'none') {
+    return `<rect x="0" y="0" width="${w}" height="${h}" rx="${radius}" fill="${fill}" />`;
+  }
+
+  if (borderStyle === 'gradient' && gradId) {
+    return `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${radius}" fill="${fill}" stroke="url(#${gradId})" stroke-width="1.5" />`;
+  }
+
+  return `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${radius}" fill="${fill}" stroke="${primary}" stroke-opacity="${
+    isLight ? '0.32' : '0.28'
+  }" stroke-width="1.2" />`;
+}
+
 function makeBannerSvg(profile: ProfileData): string {
-  const { primary, accent, bannerBg, surface } = profile.theme;
+  const t = getTokens(profile);
+  const { primary, accent } = profile.theme;
+  const { texture, headerAlign } = profile.design;
+
   const name = escapeXml(profile.name.trim() || profile.username.trim() || 'Developer Name');
   const role = escapeXml(
     resolveDropdownValue(profile.rolePreset, profile.roleCustom) || 'Software Engineer'
@@ -61,61 +167,91 @@ function makeBannerSvg(profile: ProfileData): string {
   const status = escapeXml(resolveDropdownValue(profile.statusPreset, profile.statusCustom));
   const location = escapeXml(profile.location.trim());
 
+  const isLeft = headerAlign === 'left';
+  const textX = isLeft ? 44 : 450;
+  const textAnchor = isLeft ? 'start' : 'middle';
+
   const pillWidth = Math.min(430, Math.max(170, status.length * 7.2 + 44));
-  const pillX = (900 - pillWidth) / 2;
+  const pillX = isLeft ? 44 : (900 - pillWidth) / 2;
+
+  const patternStroke = t.isLight ? '#1F2328' : '#FFFFFF';
+  const patternOpacity = t.isLight ? '0.055' : '0.045';
+
+  let textureDefs = '';
+  let textureOverlay = '';
+
+  if (texture === 'grid') {
+    textureDefs = `<pattern id="rp-tex" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="${patternStroke}" stroke-opacity="${patternOpacity}" stroke-width="1" />
+    </pattern>`;
+    textureOverlay = `<rect x="2" y="2" width="892" height="232" rx="${t.radiusLg}" fill="url(#rp-tex)" />`;
+  } else if (texture === 'dots') {
+    textureDefs = `<pattern id="rp-tex" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.2" fill="${patternStroke}" fill-opacity="${
+        t.isLight ? '0.11' : '0.09'
+      }" />
+    </pattern>`;
+    textureOverlay = `<rect x="2" y="2" width="892" height="232" rx="${t.radiusLg}" fill="url(#rp-tex)" />`;
+  } else if (texture === 'scanlines') {
+    textureDefs = `<pattern id="rp-tex" width="6" height="6" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="6" y2="0" stroke="${primary}" stroke-opacity="0.11" stroke-width="1.5" />
+    </pattern>`;
+    textureOverlay = `<rect x="2" y="2" width="892" height="232" rx="${t.radiusLg}" fill="url(#rp-tex)" />`;
+  } else if (texture === 'orbs') {
+    textureDefs = `<radialGradient id="orb-l" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(145 55) scale(240 145)">
+      <stop offset="0%" stop-color="${primary}" stop-opacity="${t.isLight ? '0.18' : '0.32'}" />
+      <stop offset="100%" stop-color="${primary}" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="orb-r" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(765 185) scale(250 150)">
+      <stop offset="0%" stop-color="${accent}" stop-opacity="${t.isLight ? '0.16' : '0.26'}" />
+      <stop offset="100%" stop-color="${accent}" stop-opacity="0" />
+    </radialGradient>`;
+    textureOverlay = `<rect x="2" y="2" width="892" height="232" rx="${t.radiusLg}" fill="url(#orb-l)" />
+    <rect x="2" y="2" width="892" height="232" rx="${t.radiusLg}" fill="url(#orb-r)" />`;
+  }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="240" viewBox="0 0 900 240" fill="none">
   <desc>${SILENT_ATTRIBUTION}</desc>
   <defs>
     <linearGradient id="bg-grad" x1="0" y1="0" x2="900" y2="240" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${bannerBg}" />
-      <stop offset="55%" stop-color="${surface}" />
-      <stop offset="100%" stop-color="${bannerBg}" />
+      <stop offset="0%" stop-color="${t.bg}" />
+      <stop offset="55%" stop-color="${t.surface}" />
+      <stop offset="100%" stop-color="${t.bg}" />
     </linearGradient>
-    <linearGradient id="title-grad" x1="220" y1="60" x2="680" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" />
+    <linearGradient id="title-grad" x1="160" y1="60" x2="720" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${t.titleColor}" />
       <stop offset="55%" stop-color="${primary}" />
       <stop offset="100%" stop-color="${accent}" />
     </linearGradient>
     <linearGradient id="border-grad" x1="0" y1="0" x2="900" y2="240" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${primary}" stop-opacity="0.55" />
-      <stop offset="50%" stop-color="${accent}" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="${primary}" stop-opacity="0.55" />
+      <stop offset="0%" stop-color="${primary}" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="${accent}" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="${primary}" stop-opacity="0.65" />
     </linearGradient>
-    <radialGradient id="orb-left" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(135 55) scale(230 140)">
-      <stop offset="0%" stop-color="${primary}" stop-opacity="0.34" />
-      <stop offset="100%" stop-color="${primary}" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="orb-right" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(770 190) scale(250 150)">
-      <stop offset="0%" stop-color="${accent}" stop-opacity="0.28" />
-      <stop offset="100%" stop-color="${accent}" stop-opacity="0" />
-    </radialGradient>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1" />
-    </pattern>
+    ${textureDefs}
   </defs>
 
-  <rect x="1" y="1" width="898" height="238" rx="22" fill="url(#bg-grad)" stroke="url(#border-grad)" stroke-width="1.5" />
-  <rect x="1" y="1" width="898" height="238" rx="22" fill="url(#grid)" />
-  <rect x="1" y="1" width="898" height="238" rx="22" fill="url(#orb-left)" />
-  <rect x="1" y="1" width="898" height="238" rx="22" fill="url(#orb-right)" />
+  ${renderCardFrame(900, 240, t.radiusLg, 'url(#bg-grad)', primary, t, 'border-grad')}
+  ${textureOverlay}
 
-  <rect x="24" y="20" width="852" height="200" rx="16" fill="#FFFFFF" fill-opacity="0.03" stroke="#FFFFFF" stroke-opacity="0.08" />
-
-  <text x="450" y="92" text-anchor="middle" fill="url(#title-grad)" font-family="${SANS}" font-size="38" font-weight="800" letter-spacing="-0.5">
+  <text x="${textX}" y="92" text-anchor="${textAnchor}" fill="url(#title-grad)" font-family="${t.sans}" font-size="38" font-weight="800" letter-spacing="-0.5">
     ${name}
   </text>
 
-  <text x="450" y="130" text-anchor="middle" fill="#E6EDF3" fill-opacity="0.92" font-family="${SANS}" font-size="16" font-weight="600">
+  <text x="${textX}" y="130" text-anchor="${textAnchor}" fill="${t.bodyColor}" font-family="${t.sans}" font-size="16" font-weight="600">
     ${role}${location ? `  ·  ${location}` : ''}
   </text>
 
   ${
     status
       ? `<g>
-    <rect x="${pillX}" y="156" width="${pillWidth}" height="34" rx="17" fill="${primary}" fill-opacity="0.14" stroke="${primary}" stroke-opacity="0.55" stroke-width="1.2" />
+    <rect x="${pillX}" y="156" width="${pillWidth}" height="34" rx="${t.pillRadius}" fill="${primary}" fill-opacity="${
+          t.isLight ? '0.12' : '0.15'
+        }" stroke="${primary}" stroke-opacity="0.55" stroke-width="1.2" />
     <circle cx="${pillX + 20}" cy="173" r="4" fill="${accent}" />
-    <text x="${pillX + pillWidth / 2 + 6}" y="173.5" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-family="${MONO}" font-size="12" font-weight="600">
+    <text x="${pillX + pillWidth / 2 + 6}" y="173.5" text-anchor="middle" dominant-baseline="central" fill="${
+          t.titleColor
+        }" font-family="${t.mono}" font-size="12" font-weight="600">
       ${status}
     </text>
   </g>`
@@ -124,33 +260,33 @@ function makeBannerSvg(profile: ProfileData): string {
 </svg>`;
 }
 
-function makePillButtonSvg(
-  label: string,
-  primary: string,
-  accent: string,
-  surface: string
-): string {
+function makePillButtonSvg(label: string, profile: ProfileData): string {
+  const t = getTokens(profile);
+  const { primary, accent } = profile.theme;
   const safeLabel = escapeXml(label);
   const width = Math.max(128, Math.round(label.length * 8.2 + 48));
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="38" viewBox="0 0 ${width} 38" fill="none">
   <desc>${SILENT_ATTRIBUTION}</desc>
   <defs>
     <linearGradient id="pill-stroke" x1="0" y1="0" x2="${width}" y2="38" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${primary}" stop-opacity="0.85" />
-      <stop offset="100%" stop-color="${accent}" stop-opacity="0.75" />
+      <stop offset="0%" stop-color="${primary}" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="${accent}" stop-opacity="0.78" />
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="${width - 2}" height="36" rx="18" fill="${surface}" stroke="url(#pill-stroke)" stroke-width="1.4" />
-  <rect x="2" y="2" width="${width - 4}" height="17" rx="16" fill="#FFFFFF" fill-opacity="0.05" />
+  ${renderCardFrame(width, 38, t.pillRadius, t.surface, primary, t, 'pill-stroke')}
   <circle cx="18" cy="19" r="3.5" fill="${accent}" />
-  <text x="${width / 2 + 5}" y="19.5" text-anchor="middle" dominant-baseline="central" fill="#E6EDF3" font-family="${MONO}" font-size="12.5" font-weight="600">
+  <text x="${width / 2 + 5}" y="19.5" text-anchor="middle" dominant-baseline="central" fill="${
+    t.titleColor
+  }" font-family="${t.mono}" font-size="12.5" font-weight="600">
     ${safeLabel}
   </text>
 </svg>`;
 }
 
 function makeFactsSvg(profile: ProfileData): string {
-  const { primary, accent, surface, bannerBg } = profile.theme;
+  const t = getTokens(profile);
+  const { primary, accent } = profile.theme;
   const education =
     resolveDropdownValue(profile.educationPreset, profile.educationCustom) || 'Software Engineering';
   const focus = profile.focusArea.trim() || profile.skills.slice(0, 3).join(', ') || 'Web & Systems';
@@ -170,27 +306,26 @@ function makeFactsSvg(profile: ProfileData): string {
       const x = idx * (colW + gap);
       const safeVal = escapeXml(item.val.length > 32 ? `${item.val.slice(0, 31)}…` : item.val);
       return `<g transform="translate(${x} 0)">
-    <rect x="0.75" y="0.75" width="${colW - 1.5}" height="74.5" rx="14" fill="${surface}" stroke="${primary}" stroke-opacity="0.28" stroke-width="1.2" />
-    <rect x="1" y="1" width="${colW - 2}" height="32" rx="13" fill="#FFFFFF" fill-opacity="0.03" />
-    <text x="18" y="27" fill="${idx === 1 ? accent : primary}" font-family="${MONO}" font-size="10.5" font-weight="700" letter-spacing="1.2">
+    ${renderCardFrame(colW, 76, t.radiusMd, t.surface, primary, t)}
+    <text x="18" y="27" fill="${idx === 1 ? accent : primary}" font-family="${t.mono}" font-size="10.5" font-weight="700" letter-spacing="1.2">
       ${item.tag}
     </text>
-    <text x="18" y="53" fill="#E6EDF3" font-family="${SANS}" font-size="13.5" font-weight="600">
+    <text x="18" y="53" fill="${t.titleColor}" font-family="${t.sans}" font-size="13.5" font-weight="600">
       ${safeVal}
     </text>
   </g>`;
     })
     .join('\n  ');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="76" viewBox="0 0 900 76" fill="none">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="78" viewBox="0 0 900 78" fill="none">
   <desc>${SILENT_ATTRIBUTION}</desc>
-  <rect width="900" height="76" rx="16" fill="${bannerBg}" fill-opacity="0" />
   ${cards}
 </svg>`;
 }
 
 function makeAboutSvg(profile: ProfileData): string {
-  const { primary, accent, surface, bannerBg } = profile.theme;
+  const t = getTokens(profile);
+  const { primary, accent } = profile.theme;
   const role = resolveDropdownValue(profile.rolePreset, profile.roleCustom) || 'Software Engineer';
   const fallbackBio = `Hi! I'm ${profile.name.trim() || profile.username.trim() || 'a developer'}, a ${role} focused on building fast, reliable, and user-friendly software.`;
   const lines = wrapText(profile.bio.trim() || fallbackBio, 96, 4);
@@ -199,7 +334,7 @@ function makeAboutSvg(profile: ProfileData): string {
   const textLines = lines
     .map(
       (line, idx) =>
-        `<text x="28" y="${66 + idx * 24}" fill="#C9D1D9" font-family="${SANS}" font-size="14.5" font-weight="400">${escapeXml(
+        `<text x="28" y="${66 + idx * 24}" fill="${t.bodyColor}" font-family="${t.sans}" font-size="14.5" font-weight="400">${escapeXml(
           line
         )}</text>`
     )
@@ -209,13 +344,17 @@ function makeAboutSvg(profile: ProfileData): string {
   <desc>${SILENT_ATTRIBUTION}</desc>
   <defs>
     <linearGradient id="about-bg" x1="0" y1="0" x2="900" y2="${height}" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${surface}" />
-      <stop offset="100%" stop-color="${bannerBg}" />
+      <stop offset="0%" stop-color="${t.surface}" />
+      <stop offset="100%" stop-color="${t.bg}" />
+    </linearGradient>
+    <linearGradient id="about-border" x1="0" y1="0" x2="900" y2="${height}" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${primary}" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="${accent}" stop-opacity="0.35" />
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="898" height="${height - 2}" rx="18" fill="url(#about-bg)" stroke="${primary}" stroke-opacity="0.3" stroke-width="1.3" />
-  <rect x="1" y="1" width="5" height="${height - 2}" rx="2.5" fill="${accent}" fill-opacity="0.85" />
-  <text x="28" y="34" fill="${primary}" font-family="${MONO}" font-size="11.5" font-weight="700" letter-spacing="1.4">
+  ${renderCardFrame(900, height, t.radiusLg, 'url(#about-bg)', primary, t, 'about-border')}
+  <rect x="1" y="1" width="5" height="${height - 4}" rx="2.5" fill="${accent}" fill-opacity="0.9" />
+  <text x="28" y="34" fill="${primary}" font-family="${t.mono}" font-size="11.5" font-weight="700" letter-spacing="1.4">
     ABOUT ME
   </text>
   ${textLines}
@@ -223,7 +362,8 @@ function makeAboutSvg(profile: ProfileData): string {
 }
 
 function makeStatsSvg(profile: ProfileData): string {
-  const { primary, accent, surface, bannerBg } = profile.theme;
+  const t = getTokens(profile);
+  const { primary, accent } = profile.theme;
   const metrics = [
     { label: 'PUBLIC REPOS', value: String(profile.publicRepos || profile.projects.length || 0) },
     { label: 'TOTAL STARS', value: String(profile.totalStars || 0) },
@@ -231,7 +371,7 @@ function makeStatsSvg(profile: ProfileData): string {
     { label: 'CORE SKILLS', value: String(profile.skills.length) },
   ];
 
-  const cardW = 205;
+  const cardW = 204;
   const gap = 16;
   const startX = 16;
 
@@ -239,12 +379,14 @@ function makeStatsSvg(profile: ProfileData): string {
     .map((m, i) => {
       const x = startX + i * (cardW + gap);
       const highlight = i % 2 === 0 ? primary : accent;
-      return `<g transform="translate(${x} 20)">
-    <rect width="${cardW}" height="74" rx="12" fill="#FFFFFF" fill-opacity="0.035" stroke="#FFFFFF" stroke-opacity="0.09" />
-    <text x="18" y="27" fill="#8B949E" font-family="${MONO}" font-size="10.5" font-weight="700" letter-spacing="1.1">
+      return `<g transform="translate(${x} 19)">
+    <rect width="${cardW}" height="74" rx="${t.radiusMd}" fill="${
+        t.isLight ? '#000000' : '#FFFFFF'
+      }" fill-opacity="${t.isLight ? '0.03' : '0.04'}" stroke="${t.dividerColor}" />
+    <text x="18" y="27" fill="${t.mutedColor}" font-family="${t.mono}" font-size="10.5" font-weight="700" letter-spacing="1.1">
       ${m.label}
     </text>
-    <text x="18" y="57" fill="${highlight}" font-family="${SANS}" font-size="24" font-weight="800">
+    <text x="18" y="57" fill="${highlight}" font-family="${t.sans}" font-size="24" font-weight="800">
       ${escapeXml(m.value)}
     </text>
   </g>`;
@@ -255,17 +397,22 @@ function makeStatsSvg(profile: ProfileData): string {
   <desc>${SILENT_ATTRIBUTION}</desc>
   <defs>
     <linearGradient id="stats-bg" x1="0" y1="0" x2="900" y2="114" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${bannerBg}" />
-      <stop offset="100%" stop-color="${surface}" />
+      <stop offset="0%" stop-color="${t.bg}" />
+      <stop offset="100%" stop-color="${t.surface}" />
+    </linearGradient>
+    <linearGradient id="stats-border" x1="0" y1="0" x2="900" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${primary}" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="${accent}" stop-opacity="0.35" />
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="898" height="112" rx="18" fill="url(#stats-bg)" stroke="${primary}" stroke-opacity="0.28" stroke-width="1.3" />
+  ${renderCardFrame(900, 114, t.radiusLg, 'url(#stats-bg)', primary, t, 'stats-border')}
   ${boxes}
 </svg>`;
 }
 
 function makeTechStackSvg(profile: ProfileData): string {
-  const { primary, accent, surface, bannerBg } = profile.theme;
+  const t = getTokens(profile);
+  const { primary, accent } = profile.theme;
   const skills = profile.skills.length > 0 ? profile.skills : ['TypeScript', 'React', 'Node.js'];
 
   const padX = 28;
@@ -302,14 +449,19 @@ function makeTechStackSvg(profile: ProfileData): string {
     cursorX += w + gapX;
   });
 
-  const height = cursorY + pillH + 26;
+  const height = cursorY + pillH + 28;
+  const badgeRadius = Math.min(16, t.radiusMd);
 
   const pillNodes = placed
     .map((p) => {
       const stroke = p.useAccent ? accent : primary;
       return `<g transform="translate(${p.x} ${p.y})">
-    <rect width="${p.w}" height="${pillH}" rx="10" fill="${stroke}" fill-opacity="0.12" stroke="${stroke}" stroke-opacity="0.45" stroke-width="1.1" />
-    <text x="${p.w / 2}" y="${pillH / 2 + 0.5}" text-anchor="middle" dominant-baseline="central" fill="#E6EDF3" font-family="${MONO}" font-size="12" font-weight="600">
+    <rect width="${p.w}" height="${pillH}" rx="${badgeRadius}" fill="${stroke}" fill-opacity="${
+        t.isLight ? '0.10' : '0.13'
+      }" stroke="${stroke}" stroke-opacity="0.48" stroke-width="1.1" />
+    <text x="${p.w / 2}" y="${pillH / 2 + 0.5}" text-anchor="middle" dominant-baseline="central" fill="${
+        t.titleColor
+      }" font-family="${t.mono}" font-size="12" font-weight="600">
       ${escapeXml(p.label)}
     </text>
   </g>`;
@@ -320,12 +472,16 @@ function makeTechStackSvg(profile: ProfileData): string {
   <desc>${SILENT_ATTRIBUTION}</desc>
   <defs>
     <linearGradient id="stack-bg" x1="0" y1="0" x2="900" y2="${height}" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${surface}" />
-      <stop offset="100%" stop-color="${bannerBg}" />
+      <stop offset="0%" stop-color="${t.surface}" />
+      <stop offset="100%" stop-color="${t.bg}" />
+    </linearGradient>
+    <linearGradient id="stack-border" x1="0" y1="0" x2="900" y2="${height}" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${primary}" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="${accent}" stop-opacity="0.35" />
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="898" height="${height - 2}" rx="18" fill="url(#stack-bg)" stroke="${primary}" stroke-opacity="0.28" stroke-width="1.3" />
-  <text x="28" y="34" fill="${primary}" font-family="${MONO}" font-size="11.5" font-weight="700" letter-spacing="1.4">
+  ${renderCardFrame(900, height, t.radiusLg, 'url(#stack-bg)', primary, t, 'stack-border')}
+  <text x="28" y="34" fill="${primary}" font-family="${t.mono}" font-size="11.5" font-weight="700" letter-spacing="1.4">
     TECH STACK &amp; TOOLS
   </text>
   ${pillNodes}
@@ -333,7 +489,8 @@ function makeTechStackSvg(profile: ProfileData): string {
 }
 
 function makeProjectCardSvg(project: ProjectItem, profile: ProfileData): string {
-  const { primary, accent, surface, bannerBg } = profile.theme;
+  const t = getTokens(profile);
+  const { primary, accent } = profile.theme;
   const title = escapeXml((project.name.trim() || 'Featured Project').slice(0, 32));
   const stack = escapeXml((project.stack.trim() || 'Open Source').slice(0, 36));
   const descLines = wrapText(
@@ -347,7 +504,7 @@ function makeProjectCardSvg(project: ProjectItem, profile: ProfileData): string 
   const descSvg = descLines
     .map(
       (line, idx) =>
-        `<text x="22" y="${74 + idx * 20}" fill="#9CA3AF" font-family="${SANS}" font-size="13">${escapeXml(
+        `<text x="22" y="${72 + idx * 20}" fill="${t.mutedColor}" font-family="${t.sans}" font-size="13">${escapeXml(
           line
         )}</text>`
     )
@@ -357,35 +514,39 @@ function makeProjectCardSvg(project: ProjectItem, profile: ProfileData): string 
   <desc>${SILENT_ATTRIBUTION}</desc>
   <defs>
     <linearGradient id="proj-bg" x1="0" y1="0" x2="436" y2="148" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${surface}" />
-      <stop offset="100%" stop-color="${bannerBg}" />
+      <stop offset="0%" stop-color="${t.surface}" />
+      <stop offset="100%" stop-color="${t.bg}" />
+    </linearGradient>
+    <linearGradient id="proj-border" x1="0" y1="0" x2="436" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${primary}" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="${accent}" stop-opacity="0.35" />
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="434" height="146" rx="16" fill="url(#proj-bg)" stroke="${primary}" stroke-opacity="0.32" stroke-width="1.3" />
-  <rect x="1" y="1" width="434" height="44" rx="15" fill="#FFFFFF" fill-opacity="0.025" />
+  ${renderCardFrame(436, 148, t.radiusLg, 'url(#proj-bg)', primary, t, 'proj-border')}
 
   <circle cx="26" cy="29" r="4.5" fill="${accent}" />
-  <text x="40" y="34" fill="#FFFFFF" font-family="${SANS}" font-size="16" font-weight="700">
+  <text x="40" y="34" fill="${t.titleColor}" font-family="${t.sans}" font-size="16" font-weight="700">
     ${title}
   </text>
 
   ${descSvg}
 
-  <line x1="22" y1="112" x2="414" y2="112" stroke="#FFFFFF" stroke-opacity="0.08" />
-  <text x="22" y="132" fill="${primary}" font-family="${MONO}" font-size="11.5" font-weight="600">
+  <line x1="22" y1="110" x2="412" y2="110" stroke="${t.dividerColor}" />
+  <text x="22" y="130" fill="${primary}" font-family="${t.mono}" font-size="11.5" font-weight="600">
     ${stack}
   </text>
-  <text x="414" y="132" text-anchor="end" fill="${accent}" font-family="${MONO}" font-size="11.5" font-weight="700">
+  <text x="412" y="130" text-anchor="end" fill="${accent}" font-family="${t.mono}" font-size="11.5" font-weight="700">
     ${escapeXml(starsBadge)}
   </text>
 </svg>`;
 }
 
 function makeJourneySvg(profile: ProfileData): string {
-  const { primary, accent, surface, bannerBg } = profile.theme;
+  const t = getTokens(profile);
+  const { primary, accent } = profile.theme;
   const items = profile.journey.filter((j) => j.title.trim() || j.organization.trim()).slice(0, 4);
   const rowH = 68;
-  const height = 66 + items.length * rowH;
+  const height = 68 + items.length * rowH;
 
   const rows = items
     .map((item, idx) => {
@@ -402,15 +563,15 @@ function makeJourneySvg(profile: ProfileData): string {
         ? `<line x1="34" y1="22" x2="34" y2="${rowH + 6}" stroke="${primary}" stroke-opacity="0.3" stroke-width="1.5" />`
         : ''
     }
-    <text x="54" y="18" fill="#FFFFFF" font-family="${SANS}" font-size="14.5" font-weight="700">
+    <text x="54" y="18" fill="${t.titleColor}" font-family="${t.sans}" font-size="14.5" font-weight="700">
       ${heading}
     </text>
     ${
       period
-        ? `<text x="872" y="18" text-anchor="end" fill="${accent}" font-family="${MONO}" font-size="11.5" font-weight="600">${period}</text>`
+        ? `<text x="870" y="18" text-anchor="end" fill="${accent}" font-family="${t.mono}" font-size="11.5" font-weight="600">${period}</text>`
         : ''
     }
-    <text x="54" y="40" fill="#9CA3AF" font-family="${SANS}" font-size="13">
+    <text x="54" y="40" fill="${t.mutedColor}" font-family="${t.sans}" font-size="13">
       ${detail || 'Building software, collaborating across teams, and shipping clean solutions.'}
     </text>
   </g>`;
@@ -421,12 +582,16 @@ function makeJourneySvg(profile: ProfileData): string {
   <desc>${SILENT_ATTRIBUTION}</desc>
   <defs>
     <linearGradient id="journey-bg" x1="0" y1="0" x2="900" y2="${height}" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${surface}" />
-      <stop offset="100%" stop-color="${bannerBg}" />
+      <stop offset="0%" stop-color="${t.surface}" />
+      <stop offset="100%" stop-color="${t.bg}" />
+    </linearGradient>
+    <linearGradient id="journey-border" x1="0" y1="0" x2="900" y2="${height}" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${primary}" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="${accent}" stop-opacity="0.35" />
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="898" height="${height - 2}" rx="18" fill="url(#journey-bg)" stroke="${primary}" stroke-opacity="0.28" stroke-width="1.3" />
-  <text x="28" y="34" fill="${primary}" font-family="${MONO}" font-size="11.5" font-weight="700" letter-spacing="1.4">
+  ${renderCardFrame(900, height, t.radiusLg, 'url(#journey-bg)', primary, t, 'journey-border')}
+  <text x="28" y="34" fill="${primary}" font-family="${t.mono}" font-size="11.5" font-weight="700" letter-spacing="1.4">
     EXPERIENCE &amp; JOURNEY
   </text>
   ${rows}
@@ -436,13 +601,14 @@ function makeJourneySvg(profile: ProfileData): string {
 export function generateReadmeBundle(profile: ProfileData): GeneratedBundle {
   const assets: Record<string, string> = {};
   const blocks: string[] = [];
+  const align = profile.design.headerAlign;
 
   blocks.push(`<!-- ${SILENT_ATTRIBUTION} -->`);
 
   if (profile.sections.banner) {
     assets['assets/banner.svg'] = makeBannerSvg(profile);
     blocks.push(
-      `<p align="center">\n  <img src="./assets/banner.svg" alt="${escapeXml(
+      `<p align="${align}">\n  <img src="./assets/banner.svg" alt="${escapeXml(
         profile.name || profile.username || 'Profile'
       )} Banner" width="100%" />\n</p>`
     );
@@ -468,17 +634,12 @@ export function generateReadmeBundle(profile: ProfileData): GeneratedBundle {
   if (linkDefs.length > 0) {
     const pillsMarkup = linkDefs
       .map((item) => {
-        assets[item.file] = makePillButtonSvg(
-          item.label,
-          profile.theme.primary,
-          profile.theme.accent,
-          profile.theme.surface
-        );
+        assets[item.file] = makePillButtonSvg(item.label, profile);
         return `  <a href="${item.href}" target="_blank" rel="noopener noreferrer"><img src="./${item.file}" alt="${item.label}" height="38" /></a>`;
       })
       .join('&nbsp;&nbsp;\n');
 
-    blocks.push(`<p align="center">\n${pillsMarkup}\n</p>`);
+    blocks.push(`<p align="${align}">\n${pillsMarkup}\n</p>`);
   }
 
   if (profile.sections.quickFacts) {

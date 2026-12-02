@@ -11,7 +11,7 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
+  Sliders,
   Star,
   Trash2,
   Upload,
@@ -21,14 +21,24 @@ import {
   COLOR_PRESETS,
   DEFAULT_PROFILE,
   EDUCATION_OPTIONS,
+  FONT_PRESETS,
   ROLE_OPTIONS,
   SINGLE_ACCENTS,
   SKILL_GROUPS,
   STATUS_OPTIONS,
+  TEMPLATE_PRESETS,
+  type BorderStyle,
   type ColorMode,
+  type CornerRadiusStyle,
+  type DesignConfig,
+  type FontPresetId,
+  type HeaderAlign,
   type JourneyItem,
   type ProfileData,
   type ProjectItem,
+  type SurfaceMode,
+  type TemplateId,
+  type TextureStyle,
 } from '../lib/types';
 import {
   fetchGitHubProfile,
@@ -107,7 +117,7 @@ export default function ReadmeBuilder() {
   const [loadingCv, setLoadingCv] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Smart autocomplete state (Profiles + Repositories)
+  // Smart autocomplete state
   const [searchingSuggestions, setSearchingSuggestions] = useState(false);
   const [userSuggestions, setUserSuggestions] = useState<GitHubUserSuggestion[]>([]);
   const [repoSuggestions, setRepoSuggestions] = useState<GitHubRepoSuggestion[]>([]);
@@ -124,7 +134,26 @@ export default function ReadmeBuilder() {
     ...repoSuggestions.map((repo) => ({ kind: 'repo' as const, repo })),
   ];
 
-  // Close autocomplete dropdown on outside click
+  // Apply ?template=<id> when arriving from /templates/
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tplParam = params.get('template') as TemplateId | null;
+    if (!tplParam) return;
+    const matched = TEMPLATE_PRESETS.find((t) => t.id === tplParam);
+    if (!matched) return;
+
+    setProfile((prev) => ({
+      ...prev,
+      theme: { ...matched.theme },
+      design: { ...matched.design },
+    }));
+    setActiveTab('theme');
+    setNotice({
+      type: 'success',
+      text: `Loaded "${matched.name}" template — import your GitHub username or CV above to populate it.`,
+    });
+  }, []);
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
@@ -135,7 +164,6 @@ export default function ReadmeBuilder() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Debounced live GitHub User + Repository search
   useEffect(() => {
     if (skipNextSearchRef.current) {
       skipNextSearchRef.current = false;
@@ -163,7 +191,7 @@ export default function ReadmeBuilder() {
           setDropdownOpen(res.users.length > 0 || res.repos.length > 0);
         }
       } catch {
-        // Ignore aborted requests or transient search errors
+        // Ignore aborted requests
       } finally {
         if (!controller.signal.aborted) {
           setSearchingSuggestions(false);
@@ -179,6 +207,23 @@ export default function ReadmeBuilder() {
 
   const updateField = <K extends keyof ProfileData>(key: K, val: ProfileData[K]) => {
     setProfile((prev) => ({ ...prev, [key]: val }));
+  };
+
+  const updateDesign = <K extends keyof DesignConfig>(key: K, val: DesignConfig[K]) => {
+    setProfile((prev) => ({
+      ...prev,
+      design: { ...prev.design, [key]: val },
+    }));
+  };
+
+  const applyTemplate = (templateId: TemplateId) => {
+    const tpl = TEMPLATE_PRESETS.find((t) => t.id === templateId);
+    if (!tpl) return;
+    setProfile((prev) => ({
+      ...prev,
+      theme: { ...tpl.theme },
+      design: { ...tpl.design },
+    }));
   };
 
   const mergeProfile = (patch: Partial<ProfileData>) => {
@@ -377,7 +422,7 @@ export default function ReadmeBuilder() {
     }));
   };
 
-  const applyPreset = (presetId: string) => {
+  const applyColorPreset = (presetId: string) => {
     const found = COLOR_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
     setProfile((prev) => ({
@@ -390,6 +435,9 @@ export default function ReadmeBuilder() {
         surface: found.surface,
         bannerBg: found.bannerBg,
       },
+      design: found.surfaceMode
+        ? { ...prev.design, surfaceMode: found.surfaceMode }
+        : prev.design,
     }));
   };
 
@@ -401,8 +449,6 @@ export default function ReadmeBuilder() {
         mode: 'single',
         primary: hex,
         accent: hex,
-        surface: '#161B22',
-        bannerBg: '#0D1117',
       },
     }));
   };
@@ -412,7 +458,7 @@ export default function ReadmeBuilder() {
     { id: 'links', label: 'Links', icon: <Link2 className="w-3.5 h-3.5" /> },
     { id: 'stack', label: 'Stack', icon: <Code2 className="w-3.5 h-3.5" /> },
     { id: 'work', label: 'Work', icon: <FolderGit2 className="w-3.5 h-3.5" /> },
-    { id: 'theme', label: 'Colors', icon: <Palette className="w-3.5 h-3.5" /> },
+    { id: 'theme', label: 'Design', icon: <Palette className="w-3.5 h-3.5" /> },
   ];
 
   return (
@@ -493,7 +539,7 @@ export default function ReadmeBuilder() {
           </div>
         </form>
 
-        {/* Smart Autocomplete Dropdown (Users + Repositories) */}
+        {/* Smart Autocomplete Dropdown */}
         {dropdownOpen && combinedSuggestions.length > 0 && (
           <div
             role="listbox"
@@ -657,7 +703,7 @@ export default function ReadmeBuilder() {
                 Profile Studio
               </h2>
               <p className="text-xs text-[#656D76] dark:text-[#8B949E]">
-                Auto-filled from GitHub or CV — tweak anything with curated presets.
+                Auto-filled from GitHub or CV — customize templates, fonts &amp; layout.
               </p>
             </div>
             <button
@@ -683,7 +729,7 @@ export default function ReadmeBuilder() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex-1 min-w-[82px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
+                  className={`flex-1 min-w-[78px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition-all ${
                     active
                       ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117] shadow-sm'
                       : 'text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]'
@@ -902,7 +948,7 @@ export default function ReadmeBuilder() {
             </div>
           )}
 
-          {/* TAB 4: WORK (PROJECTS + JOURNEY SUB-TOGGLE) */}
+          {/* TAB 4: WORK (PROJECTS + JOURNEY) */}
           {activeTab === 'work' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1012,7 +1058,7 @@ export default function ReadmeBuilder() {
                 )
               ) : profile.journey.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#D0D7DE] dark:border-[#30363D] p-6 text-center text-xs text-[#656D76] dark:text-[#8B949E]">
-                  Add internships, freelance work, or research milestones for your frosted{' '}
+                  Add internships, freelance work, or research milestones for your{' '}
                   <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">Journey</span>{' '}
                   card.
                 </div>
@@ -1070,13 +1116,93 @@ export default function ReadmeBuilder() {
             </div>
           )}
 
-          {/* TAB 5: COMPACT 3-MODE COLOR PICKER & SECTION TOGGLES */}
+          {/* TAB 5: DESIGN STUDIO (10 TEMPLATES + 7 FONTS + COLORS + 5 CUSTOM CONTROLS) */}
           {activeTab === 'theme' && (
             <div className="space-y-6">
+              {/* 1. 10 Curated Templates */}
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-2.5">
                   <span className="font-mono text-xs font-semibold text-[#656D76] dark:text-[#8B949E]">
-                    Exported SVG Color Palette
+                    10 Curated Templates
+                  </span>
+                  <span className="font-mono text-[11px] text-[#6366F1] dark:text-[#818CF8]">
+                    Sets layout, font &amp; colors
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[250px] overflow-y-auto pr-1">
+                  {TEMPLATE_PRESETS.map((tpl) => {
+                    const active = profile.design.templateId === tpl.id;
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() => applyTemplate(tpl.id)}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          active
+                            ? 'border-[#6366F1] dark:border-[#818CF8] bg-[#6366F1]/10 dark:bg-[#818CF8]/12'
+                            : 'border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] hover:border-[#6366F1]/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/25"
+                              style={{
+                                background: `linear-gradient(135deg, ${tpl.theme.primary}, ${tpl.theme.accent})`,
+                              }}
+                            />
+                            <span className="text-xs font-bold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                              {tpl.name}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/80 dark:bg-[#161B22] text-[#656D76] dark:text-[#8B949E] shrink-0">
+                            {tpl.badge}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#656D76] dark:text-[#8B949E] line-clamp-1">
+                          {tpl.tagline}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. 7 Premade Fonts */}
+              <div>
+                <span className="block font-mono text-xs font-semibold text-[#656D76] dark:text-[#8B949E] mb-2">
+                  SVG Typography (7 GitHub-Safe Font Stacks)
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {FONT_PRESETS.map((f) => {
+                    const active = profile.design.fontId === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => updateDesign('fontId', f.id as FontPresetId)}
+                        className={`px-3 py-2 rounded-xl border text-left transition-all ${
+                          active
+                            ? 'border-[#6366F1] dark:border-[#818CF8] bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#1F2328] dark:text-white'
+                            : 'border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] hover:border-[#6366F1]/50'
+                        }`}
+                      >
+                        <div className="text-xs font-bold truncate" style={{ fontFamily: f.sans }}>
+                          {f.name}
+                        </div>
+                        <div className="font-mono text-[10px] opacity-80">{f.tag}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3. Color Palette (Presets | Single | Custom) */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="font-mono text-xs font-semibold text-[#656D76] dark:text-[#8B949E]">
+                    Color Palette
                   </span>
 
                   <div className="inline-flex p-0.5 rounded-lg bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
@@ -1098,34 +1224,29 @@ export default function ReadmeBuilder() {
                 </div>
 
                 {profile.theme.mode === 'preset' && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {COLOR_PRESETS.map((preset) => {
                       const active = profile.theme.presetId === preset.id;
                       return (
                         <button
                           key={preset.id}
                           type="button"
-                          onClick={() => applyPreset(preset.id)}
-                          className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                          onClick={() => applyColorPreset(preset.id)}
+                          className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
                             active
                               ? 'border-[#6366F1] dark:border-[#818CF8] bg-[#6366F1]/10 dark:bg-[#818CF8]/10'
                               : 'border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] hover:border-[#6366F1]/50'
                           }`}
                         >
                           <span
-                            className="w-8 h-8 rounded-full shrink-0 shadow-inner"
+                            className="w-6 h-6 rounded-full shrink-0"
                             style={{
                               background: `linear-gradient(135deg, ${preset.primary}, ${preset.accent})`,
                             }}
                           />
-                          <div>
-                            <div className="text-xs font-bold text-[#1F2328] dark:text-[#E6EDF3]">
-                              {preset.name}
-                            </div>
-                            <div className="font-mono text-[10px] text-[#656D76] dark:text-[#8B949E]">
-                              {preset.primary} · {preset.accent}
-                            </div>
-                          </div>
+                          <span className="text-xs font-bold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                            {preset.name}
+                          </span>
                         </button>
                       );
                     })}
@@ -1133,7 +1254,7 @@ export default function ReadmeBuilder() {
                 )}
 
                 {profile.theme.mode === 'single' && (
-                  <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
+                  <div className="flex flex-wrap items-center gap-2.5 p-3.5 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
                     {SINGLE_ACCENTS.map((item) => {
                       const active =
                         profile.theme.primary.toLowerCase() === item.hex.toLowerCase();
@@ -1142,14 +1263,14 @@ export default function ReadmeBuilder() {
                           key={item.name}
                           type="button"
                           onClick={() => applySingleAccent(item.hex)}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all ${
+                          className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all ${
                             active
                               ? 'border-[#6366F1] dark:border-[#818CF8] bg-white dark:bg-[#161B22] text-[#1F2328] dark:text-white'
                               : 'border-transparent hover:border-[#D0D7DE] dark:hover:border-[#30363D] text-[#656D76] dark:text-[#8B949E]'
                           }`}
                         >
                           <span
-                            className="w-4 h-4 rounded-full"
+                            className="w-3.5 h-3.5 rounded-full"
                             style={{ backgroundColor: item.hex }}
                           />
                           <span>{item.name}</span>
@@ -1160,8 +1281,8 @@ export default function ReadmeBuilder() {
                 )}
 
                 {profile.theme.mode === 'custom' && (
-                  <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
-                    <label className="flex items-center justify-between gap-2 text-xs font-mono text-[#1F2328] dark:text-[#E6EDF3]">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
+                    <label className="flex items-center justify-between gap-1.5 text-xs font-mono text-[#1F2328] dark:text-[#E6EDF3]">
                       <span>Primary</span>
                       <input
                         type="color"
@@ -1169,27 +1290,174 @@ export default function ReadmeBuilder() {
                         onChange={(e) =>
                           updateField('theme', { ...profile.theme, primary: e.target.value })
                         }
-                        className="w-9 h-8 rounded cursor-pointer bg-transparent"
+                        className="w-7 h-7 rounded cursor-pointer bg-transparent"
                       />
                     </label>
-                    <label className="flex items-center justify-between gap-2 text-xs font-mono text-[#1F2328] dark:text-[#E6EDF3]">
-                      <span>Secondary</span>
+                    <label className="flex items-center justify-between gap-1.5 text-xs font-mono text-[#1F2328] dark:text-[#E6EDF3]">
+                      <span>Accent</span>
                       <input
                         type="color"
                         value={profile.theme.accent}
                         onChange={(e) =>
                           updateField('theme', { ...profile.theme, accent: e.target.value })
                         }
-                        className="w-9 h-8 rounded cursor-pointer bg-transparent"
+                        className="w-7 h-7 rounded cursor-pointer bg-transparent"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-1.5 text-xs font-mono text-[#1F2328] dark:text-[#E6EDF3]">
+                      <span>Card</span>
+                      <input
+                        type="color"
+                        value={profile.theme.surface}
+                        onChange={(e) =>
+                          updateField('theme', { ...profile.theme, surface: e.target.value })
+                        }
+                        className="w-7 h-7 rounded cursor-pointer bg-transparent"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-1.5 text-xs font-mono text-[#1F2328] dark:text-[#E6EDF3]">
+                      <span>Canvas</span>
+                      <input
+                        type="color"
+                        value={profile.theme.bannerBg}
+                        onChange={(e) =>
+                          updateField('theme', { ...profile.theme, bannerBg: e.target.value })
+                        }
+                        className="w-7 h-7 rounded cursor-pointer bg-transparent"
                       />
                     </label>
                   </div>
                 )}
               </div>
 
-              {/* Section Toggles */}
+              {/* 4. All 5 Custom Design Controls */}
+              <div className="p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-3.5">
+                <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-[#1F2328] dark:text-[#E6EDF3]">
+                  <Sliders className="w-3.5 h-3.5 text-[#6366F1] dark:text-[#818CF8]" />
+                  <span>Custom Design Controls</span>
+                </div>
+
+                {/* Corner Radius + Card Surface + Header Align */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
+                      Corners
+                    </span>
+                    <div className="grid grid-cols-3 p-0.5 rounded-lg bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D]">
+                      {(['sharp', 'rounded', 'pill'] as CornerRadiusStyle[]).map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => updateDesign('radius', r)}
+                          className={`py-1 rounded-md font-mono text-[10.5px] font-semibold capitalize ${
+                            profile.design.radius === r
+                              ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                              : 'text-[#656D76] dark:text-[#8B949E]'
+                          }`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
+                      Card Theme
+                    </span>
+                    <div className="grid grid-cols-2 p-0.5 rounded-lg bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D]">
+                      {(['dark', 'light'] as SurfaceMode[]).map((sm) => (
+                        <button
+                          key={sm}
+                          type="button"
+                          onClick={() => updateDesign('surfaceMode', sm)}
+                          className={`py-1 rounded-md font-mono text-[10.5px] font-semibold capitalize ${
+                            profile.design.surfaceMode === sm
+                              ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                              : 'text-[#656D76] dark:text-[#8B949E]'
+                          }`}
+                        >
+                          {sm}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
+                      Alignment
+                    </span>
+                    <div className="grid grid-cols-2 p-0.5 rounded-lg bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D]">
+                      {(['center', 'left'] as HeaderAlign[]).map((al) => (
+                        <button
+                          key={al}
+                          type="button"
+                          onClick={() => updateDesign('headerAlign', al)}
+                          className={`py-1 rounded-md font-mono text-[10.5px] font-semibold capitalize ${
+                            profile.design.headerAlign === al
+                              ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                              : 'text-[#656D76] dark:text-[#8B949E]'
+                          }`}
+                        >
+                          {al}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Background Texture */}
+                <div>
+                  <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
+                    Banner Texture
+                  </span>
+                  <div className="grid grid-cols-5 p-0.5 rounded-lg bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D]">
+                    {(['none', 'grid', 'dots', 'orbs', 'scanlines'] as TextureStyle[]).map(
+                      (tex) => (
+                        <button
+                          key={tex}
+                          type="button"
+                          onClick={() => updateDesign('texture', tex)}
+                          className={`py-1 rounded-md font-mono text-[10.5px] font-semibold capitalize ${
+                            profile.design.texture === tex
+                              ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                              : 'text-[#656D76] dark:text-[#8B949E]'
+                          }`}
+                        >
+                          {tex}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+
+                {/* Border Style */}
+                <div>
+                  <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
+                    Card Border Style
+                  </span>
+                  <div className="grid grid-cols-4 p-0.5 rounded-lg bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D]">
+                    {(['subtle', 'gradient', 'brutalist', 'none'] as BorderStyle[]).map((bs) => (
+                      <button
+                        key={bs}
+                        type="button"
+                        onClick={() => updateDesign('borderStyle', bs)}
+                        className={`py-1 rounded-md font-mono text-[10.5px] font-semibold capitalize ${
+                          profile.design.borderStyle === bs
+                            ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                            : 'text-[#656D76] dark:text-[#8B949E]'
+                        }`}
+                      >
+                        {bs}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* 5. Section Toggles */}
               <div>
-                <span className="block font-mono text-xs font-semibold text-[#656D76] dark:text-[#8B949E] mb-2.5">
+                <span className="block font-mono text-xs font-semibold text-[#656D76] dark:text-[#8B949E] mb-2">
                   Included README Sections
                 </span>
                 <div className="flex flex-wrap gap-2">

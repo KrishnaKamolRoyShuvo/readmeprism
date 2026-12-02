@@ -18,6 +18,43 @@ export interface JourneyItem {
 
 export type ColorMode = 'preset' | 'single' | 'custom';
 
+export type TemplateId =
+  | 'prism-glass'
+  | 'obsidian-cyan'
+  | 'terminal-hacker'
+  | 'bento-grid'
+  | 'neo-brutalist'
+  | 'minimal-light'
+  | 'cyberpunk-neon'
+  | 'editorial-serif'
+  | 'cad-blueprint'
+  | 'aurora-mesh';
+
+export type FontPresetId =
+  | 'modern-sans'
+  | 'humanist-ui'
+  | 'developer-mono'
+  | 'editorial-serif'
+  | 'classic-book'
+  | 'geometric-display'
+  | 'technical-grotesk';
+
+export type CornerRadiusStyle = 'sharp' | 'rounded' | 'pill';
+export type TextureStyle = 'none' | 'grid' | 'dots' | 'orbs' | 'scanlines';
+export type SurfaceMode = 'dark' | 'light';
+export type HeaderAlign = 'center' | 'left';
+export type BorderStyle = 'subtle' | 'gradient' | 'brutalist' | 'none';
+
+export interface DesignConfig {
+  templateId: TemplateId;
+  fontId: FontPresetId;
+  radius: CornerRadiusStyle;
+  texture: TextureStyle;
+  surfaceMode: SurfaceMode;
+  headerAlign: HeaderAlign;
+  borderStyle: BorderStyle;
+}
+
 export interface ThemeConfig {
   mode: ColorMode;
   presetId: string;
@@ -54,8 +91,6 @@ export interface ProfileData {
   portfolio: string;
   linkedin: string;
   twitter: string;
-  bannerStyle: 'prism-wave' | 'terminal-grid' | 'minimal-glass' | 'custom-gif';
-  customBannerGifUrl: string;
   skills: string[];
   projects: ProjectItem[];
   journey: JourneyItem[];
@@ -63,8 +98,311 @@ export interface ProfileData {
   followers: number;
   totalStars: number;
   theme: ThemeConfig;
+  design: DesignConfig;
   sections: SectionToggles;
 }
+
+export interface FontPreset {
+  id: FontPresetId;
+  name: string;
+  tag: string;
+  sans: string;
+  mono: string;
+}
+
+export const FONT_PRESETS: FontPreset[] = [
+  {
+    id: 'modern-sans',
+    name: 'Modern Sans',
+    tag: 'Default UI',
+    sans: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif",
+    mono: "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace",
+  },
+  {
+    id: 'humanist-ui',
+    name: 'Humanist Clean',
+    tag: 'Crisp',
+    sans: "Inter, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif",
+    mono: "'JetBrains Mono', 'SFMono-Regular', Consolas, monospace",
+  },
+  {
+    id: 'developer-mono',
+    name: 'Developer Mono',
+    tag: 'Terminal',
+    sans: "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace",
+    mono: "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace",
+  },
+  {
+    id: 'editorial-serif',
+    name: 'Editorial Serif',
+    tag: 'Magazine',
+    sans: "Georgia, 'Times New Roman', Times, serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  {
+    id: 'classic-book',
+    name: 'Classic Book',
+    tag: 'Elegant',
+    sans: "Palatino, 'Palatino Linotype', 'Book Antiqua', Georgia, serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  {
+    id: 'geometric-display',
+    name: 'Geometric Display',
+    tag: 'Bold',
+    sans: "'Trebuchet MS', 'Avenir Next', 'Segoe UI', sans-serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  {
+    id: 'technical-grotesk',
+    name: 'Technical Grotesk',
+    tag: 'Wide',
+    sans: "Verdana, Geneva, Tahoma, sans-serif",
+    mono: "'Courier New', Courier, monospace",
+  },
+];
+
+export interface TemplatePreset {
+  id: TemplateId;
+  name: string;
+  badge: string;
+  tagline: string;
+  theme: ThemeConfig;
+  design: DesignConfig;
+}
+
+export const TEMPLATE_PRESETS: TemplatePreset[] = [
+  {
+    id: 'prism-glass',
+    name: 'Prism Glass',
+    badge: 'Signature',
+    tagline: 'Indigo & Mint glassmorphic cards with subtle grid and glowing orbs.',
+    theme: {
+      mode: 'preset',
+      presetId: 'prism-indigo',
+      primary: '#818CF8',
+      accent: '#34D399',
+      surface: '#161B22',
+      bannerBg: '#0D1117',
+    },
+    design: {
+      templateId: 'prism-glass',
+      fontId: 'modern-sans',
+      radius: 'rounded',
+      texture: 'orbs',
+      surfaceMode: 'dark',
+      headerAlign: 'center',
+      borderStyle: 'gradient',
+    },
+  },
+  {
+    id: 'obsidian-cyan',
+    name: 'Obsidian Cyan',
+    badge: 'Popular',
+    tagline: 'Deep midnight slate paired with electric sky-cyan & teal highlights.',
+    theme: {
+      mode: 'preset',
+      presetId: 'obsidian-cyan',
+      primary: '#38BDF8',
+      accent: '#2DD4BF',
+      surface: '#0F172A',
+      bannerBg: '#090D16',
+    },
+    design: {
+      templateId: 'obsidian-cyan',
+      fontId: 'humanist-ui',
+      radius: 'rounded',
+      texture: 'grid',
+      surfaceMode: 'dark',
+      headerAlign: 'center',
+      borderStyle: 'gradient',
+    },
+  },
+  {
+    id: 'terminal-hacker',
+    name: 'Terminal Hacker',
+    badge: 'CLI',
+    tagline: 'Phosphor green monospace typography, sharp corners & CRT scanlines.',
+    theme: {
+      mode: 'preset',
+      presetId: 'emerald-matrix',
+      primary: '#22C55E',
+      accent: '#A3E635',
+      surface: '#0A120E',
+      bannerBg: '#050907',
+    },
+    design: {
+      templateId: 'terminal-hacker',
+      fontId: 'developer-mono',
+      radius: 'sharp',
+      texture: 'scanlines',
+      surfaceMode: 'dark',
+      headerAlign: 'left',
+      borderStyle: 'subtle',
+    },
+  },
+  {
+    id: 'minimal-light',
+    name: 'Minimal Daylight',
+    badge: 'Light',
+    tagline: 'Crisp studio white cards with indigo accents for daytime profiles.',
+    theme: {
+      mode: 'preset',
+      presetId: 'minimal-light',
+      primary: '#4F46E5',
+      accent: '#10B981',
+      surface: '#FFFFFF',
+      bannerBg: '#F6F8FA',
+    },
+    design: {
+      templateId: 'minimal-light',
+      fontId: 'humanist-ui',
+      radius: 'rounded',
+      texture: 'dots',
+      surfaceMode: 'light',
+      headerAlign: 'left',
+      borderStyle: 'subtle',
+    },
+  },
+  {
+    id: 'neo-brutalist',
+    name: 'Neo-Brutalist',
+    badge: 'Bold',
+    tagline: 'High-contrast hard offset shadows, thick borders & punchy amber/coral.',
+    theme: {
+      mode: 'preset',
+      presetId: 'neo-brutalist',
+      primary: '#F59E0B',
+      accent: '#F43F5E',
+      surface: '#18181B',
+      bannerBg: '#09090B',
+    },
+    design: {
+      templateId: 'neo-brutalist',
+      fontId: 'geometric-display',
+      radius: 'sharp',
+      texture: 'dots',
+      surfaceMode: 'dark',
+      headerAlign: 'left',
+      borderStyle: 'brutalist',
+    },
+  },
+  {
+    id: 'bento-grid',
+    name: 'Bento Studio',
+    badge: 'Modern',
+    tagline: 'Soft violet & coral modular tiles with pill corners and ambient glow.',
+    theme: {
+      mode: 'preset',
+      presetId: 'bento-grid',
+      primary: '#A78BFA',
+      accent: '#FB7185',
+      surface: '#171522',
+      bannerBg: '#0E0D15',
+    },
+    design: {
+      templateId: 'bento-grid',
+      fontId: 'modern-sans',
+      radius: 'pill',
+      texture: 'orbs',
+      surfaceMode: 'dark',
+      headerAlign: 'center',
+      borderStyle: 'subtle',
+    },
+  },
+  {
+    id: 'cyberpunk-neon',
+    name: 'Cyberpunk Neon',
+    badge: 'Synth',
+    tagline: 'Electric magenta and laser cyan over a precision cyber grid.',
+    theme: {
+      mode: 'preset',
+      presetId: 'cyberpunk-neon',
+      primary: '#F472B6',
+      accent: '#22D3EE',
+      surface: '#141024',
+      bannerBg: '#090712',
+    },
+    design: {
+      templateId: 'cyberpunk-neon',
+      fontId: 'technical-grotesk',
+      radius: 'sharp',
+      texture: 'grid',
+      surfaceMode: 'dark',
+      headerAlign: 'center',
+      borderStyle: 'gradient',
+    },
+  },
+  {
+    id: 'editorial-serif',
+    name: 'Editorial Serif',
+    badge: 'Classic',
+    tagline: 'Refined Georgia serif headings with warm gold & emerald accents.',
+    theme: {
+      mode: 'preset',
+      presetId: 'editorial-serif',
+      primary: '#FBBF24',
+      accent: '#34D399',
+      surface: '#1C1917',
+      bannerBg: '#0C0A09',
+    },
+    design: {
+      templateId: 'editorial-serif',
+      fontId: 'editorial-serif',
+      radius: 'rounded',
+      texture: 'none',
+      surfaceMode: 'dark',
+      headerAlign: 'center',
+      borderStyle: 'subtle',
+    },
+  },
+  {
+    id: 'cad-blueprint',
+    name: 'CAD Blueprint',
+    badge: 'Systems',
+    tagline: 'Architectural engineering navy with drafting grid & crisp white strokes.',
+    theme: {
+      mode: 'preset',
+      presetId: 'cad-blueprint',
+      primary: '#60A5FA',
+      accent: '#38BDF8',
+      surface: '#0F2544',
+      bannerBg: '#081529',
+    },
+    design: {
+      templateId: 'cad-blueprint',
+      fontId: 'developer-mono',
+      radius: 'sharp',
+      texture: 'grid',
+      surfaceMode: 'dark',
+      headerAlign: 'left',
+      borderStyle: 'subtle',
+    },
+  },
+  {
+    id: 'aurora-mesh',
+    name: 'Aurora Daylight',
+    badge: 'Fresh',
+    tagline: 'Soft sky-mint gradient surface with clean editorial contrast.',
+    theme: {
+      mode: 'preset',
+      presetId: 'aurora-mesh',
+      primary: '#0284C7',
+      accent: '#059669',
+      surface: '#FFFFFF',
+      bannerBg: '#F0F9FF',
+    },
+    design: {
+      templateId: 'aurora-mesh',
+      fontId: 'classic-book',
+      radius: 'pill',
+      texture: 'orbs',
+      surfaceMode: 'light',
+      headerAlign: 'center',
+      borderStyle: 'gradient',
+    },
+  },
+];
 
 export const ROLE_OPTIONS = [
   'Full-Stack Software Engineer',
@@ -156,17 +494,10 @@ export interface ColorPreset {
   accent: string;
   surface: string;
   bannerBg: string;
+  surfaceMode?: SurfaceMode;
 }
 
 export const COLOR_PRESETS: ColorPreset[] = [
-  {
-    id: 'obsidian-cyan',
-    name: 'Obsidian Cyan',
-    primary: '#38BDF8',
-    accent: '#2DD4BF',
-    surface: '#0F172A',
-    bannerBg: '#090D16',
-  },
   {
     id: 'prism-indigo',
     name: 'Prism Indigo',
@@ -174,14 +505,25 @@ export const COLOR_PRESETS: ColorPreset[] = [
     accent: '#34D399',
     surface: '#161B22',
     bannerBg: '#0D1117',
+    surfaceMode: 'dark',
+  },
+  {
+    id: 'obsidian-cyan',
+    name: 'Obsidian Cyan',
+    primary: '#38BDF8',
+    accent: '#2DD4BF',
+    surface: '#0F172A',
+    bannerBg: '#090D16',
+    surfaceMode: 'dark',
   },
   {
     id: 'emerald-matrix',
     name: 'Emerald Matrix',
-    primary: '#10B981',
+    primary: '#22C55E',
     accent: '#A3E635',
-    surface: '#0D1914',
-    bannerBg: '#07110D',
+    surface: '#0A120E',
+    bannerBg: '#050907',
+    surfaceMode: 'dark',
   },
   {
     id: 'sunset-rose',
@@ -190,6 +532,25 @@ export const COLOR_PRESETS: ColorPreset[] = [
     accent: '#FB923C',
     surface: '#1A1118',
     bannerBg: '#100A0F',
+    surfaceMode: 'dark',
+  },
+  {
+    id: 'minimal-light',
+    name: 'Studio Daylight',
+    primary: '#4F46E5',
+    accent: '#10B981',
+    surface: '#FFFFFF',
+    bannerBg: '#F6F8FA',
+    surfaceMode: 'light',
+  },
+  {
+    id: 'amber-noir',
+    name: 'Amber Noir',
+    primary: '#F59E0B',
+    accent: '#F43F5E',
+    surface: '#18181B',
+    bannerBg: '#09090B',
+    surfaceMode: 'dark',
   },
 ];
 
@@ -219,8 +580,6 @@ export const DEFAULT_PROFILE: ProfileData = {
   portfolio: '',
   linkedin: '',
   twitter: '',
-  bannerStyle: 'prism-wave',
-  customBannerGifUrl: '',
   skills: ['TypeScript', 'React', 'Node.js', 'Tailwind CSS', 'Git'],
   projects: [],
   journey: [],
@@ -234,6 +593,15 @@ export const DEFAULT_PROFILE: ProfileData = {
     accent: '#34D399',
     surface: '#161B22',
     bannerBg: '#0D1117',
+  },
+  design: {
+    templateId: 'prism-glass',
+    fontId: 'modern-sans',
+    radius: 'rounded',
+    texture: 'orbs',
+    surfaceMode: 'dark',
+    headerAlign: 'center',
+    borderStyle: 'gradient',
   },
   sections: {
     banner: true,
