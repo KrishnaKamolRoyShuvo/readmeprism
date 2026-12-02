@@ -50,6 +50,7 @@ import {
   type GitHubUserSuggestion,
 } from '../lib/github';
 import { parseCVFile } from '../lib/cvParser';
+import { analyzeScreenshotLocally } from '../lib/screenshotAnalyzer';
 import ReadmePreview from './ReadmePreview';
 
 type BuilderTab = 'identity' | 'links' | 'stack' | 'work' | 'theme';
@@ -118,6 +119,34 @@ export default function ReadmeBuilder() {
 
   const [loadingGh, setLoadingGh] = useState(false);
   const [loadingCv, setLoadingCv] = useState(false);
+  const [loadingShot, setLoadingShot] = useState(false);
+const screenshotInputRef = useRef<HTMLInputElement | null>(null);
+
+const handleScreenshotUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  setLoadingShot(true);
+  setNotice(null);
+  try {
+    const result = await analyzeScreenshotLocally(file);
+    setProfile((prev) => ({
+      ...prev,
+      theme: { ...result.theme },
+      design: { ...prev.design, ...result.designPatch },
+    }));
+    setActiveTab('theme');
+    setNotice({ type: 'success', text: result.summary });
+  } catch (err) {
+    setNotice({
+      type: 'error',
+      text: err instanceof Error ? err.message : 'Could not analyze screenshot.',
+    });
+  } finally {
+    setLoadingShot(false);
+    e.target.value = '';
+  }
+};
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [searchingSuggestions, setSearchingSuggestions] = useState(false);
@@ -1163,6 +1192,45 @@ export default function ReadmeBuilder() {
               )}
             </div>
           )}
+
+          {/* 0. Instant Screenshot-to-Design Matcher */}
+           <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#6366F1]/10 via-[#818CF8]/10 to-[#10B981]/10 border border-[#6366F1]/30 dark:border-[#818CF8]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+             <div className="space-y-0.5">
+               <div className="font-mono text-xs font-bold text-[#1F2328] dark:text-[#E6EDF3]">
+                 Match Style from Screenshot
+               </div>
+               <p className="text-[11px] text-[#656D76] dark:text-[#8B949E]">
+                 Upload any GitHub profile or website screenshot — extracts colors &amp; Dark/Light mode locally.
+               </p>
+             </div>
+
+             <input
+               ref={screenshotInputRef}
+               type="file"
+               accept="image/png,image/jpeg,image/webp,image/gif"
+               onChange={handleScreenshotUpload}
+               className="hidden"
+             />
+
+             <button
+               type="button"
+               disabled={loadingShot}
+               onClick={() => screenshotInputRef.current?.click()}
+               className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity disabled:opacity-60"
+             >
+               {loadingShot ? (
+                 <>
+                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                   <span>Matching...</span>
+                 </>
+               ) : (
+                 <>
+                   <Upload className="w-3.5 h-3.5" />
+                   <span>Upload Screenshot</span>
+                 </>
+               )}
+             </button>
+           </div>
 
           {/* TAB 5: DESIGN STUDIO (11 TEMPLATES + 7 FONTS + COLORS + ALL CUSTOM CONTROLS) */}
           {activeTab === 'theme' && (
