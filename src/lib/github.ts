@@ -33,6 +33,29 @@ export interface GitHubImportResult {
   languageCount: number;
 }
 
+export interface GitHubUserSuggestion {
+  login: string;
+  avatarUrl: string;
+  type: string;
+}
+
+export interface GitHubRepoSuggestion {
+  id: number;
+  name: string;
+  ownerLogin: string;
+  ownerAvatar: string;
+  description: string;
+  stars: number;
+  language: string;
+}
+
+export interface SearchSuggestionsResult {
+  users: GitHubUserSuggestion[];
+  repos: GitHubRepoSuggestion[];
+}
+
+const searchCache = new Map<string, SearchSuggestionsResult>();
+
 export function cleanGitHubUsername(raw: string): string {
   return raw
     .trim()
@@ -47,6 +70,88 @@ function normalizeUrl(raw: string | null): string {
   const cleaned = raw.trim();
   if (/^https?:\/\//i.test(cleaned)) return cleaned;
   return `https://${cleaned}`;
+}
+
+export async function searchGitHubSuggestions(
+  rawQuery: string,
+  signal?: AbortSignal
+): Promise<SearchSuggestionsResult> {
+  const trimmed = rawQuery.trim().replace(/^@/, '');
+  if (trimmed.length < 2) {
+    return { users: [], repos: [] };
+  }
+
+  // If user pasted a full github.com/owner/repo URL, extract both owner & repo hints
+  const urlMatch = trimmed.match(/github\.com\/([a-zA-Z0-9-]+)(?:\/([a-zA-Z0-9._-]+))?/i);
+  const effectiveQuery = urlMatch
+    ? urlMatch[2]
+      ? `${urlMatch[1]}/${urlMatch[2]}`
+      : urlMatch[1]
+    : trimmed;
+
+  const cacheKey = effectiveQuery.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached) return cached;
+
+  const headers: HeadersInit = {
+    Accept: 'application/vnd.github+json',
+  };
+
+  const userQuery = urlMatch ? urlMatch[1] : effectiveQuery;
+  const repoQuery = urlMatch && urlMatch[2] ? `${urlMatch[2]} user:${urlMatch[1]}` : effectiveQuery;
+
+  const [usersRes, reposRes] = await Promise.all([
+    fetch(
+      `https://api.github.com/search/users?q=${encodeURIComponent(userQuery)}&per_page=4`,
+      { headers, signal }
+    ),
+    fetch(
+      `https://api.github.com/search/repositories?q=${encodeURIComponent(repoQuery)}&per_page=4`,
+      { headers, signal }
+    ),
+  ]);
+
+  let users: GitHubUserSuggestion[] = [];
+  let repos: GitHubRepoSuggestion[] = [];
+
+  if (usersRes.ok) {
+    const data = (await usersRes.json()) as {
+      items?: Array<{ login: string; avatar_url: string; type: string }>;
+    };
+    users = (data.items ?? []).map((u) => ({
+      login: u.login,
+      avatarUrl: u.avatar_url,
+      type: u.type,
+    }));
+  }
+
+  if (reposRes.ok) {
+    const data = (await reposRes.json()) as {
+      items?: Array<{
+        id: number;
+        name: string;
+        description: string | null;
+        stargazers_count: number;
+        language: string | null;
+        owner: { login: string; avatar_url: string };
+      }>;
+    };
+    repos = (data.items ?? []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      ownerLogin: r.owner.login,
+      ownerAvatar: r.owner.avatar_url,
+      description: r.description || '',
+      stars: r.stargazers_count || 0,
+      language: r.language || '',
+    }));
+  }
+
+  const result = { users, repos };
+  if (usersRes.ok || reposRes.ok) {
+    searchCache.set(cacheKey, result);
+  }
+  return result;
 }
 
 export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImportResult> {
@@ -68,21 +173,26 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
   ]);
 
   if (userRes.status === 404) {
-    throw new Error(`GitHub user "@${username}" was not found. Check the spelling or upload your CV instead.`);
+    throw new Error(
+      `GitHub user "@${username}" was not found. Try picking a matching profile or repository from the search dropdown.`
+    );
   }
   if (userRes.status === 403) {
-    throw new Error('GitHub public API rate limit reached for this IP. Try again shortly or upload your CV locally.');
+    throw new Error(
+      'GitHub public API rate limit reached for this IP. Try again shortly or upload your CV locally.'
+    );
   }
   if (!userRes.ok) {
     throw new Error(`GitHub API returned status ${userRes.status}. Please try again.`);
   }
 
   const user = (await userRes.json()) as GitHubUserResponse;
-  const repos: GitHubRepoResponse[] = reposRes.ok ? ((await reposRes.json()) as GitHubRepoResponse[]) : [];
+  const repos: GitHubRepoResponse[] = reposRes.ok
+    ? ((await reposRes.json()) as GitHubRepoResponse[])
+    : [];
 
   const totalStars = repos.reduce((sum, r) => sum + (r.stargazers_count || 0), 0);
 
-  // Rank original (non-fork, non-profile) repositories by stars + description quality + recency
   const ownRepos = repos.filter(
     (r) => !r.fork && r.name.toLowerCase() !== user.login.toLowerCase()
   );
@@ -100,11 +210,12 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
     description: repo.description || 'Built and maintained on GitHub.',
     url: repo.html_url,
     demoUrl: normalizeUrl(repo.homepage),
-    stack: [repo.language, ...(repo.topics?.slice(0, 2) ?? [])].filter(Boolean).join(' · ') || 'Open Source',
+    stack:
+      [repo.language, ...(repo.topics?.slice(0, 2) ?? [])].filter(Boolean).join(' · ') ||
+      'Open Source',
     stars: repo.stargazers_count,
   }));
 
-  // Count languages across repositories
   const langCounts = new Map<string, number>();
   for (const repo of ownRepos) {
     if (repo.language) {

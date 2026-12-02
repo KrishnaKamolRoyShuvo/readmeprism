@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Briefcase,
@@ -11,6 +11,8 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Sparkles,
+  Star,
   Trash2,
   Upload,
   User,
@@ -28,11 +30,20 @@ import {
   type ProfileData,
   type ProjectItem,
 } from '../lib/types';
-import { fetchGitHubProfile } from '../lib/github';
+import {
+  fetchGitHubProfile,
+  searchGitHubSuggestions,
+  type GitHubRepoSuggestion,
+  type GitHubUserSuggestion,
+} from '../lib/github';
 import { parseCVFile } from '../lib/cvParser';
 import ReadmePreview from './ReadmePreview';
 
 type BuilderTab = 'identity' | 'links' | 'stack' | 'work' | 'theme';
+
+type SuggestionChoice =
+  | { kind: 'user'; user: GitHubUserSuggestion }
+  | { kind: 'repo'; repo: GitHubRepoSuggestion };
 
 interface DropdownFieldProps {
   label: string;
@@ -96,8 +107,75 @@ export default function ReadmeBuilder() {
   const [loadingCv, setLoadingCv] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // Smart autocomplete state (Profiles + Repositories)
+  const [searchingSuggestions, setSearchingSuggestions] = useState(false);
+  const [userSuggestions, setUserSuggestions] = useState<GitHubUserSuggestion[]>([]);
+  const [repoSuggestions, setRepoSuggestions] = useState<GitHubRepoSuggestion[]>([]);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [highlightedIdx, setHighlightedIdx] = useState(-1);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const builderSectionRef = useRef<HTMLDivElement | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+  const skipNextSearchRef = useRef(false);
+
+  const combinedSuggestions: SuggestionChoice[] = [
+    ...userSuggestions.map((user) => ({ kind: 'user' as const, user })),
+    ...repoSuggestions.map((repo) => ({ kind: 'repo' as const, repo })),
+  ];
+
+  // Close autocomplete dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Debounced live GitHub User + Repository search
+  useEffect(() => {
+    if (skipNextSearchRef.current) {
+      skipNextSearchRef.current = false;
+      return;
+    }
+
+    const q = usernameInput.trim();
+    if (q.length < 2) {
+      setUserSuggestions([]);
+      setRepoSuggestions([]);
+      setDropdownOpen(false);
+      setSearchingSuggestions(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSearchingSuggestions(true);
+      try {
+        const res = await searchGitHubSuggestions(q, controller.signal);
+        if (!controller.signal.aborted) {
+          setUserSuggestions(res.users);
+          setRepoSuggestions(res.repos);
+          setHighlightedIdx(-1);
+          setDropdownOpen(res.users.length > 0 || res.repos.length > 0);
+        }
+      } catch {
+        // Ignore aborted requests or transient search errors
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearchingSuggestions(false);
+        }
+      }
+    }, 520);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [usernameInput]);
 
   const updateField = <K extends keyof ProfileData>(key: K, val: ProfileData[K]) => {
     setProfile((prev) => ({ ...prev, [key]: val }));
@@ -127,22 +205,29 @@ export default function ReadmeBuilder() {
     });
   };
 
-  const handleGitHubImport = async (rawName?: string) => {
+  const handleGitHubImport = async (rawName?: string, matchedRepoName?: string) => {
     const query = (rawName ?? usernameInput).trim();
     if (!query) {
       setNotice({ type: 'error', text: 'Enter a GitHub username or upload a CV to begin.' });
       return;
     }
 
+    setDropdownOpen(false);
     setLoadingGh(true);
     setNotice(null);
     try {
       const res = await fetchGitHubProfile(query);
+      skipNextSearchRef.current = true;
       setUsernameInput(res.patch.username || query);
       mergeProfile(res.patch);
+
+      const repoHint = matchedRepoName
+        ? ` (found via repository "${matchedRepoName}")`
+        : '';
+
       setNotice({
         type: 'success',
-        text: `Imported @${res.patch.username} — ${res.repoCount} original repos & ${res.languageCount} languages loaded.`,
+        text: `Imported @${res.patch.username}${repoHint} — ${res.repoCount} original repos & ${res.languageCount} languages loaded.`,
       });
       builderSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {
@@ -152,6 +237,33 @@ export default function ReadmeBuilder() {
       });
     } finally {
       setLoadingGh(false);
+    }
+  };
+
+  const handleSelectSuggestion = (choice: SuggestionChoice) => {
+    if (choice.kind === 'user') {
+      handleGitHubImport(choice.user.login);
+    } else {
+      handleGitHubImport(choice.repo.ownerLogin, choice.repo.name);
+    }
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!dropdownOpen || combinedSuggestions.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedIdx((prev) => (prev + 1) % combinedSuggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedIdx((prev) =>
+        prev <= 0 ? combinedSuggestions.length - 1 : prev - 1
+      );
+    } else if (e.key === 'Enter' && highlightedIdx >= 0) {
+      e.preventDefault();
+      handleSelectSuggestion(combinedSuggestions[highlightedIdx]);
+    } else if (e.key === 'Escape') {
+      setDropdownOpen(false);
     }
   };
 
@@ -166,6 +278,7 @@ export default function ReadmeBuilder() {
       mergeProfile(patch);
 
       if (patch.username && !usernameInput) {
+        skipNextSearchRef.current = true;
         setUsernameInput(patch.username);
       }
 
@@ -304,8 +417,8 @@ export default function ReadmeBuilder() {
 
   return (
     <div className="space-y-10">
-      {/* 1. DUAL-ACTION FROSTED HERO SEARCH & CV BAR */}
-      <div className="max-w-3xl mx-auto">
+      {/* 1. DUAL-ACTION FROSTED HERO SEARCH & CV BAR + SMART AUTOCOMPLETE */}
+      <div ref={searchBoxRef} className="relative max-w-3xl mx-auto z-30">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -320,13 +433,22 @@ export default function ReadmeBuilder() {
           />
 
           <div className="relative flex-1 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] focus-within:border-[#6366F1] dark:focus-within:border-[#818CF8] transition-colors">
-            <Search className="w-4 h-4 text-[#6366F1] dark:text-[#818CF8] shrink-0" />
+            {searchingSuggestions ? (
+              <Loader2 className="w-4 h-4 text-[#6366F1] dark:text-[#818CF8] animate-spin shrink-0" />
+            ) : (
+              <Search className="w-4 h-4 text-[#6366F1] dark:text-[#818CF8] shrink-0" />
+            )}
             <input
               type="text"
               value={usernameInput}
+              onFocus={() => {
+                if (combinedSuggestions.length > 0) setDropdownOpen(true);
+              }}
               onChange={(e) => setUsernameInput(e.target.value)}
-              placeholder="GitHub username (e.g. KrishnaKamolRoyShuvo)"
-              aria-label="GitHub username"
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search GitHub username, name, or repo..."
+              aria-label="Search GitHub username, name, or repository"
+              autoComplete="off"
               className="w-full bg-transparent font-mono text-sm outline-none text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E]"
             />
           </div>
@@ -370,6 +492,121 @@ export default function ReadmeBuilder() {
             </button>
           </div>
         </form>
+
+        {/* Smart Autocomplete Dropdown (Users + Repositories) */}
+        {dropdownOpen && combinedSuggestions.length > 0 && (
+          <div
+            role="listbox"
+            className="absolute left-0 right-0 mt-2 rounded-2xl bg-white/95 dark:bg-[#161B22]/95 backdrop-blur-xl border border-[#D0D7DE] dark:border-[#30363D] shadow-2xl overflow-hidden text-left"
+          >
+            {userSuggestions.length > 0 && (
+              <div className="p-2">
+                <div className="px-2.5 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
+                  Matching GitHub Profiles
+                </div>
+                {userSuggestions.map((u, idx) => {
+                  const active = highlightedIdx === idx;
+                  const exactMatch =
+                    u.login.toLowerCase() === usernameInput.trim().replace(/^@/, '').toLowerCase();
+                  return (
+                    <button
+                      key={u.login}
+                      type="button"
+                      onClick={() => handleSelectSuggestion({ kind: 'user', user: u })}
+                      className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl text-left transition-colors ${
+                        active
+                          ? 'bg-[#6366F1]/15 dark:bg-[#818CF8]/20'
+                          : 'hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={u.avatarUrl}
+                          alt={u.login}
+                          className="w-7 h-7 rounded-full border border-[#D0D7DE] dark:border-[#30363D] shrink-0"
+                        />
+                        <span className="font-mono text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                          @{u.login}
+                        </span>
+                        {exactMatch && (
+                          <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-[#10B981]/15 text-[#10B981] dark:text-[#34D399]">
+                            Exact match
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-mono text-xs text-[#6366F1] dark:text-[#818CF8] shrink-0">
+                        Import profile →
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {repoSuggestions.length > 0 && (
+              <div
+                className={`p-2 ${
+                  userSuggestions.length > 0
+                    ? 'border-t border-[#D0D7DE] dark:border-[#30363D]'
+                    : ''
+                }`}
+              >
+                <div className="px-2.5 py-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
+                  Found by Repository Name (Imports Owner)
+                </div>
+                {repoSuggestions.map((repo, rIdx) => {
+                  const globalIdx = userSuggestions.length + rIdx;
+                  const active = highlightedIdx === globalIdx;
+                  return (
+                    <button
+                      key={repo.id}
+                      type="button"
+                      onClick={() => handleSelectSuggestion({ kind: 'repo', repo })}
+                      className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl text-left transition-colors ${
+                        active
+                          ? 'bg-[#6366F1]/15 dark:bg-[#818CF8]/20'
+                          : 'hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={repo.ownerAvatar}
+                          alt={repo.ownerLogin}
+                          className="w-7 h-7 rounded-full border border-[#D0D7DE] dark:border-[#30363D] shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                            <span>{repo.name}</span>
+                            <span className="text-[#656D76] dark:text-[#8B949E]">
+                              by @{repo.ownerLogin}
+                            </span>
+                          </div>
+                          {repo.description && (
+                            <p className="text-[11px] text-[#656D76] dark:text-[#8B949E] truncate">
+                              {repo.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
+                        {repo.stars > 0 && (
+                          <span className="inline-flex items-center gap-0.5 text-[#656D76] dark:text-[#8B949E]">
+                            <Star className="w-3 h-3" />
+                            {repo.stars}
+                          </span>
+                        )}
+                        <span className="text-[#10B981] dark:text-[#34D399] font-semibold">
+                          Use @{repo.ownerLogin} →
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Quick Example Chips */}
         <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs font-mono text-[#656D76] dark:text-[#8B949E]">
@@ -709,8 +946,11 @@ export default function ReadmeBuilder() {
               {workSubTab === 'projects' ? (
                 profile.projects.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[#D0D7DE] dark:border-[#30363D] p-6 text-center text-xs text-[#656D76] dark:text-[#8B949E]">
-                    Import a GitHub username above to auto-load your top repositories, or click{' '}
-                    <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">Add Project</span>.
+                    Import a GitHub username or repository above to auto-load projects, or click{' '}
+                    <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">
+                      Add Project
+                    </span>
+                    .
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -773,7 +1013,8 @@ export default function ReadmeBuilder() {
               ) : profile.journey.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#D0D7DE] dark:border-[#30363D] p-6 text-center text-xs text-[#656D76] dark:text-[#8B949E]">
                   Add internships, freelance work, or research milestones for your frosted{' '}
-                  <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">Journey</span> card.
+                  <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">Journey</span>{' '}
+                  card.
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -894,7 +1135,8 @@ export default function ReadmeBuilder() {
                 {profile.theme.mode === 'single' && (
                   <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
                     {SINGLE_ACCENTS.map((item) => {
-                      const active = profile.theme.primary.toLowerCase() === item.hex.toLowerCase();
+                      const active =
+                        profile.theme.primary.toLowerCase() === item.hex.toLowerCase();
                       return (
                         <button
                           key={item.name}
