@@ -1,13 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
   <defs>
-    <linearGradient id="rp-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6366F1" />
+    <linearGradient id="rp-plate" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#EEF2FF" />
+    </linearGradient>
+    <linearGradient id="rp-plate-dark" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#161B22" />
+      <stop offset="100%" stop-color="#0D1117" />
+    </linearGradient>
+    <linearGradient id="f-left" x1="12" y1="98" x2="52" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4338CA" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+    <linearGradient id="f-bottom" x1="16" y1="102" x2="99" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3730A3" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+    <linearGradient id="f-front" x1="54" y1="22" x2="100" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C7D2FE" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+    <linearGradient id="f-page" x1="58" y1="16" x2="104" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+    <linearGradient id="f-fold" x1="81" y1="16" x2="106" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5B4FC" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+    <linearGradient id="f-mint" x1="106" y1="50" x2="88" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7" />
       <stop offset="100%" stop-color="#10B981" />
     </linearGradient>
+    <style>
+      .rp-squircle { fill: url(#rp-plate); stroke: #D0D7DE; }
+      @media (prefers-color-scheme: dark) {
+        .rp-squircle { fill: url(#rp-plate-dark); stroke: #30363D; }
+      }
+    </style>
   </defs>
-  <rect width="128" height="128" rx="28" fill="#0D1117" />
-  <rect x="6" y="6" width="116" height="116" rx="22" fill="url(#rp-bg)" fill-opacity="0.16" stroke="url(#rp-bg)" stroke-width="4" />
-  <path d="M64 26L98 88H30L64 26Z" stroke="url(#rp-bg)" stroke-width="7" stroke-linejoin="round" />
-  <path d="M64 46L82 80H46L64 46Z" fill="url(#rp-bg)" fill-opacity="0.35" />
-  <circle cx="64" cy="70" r="6" fill="#E6EDF3" />
+
+  <rect x="4" y="4" width="120" height="120" rx="28" stroke-width="3" class="rp-squircle" />
+
+  <g transform="translate(13, 14) scale(0.86)">
+    <path d="M 12 97.5 L 49.5 21 L 51.5 68 Z" fill="url(#f-left)" />
+    <path d="M 16 102 L 54 73.5 L 99 102 Z" fill="url(#f-bottom)" />
+    <path d="M 54.5 21.5 L 56.5 68 L 101 96.5 Z" fill="url(#f-front)" />
+    <path d="M 57 16 L 76 16 L 76 31 Q 76 41 86 41 L 106 41 L 106 44 L 85.5 62.5 Z" fill="url(#f-page)" />
+    <path d="M 81 16 L 106 36.5 L 87 36.5 Q 81 36.5 81 30.5 Z" fill="url(#f-fold)" />
+    <path d="M 106 50 L 106 97 L 88 67 Z" fill="url(#f-mint)" />
+  </g>
 </svg>

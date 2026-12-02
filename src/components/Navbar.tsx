@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
+import Logo from './Logo';
 
 interface NavbarProps {
   base: string;
@@ -57,25 +58,19 @@ export default function Navbar({ base }: NavbarProps) {
     <header className="fixed top-0 left-0 right-0 z-50 px-4 pt-3">
       <div
         data-keep-blur="true"
-        className={`max-w-5xl mx-auto h-15 px-4 sm:px-5 rounded-2xl flex items-center justify-between transition-all duration-300 ${
+        className={`max-w-6xl mx-auto h-15 px-4 sm:px-5 rounded-2xl flex items-center justify-between transition-all duration-300 ${
           scrolled
             ? 'prism-card shadow-lg'
             : 'bg-white/65 dark:bg-[#161B22]/65 backdrop-blur-md border border-[#D0D7DE]/80 dark:border-[#30363D]/80'
         }`}
       >
-        {/* Brand */}
-        <a href={base} className="flex items-center gap-2.5 group shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-base font-bold tracking-tight text-[#1F2328] dark:text-[#E6EDF3]">
-              ReadmePrism
-            </span>
-            <span className="hidden sm:inline font-mono text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-[#10B981]/12 dark:bg-[#34D399]/15 text-[#10B981] dark:text-[#34D399]">
-              v1.0
-            </span>
-          </div>
+        {/* Animated Brand Logo */}
+        <a
+          href={base}
+          className="flex items-center gap-2 group shrink-0 outline-none"
+          aria-label="ReadmePrism Homepage"
+        >
+          <Logo variant="both" height={34} animate={true} />
         </a>
 
         {/* Desktop Nav */}
@@ -93,6 +88,7 @@ export default function Navbar({ base }: NavbarProps) {
 
         {/* Controls */}
         <div className="flex items-center gap-2.5 shrink-0">
+          {/* Fixed-width sliding Day / Night pill: zero layout shift */}
           <button
             type="button"
             onClick={toggleTheme}
@@ -148,7 +144,7 @@ export default function Navbar({ base }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {menuOpen && (
-        <div className="md:hidden max-w-5xl mx-auto mt-2 p-2 rounded-2xl prism-card">
+        <div className="md:hidden max-w-6xl mx-auto mt-2 p-2 rounded-2xl prism-card">
           <div className="flex flex-col gap-1">
             {links.map((item) => (
               <a
