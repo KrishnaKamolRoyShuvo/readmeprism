@@ -51,7 +51,7 @@ import {
   type GitHubUserSuggestion,
 } from '../lib/github';
 import { parseCVFile } from '../lib/cvParser';
-import { analyzeScreenshotLocally } from '../lib/screenshotAnalyzer';
+import { analyzeScreenshotWithAI, polishProfileWithAI } from '../lib/geminiClient';
 import ReadmePreview from './ReadmePreview';
 
 type BuilderTab = 'identity' | 'links' | 'stack' | 'work' | 'theme';
@@ -121,6 +121,7 @@ export default function ReadmeBuilder() {
   const [loadingGh, setLoadingGh] = useState(false);
   const [loadingCv, setLoadingCv] = useState(false);
   const [loadingShot, setLoadingShot] = useState(false);
+  const [polishing, setPolishing] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [searchingSuggestions, setSearchingSuggestions] = useState(false);
@@ -280,9 +281,13 @@ export default function ReadmeBuilder() {
 
   const mergeProfile = (patch: Partial<ProfileData>) => {
     setProfile((prev) => {
-      const mergedSkills = patch.skills
-        ? Array.from(new Set([...patch.skills, ...prev.skills])).slice(0, 24)
-        : prev.skills;
+      const isInitialEmpty = !prev.name.trim() && !prev.username.trim() && prev.projects.length === 0;
+      const mergedSkills =
+        patch.skills && patch.skills.length > 0
+          ? isInitialEmpty
+            ? patch.skills.slice(0, 24)
+            : Array.from(new Set([...patch.skills, ...prev.skills])).slice(0, 24)
+          : prev.skills;
 
       return {
         ...prev,
@@ -367,7 +372,7 @@ export default function ReadmeBuilder() {
     setLoadingCv(true);
     setNotice(null);
     try {
-      const { patch, extractedSummary } = await parseCVFile(file);
+      const { patch, extractedSummary, source } = await parseCVFile(file);
       mergeProfile(patch);
 
       if (patch.username && !usernameInput) {
@@ -375,10 +380,11 @@ export default function ReadmeBuilder() {
         setUsernameInput(patch.username);
       }
 
+      const modePrefix = source === 'ai' ? 'AI parsed' : 'Extracted locally';
       const summaryText =
         extractedSummary.length > 0
-          ? `Extracted ${extractedSummary.join(', ')} locally from "${file.name}".`
-          : `Read "${file.name}" locally. Review and fine-tune your fields below.`;
+          ? `${modePrefix} ${extractedSummary.join(', ')} from "${file.name}".`
+          : `Read "${file.name}" (${source}). Review and fine-tune your fields below.`;
 
       setNotice({ type: 'success', text: summaryText });
       builderSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -400,7 +406,7 @@ export default function ReadmeBuilder() {
     setLoadingShot(true);
     setNotice(null);
     try {
-      const result = await analyzeScreenshotLocally(file);
+      const result = await analyzeScreenshotWithAI(file);
       setProfile((prev) => ({
         ...prev,
         theme: { ...result.theme },
@@ -416,6 +422,57 @@ export default function ReadmeBuilder() {
     } finally {
       setLoadingShot(false);
       e.target.value = '';
+    }
+  };
+
+  const handleAIPolish = async () => {
+    if (!profile.name.trim() && !profile.bio.trim() && profile.projects.length === 0) {
+      setNotice({
+        type: 'error',
+        text: 'Import a GitHub profile, upload a CV, or add a short bio first before running AI Polish.',
+      });
+      return;
+    }
+
+    setPolishing(true);
+    setNotice(null);
+    try {
+      const polished = await polishProfileWithAI(profile);
+      setProfile((prev) => {
+        const nextProjects =
+          polished.projects && polished.projects.length > 0
+            ? prev.projects.map((p) => {
+                const hit = polished.projects?.find((item) => item.id === p.id);
+                return hit
+                  ? {
+                      ...p,
+                      name: hit.name || p.name,
+                      description: hit.description || p.description,
+                    }
+                  : p;
+              })
+            : prev.projects;
+
+        return {
+          ...prev,
+          rolePreset: polished.roleCustom ? 'Other' : prev.rolePreset,
+          roleCustom: polished.roleCustom || prev.roleCustom,
+          bio: polished.bio || prev.bio,
+          projects: nextProjects,
+        };
+      });
+
+      setNotice({
+        type: 'success',
+        text: 'AI polished your headline, bio, and project descriptions into recruiter-ready copy.',
+      });
+    } catch (err) {
+      setNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'AI Polish is temporarily unavailable. Try again shortly.',
+      });
+    } finally {
+      setPolishing(false);
     }
   };
 
@@ -593,7 +650,7 @@ export default function ReadmeBuilder() {
               ) : (
                 <Upload className="w-4 h-4 text-[#10B981] dark:text-[#34D399]" />
               )}
-              <span>{loadingCv ? 'Reading...' : 'Upload CV'}</span>
+              <span>{loadingCv ? 'AI Reading...' : 'Upload CV'}</span>
             </button>
 
             <button
@@ -777,17 +834,31 @@ export default function ReadmeBuilder() {
                 Profile Studio
               </h2>
               <p className="text-xs text-[#656D76] dark:text-[#8B949E]">
-                Auto-filled from GitHub or CV — customize templates, fonts &amp; layout.
+                Auto-filled from GitHub or AI CV reader — customize templates, fonts &amp; layout.
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={polishing}
+                onClick={handleAIPolish}
+                title="Polish bio & project descriptions with Gemini AI"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold text-[#10B981] dark:text-[#34D399] bg-[#10B981]/10 dark:bg-[#34D399]/15 hover:opacity-85 transition-opacity disabled:opacity-50"
+              >
+                {polishing ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" />
+                )}
+                <span>{polishing ? 'Polishing...' : 'AI Polish'}</span>
+              </button>
               <button
                 type="button"
                 onClick={loadKrishnaDemo}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold text-[#6366F1] dark:text-[#818CF8] bg-[#6366F1]/10 dark:bg-[#818CF8]/15 hover:opacity-85 transition-opacity"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Load Demo</span>
+                <Star className="w-3.5 h-3.5" />
+                <span>Demo</span>
               </button>
               <button
                 type="button"
@@ -1090,7 +1161,7 @@ export default function ReadmeBuilder() {
               {workSubTab === 'projects' ? (
                 profile.projects.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[#D0D7DE] dark:border-[#30363D] p-6 text-center text-xs text-[#656D76] dark:text-[#8B949E]">
-                    Import a GitHub username or repository above to auto-load projects, or click{' '}
+                    Import a GitHub username or upload a CV above to auto-load projects, or click{' '}
                     <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">
                       Add Project
                     </span>
@@ -1156,9 +1227,11 @@ export default function ReadmeBuilder() {
                 )
               ) : profile.journey.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#D0D7DE] dark:border-[#30363D] p-6 text-center text-xs text-[#656D76] dark:text-[#8B949E]">
-                  Add internships, freelance work, or research milestones for your{' '}
-                  <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">Journey</span>{' '}
-                  card.
+                  Upload a CV to auto-extract experience &amp; education, or click{' '}
+                  <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">
+                    Add Milestone
+                  </span>
+                  .
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1217,14 +1290,14 @@ export default function ReadmeBuilder() {
           {/* TAB 5: DESIGN STUDIO */}
           {activeTab === 'theme' && (
             <div className="space-y-6">
-              {/* 0. Instant Screenshot-to-Design Matcher */}
+              {/* 0. AI Vision Screenshot-to-Design Matcher */}
               <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#6366F1]/10 via-[#818CF8]/10 to-[#10B981]/10 border border-[#6366F1]/30 dark:border-[#818CF8]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="font-mono text-xs font-bold text-[#1F2328] dark:text-[#E6EDF3]">
-                    Match Style from Screenshot
+                    AI Screenshot-to-Design
                   </div>
                   <p className="text-[11px] text-[#656D76] dark:text-[#8B949E]">
-                    Upload any GitHub profile or website screenshot — extracts colors &amp; Dark/Light mode locally.
+                    Upload any GitHub profile or website screenshot — Gemini Vision matches template, font, layout &amp; palette.
                   </p>
                 </div>
 
@@ -1245,11 +1318,11 @@ export default function ReadmeBuilder() {
                   {loadingShot ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Matching...</span>
+                      <span>AI Matching...</span>
                     </>
                   ) : (
                     <>
-                      <Upload className="w-3.5 h-3.5" />
+                      <Sparkles className="w-3.5 h-3.5" />
                       <span>Upload Screenshot</span>
                     </>
                   )}

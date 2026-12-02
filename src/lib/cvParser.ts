@@ -1,8 +1,15 @@
 import { EDUCATION_OPTIONS, ROLE_OPTIONS, type ProfileData } from './types';
+import { parseCVWithAI } from './geminiClient';
 
 export interface CVParseResult {
   patch: Partial<ProfileData>;
   extractedSummary: string[];
+  source: 'ai' | 'local';
+}
+
+interface ExtractedDoc {
+  text: string;
+  links: string[];
 }
 
 const KNOWN_SKILLS: Array<{ label: string; pattern: RegExp }> = [
@@ -49,7 +56,11 @@ const KNOWN_SKILLS: Array<{ label: string; pattern: RegExp }> = [
   { label: 'AWS', pattern: /\baws\b|amazon web services/i },
 ];
 
-async function extractPdfText(file: File): Promise<string> {
+/**
+ * Reconstructs visual reading lines by grouping PDF text items by Y coordinate (top -> bottom)
+ * and sorting each line by X coordinate (left -> right), while also reading hidden PDF link annotations.
+ */
+async function extractPdfDocument(file: File): Promise<ExtractedDoc> {
   const pdfjsLib = await import('pdfjs-dist');
   const workerMod = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
@@ -57,34 +68,116 @@ async function extractPdfText(file: File): Promise<string> {
   const buffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
   const pageTexts: string[] = [];
+  const linkSet = new Set<string>();
 
   for (let pageNum = 1; pageNum <= Math.min(pdf.numPages, 6); pageNum++) {
     const page = await pdf.getPage(pageNum);
+
+    // 1. Extract embedded clickable hyperlinks (LinkedIn, GitHub, Portfolio, mailto)
+    try {
+      const annotations = (await page.getAnnotations()) as Array<{
+        url?: unknown;
+        unsafeUrl?: unknown;
+      }>;
+      for (const annot of annotations) {
+        const rawUrl =
+          typeof annot.url === 'string'
+            ? annot.url
+            : typeof annot.unsafeUrl === 'string'
+              ? annot.unsafeUrl
+              : '';
+        if (rawUrl && /^(https?:\/\/|mailto:)/i.test(rawUrl.trim())) {
+          linkSet.add(rawUrl.trim());
+        }
+      }
+    } catch {
+      // Ignore annotation errors on unusual PDFs
+    }
+
+    // 2. Coordinate-sorted text line reconstruction
     const content = await page.getTextContent();
-    const text = content.items
-      .map((item) => ('str' in item ? item.str : ''))
-      .join(' ');
-    pageTexts.push(text);
+    const lines: Array<{ y: number; items: Array<{ x: number; str: string }> }> = [];
+
+    for (const rawItem of content.items) {
+      if (!('str' in rawItem) || !rawItem.str.trim()) continue;
+      const transform = 'transform' in rawItem && Array.isArray(rawItem.transform)
+        ? (rawItem.transform as number[])
+        : null;
+      const x = transform ? Number(transform[4] ?? 0) : 0;
+      const y = transform ? Number(transform[5] ?? 0) : 0;
+
+      // Group items within 3.5 PDF points vertically onto the same visual line
+      const existingLine = lines.find((l) => Math.abs(l.y - y) <= 3.5);
+      if (existingLine) {
+        existingLine.items.push({ x, str: rawItem.str });
+      } else {
+        lines.push({ y, items: [{ x, str: rawItem.str }] });
+      }
+    }
+
+    // PDF Y increases upward, so sort descending (top -> bottom), then X ascending (left -> right)
+    lines.sort((a, b) => b.y - a.y);
+    const reconstructed = lines
+      .map((line) =>
+        line.items
+          .sort((a, b) => a.x - b.x)
+          .map((item) => item.str)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+      )
+      .filter(Boolean)
+      .join('\n');
+
+    if (reconstructed) {
+      pageTexts.push(reconstructed);
+    }
   }
 
-  return pageTexts.join('\n');
+  return {
+    text: pageTexts.join('\n\n'),
+    links: Array.from(linkSet),
+  };
 }
 
-async function extractDocxText(file: File): Promise<string> {
-  const mammothMod = await import('mammoth');
-  const extractRawText =
-    (mammothMod as unknown as { extractRawText?: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }> })
-      .extractRawText ??
-    (mammothMod as unknown as { default?: { extractRawText?: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }> } })
-      .default?.extractRawText;
+interface MammothApi {
+  extractRawText?: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }>;
+  convertToHtml?: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }>;
+  default?: {
+    extractRawText?: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }>;
+    convertToHtml?: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }>;
+  };
+}
+
+async function extractDocxDocument(file: File): Promise<ExtractedDoc> {
+  const mammothMod = (await import('mammoth')) as unknown as MammothApi;
+  const extractRawText = mammothMod.extractRawText ?? mammothMod.default?.extractRawText;
+  const convertToHtml = mammothMod.convertToHtml ?? mammothMod.default?.convertToHtml;
 
   if (!extractRawText) {
     throw new Error('Could not initialize DOCX parser in this browser.');
   }
 
   const arrayBuffer = await file.arrayBuffer();
-  const result = await extractRawText({ arrayBuffer });
-  return result.value || '';
+  const rawResult = await extractRawText({ arrayBuffer });
+  const linkSet = new Set<string>();
+
+  if (convertToHtml) {
+    try {
+      const htmlResult = await convertToHtml({ arrayBuffer });
+      const hrefMatches = htmlResult.value.matchAll(/href="((?:https?:\/\/|mailto:)[^"]+)"/gi);
+      for (const match of hrefMatches) {
+        if (match[1]) linkSet.add(match[1].trim());
+      }
+    } catch {
+      // Raw text is already available
+    }
+  }
+
+  return {
+    text: rawResult.value || '',
+    links: Array.from(linkSet),
+  };
 }
 
 function guessRolePreset(text: string): string | undefined {
@@ -119,65 +212,52 @@ function guessEducationPreset(text: string): string | undefined {
   return undefined;
 }
 
-export async function parseCVFile(file: File): Promise<CVParseResult> {
-  const lower = file.name.toLowerCase();
-  let rawText = '';
-
-  if (lower.endsWith('.pdf')) {
-    rawText = await extractPdfText(file);
-  } else if (lower.endsWith('.docx')) {
-    rawText = await extractDocxText(file);
-  } else if (lower.endsWith('.txt') || lower.endsWith('.md')) {
-    rawText = await file.text();
-  } else {
-    throw new Error('Please upload a .pdf, .docx, or .txt CV file.');
-  }
-
-  if (rawText.trim().length < 25) {
-    throw new Error(
-      'This file looks like a scanned image PDF with no selectable text. Try exporting a text-based PDF/DOCX or import by GitHub username.'
-    );
-  }
-
+function parseCVLocally(rawText: string, links: string[]): Omit<CVParseResult, 'source'> {
+  const combinedSource = `${rawText}\n${links.join('\n')}`;
   const patch: Partial<ProfileData> = {};
   const extractedSummary: string[] = [];
 
-  // 1. Email
-  const emailMatch = rawText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-  if (emailMatch) {
+  // 1. Email (check both mailto: annotations and raw text)
+  const mailtoLink = links.find((l) => l.toLowerCase().startsWith('mailto:'));
+  const emailMatch = combinedSource.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  if (mailtoLink) {
+    patch.email = mailtoLink.replace(/^mailto:/i, '').split('?')[0].trim();
+    extractedSummary.push('email');
+  } else if (emailMatch) {
     patch.email = emailMatch[0];
     extractedSummary.push('email');
   }
 
   // 2. GitHub username
-  const ghMatch = rawText.match(/github\.com\/([a-zA-Z0-9-]{2,39})/i);
+  const ghMatch = combinedSource.match(/github\.com\/([a-zA-Z0-9-]{2,39})/i);
   if (ghMatch) {
     patch.username = ghMatch[1];
     extractedSummary.push(`@${ghMatch[1]}`);
   }
 
   // 3. LinkedIn URL
-  const liMatch = rawText.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+/i);
+  const liMatch = combinedSource.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+/i);
   if (liMatch) {
     patch.linkedin = liMatch[0].startsWith('http') ? liMatch[0] : `https://${liMatch[0]}`;
     extractedSummary.push('LinkedIn');
   }
 
-  // 4. Portfolio URL (ignore github/linkedin/email domains)
-  const urls = rawText.match(/https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:\/[^\s,)]*)?/gi) ?? [];
-  const portfolioUrl = urls.find(
-    (u) => !/github\.com|linkedin\.com|twitter\.com|x\.com|facebook\.com|instagram\.com/i.test(u)
+  // 4. Portfolio URL
+  const textUrls = rawText.match(/https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:\/[^\s,)]*)?/gi) ?? [];
+  const allUrls = [...links.filter((l) => /^https?:\/\//i.test(l)), ...textUrls];
+  const portfolioUrl = allUrls.find(
+    (u) => !/github\.com|linkedin\.com|twitter\.com|x\.com|facebook\.com|instagram\.com|doi\.org/i.test(u)
   );
   if (portfolioUrl) {
     patch.portfolio = portfolioUrl.replace(/[.,;)]+$/, '');
     extractedSummary.push('portfolio');
   }
 
-  // 5. Name (first clean short line that isn't a heading or URL)
+  // 5. Name (first clean short line from visual top of document)
   const lines = rawText
     .split(/\r?\n/)
     .map((l) => l.replace(/\s+/g, ' ').trim())
-    .filter((l) => l.length >= 3 && l.length <= 44);
+    .filter((l) => l.length >= 3 && l.length <= 48);
 
   const nameCandidate = lines.find(
     (line) =>
@@ -194,7 +274,7 @@ export async function parseCVFile(file: File): Promise<CVParseResult> {
   // 6. Skills
   const foundSkills = KNOWN_SKILLS.filter((s) => s.pattern.test(rawText)).map((s) => s.label);
   if (foundSkills.length > 0) {
-    patch.skills = foundSkills.slice(0, 16);
+    patch.skills = foundSkills.slice(0, 18);
     patch.focusArea = foundSkills.slice(0, 4).join(', ');
     extractedSummary.push(`${foundSkills.length} skills`);
   }
@@ -206,9 +286,9 @@ export async function parseCVFile(file: File): Promise<CVParseResult> {
   const eduGuess = guessEducationPreset(rawText);
   if (eduGuess) patch.educationPreset = eduGuess;
 
-  // 8. Extract a short bio/summary paragraph if present
+  // 8. Bio/Summary paragraph
   const summaryMatch = rawText.match(
-    /(?:summary|profile|about me|objective)\s*[:\-]?\s*([^\n]{45,260})/i
+    /(?:summary|profile|about me|objective)\s*[:\-]?\s*([^\n]{45,280})/i
   );
   if (summaryMatch) {
     patch.bio = summaryMatch[1].replace(/\s+/g, ' ').trim();
@@ -216,4 +296,59 @@ export async function parseCVFile(file: File): Promise<CVParseResult> {
   }
 
   return { patch, extractedSummary };
+}
+
+export async function parseCVFile(file: File): Promise<CVParseResult> {
+  const lower = file.name.toLowerCase();
+  let doc: ExtractedDoc;
+
+  if (lower.endsWith('.pdf')) {
+    doc = await extractPdfDocument(file);
+  } else if (lower.endsWith('.docx')) {
+    doc = await extractDocxDocument(file);
+  } else if (lower.endsWith('.txt') || lower.endsWith('.md')) {
+    const text = await file.text();
+    const links = text.match(/https?:\/\/[^\s,)]+/gi) ?? [];
+    doc = { text, links };
+  } else {
+    throw new Error('Please upload a .pdf, .docx, or .txt CV file.');
+  }
+
+  if (doc.text.trim().length < 25) {
+    throw new Error(
+      'This file looks like a scanned image PDF with no selectable text. Try exporting a text-based PDF/DOCX or import by GitHub username.'
+    );
+  }
+
+  // Always compute deterministic local baseline first (captures exact mailto/URLs reliably)
+  const local = parseCVLocally(doc.text, doc.links);
+
+  // Try Gemini AI extraction via Cloudflare Worker, merging any local deterministic links AI missed
+  try {
+    const ai = await parseCVWithAI(doc.text, doc.links);
+    const mergedPatch: Partial<ProfileData> = {
+      ...local.patch,
+      ...ai.patch,
+      email: ai.patch.email || local.patch.email,
+      username: ai.patch.username || local.patch.username,
+      linkedin: ai.patch.linkedin || local.patch.linkedin,
+      portfolio: ai.patch.portfolio || local.patch.portfolio,
+      skills:
+        ai.patch.skills && ai.patch.skills.length > 0 ? ai.patch.skills : local.patch.skills,
+    };
+
+    const summary =
+      ai.extractedSummary.length > 0 ? ai.extractedSummary : local.extractedSummary;
+
+    return {
+      patch: mergedPatch,
+      extractedSummary: summary,
+      source: 'ai',
+    };
+  } catch {
+    return {
+      ...local,
+      source: 'local',
+    };
+  }
 }
