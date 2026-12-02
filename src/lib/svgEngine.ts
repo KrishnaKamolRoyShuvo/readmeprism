@@ -18,7 +18,7 @@ export interface GeneratedBundle {
 }
 
 export interface BundleOptions {
-  /** Optional base64 data URI of krishna-lofi.gif so banner.svg embeds the live pixel-art animation self-contained */
+  /** Base64 data URI of krishna-lofi.gif so banner.svg embeds the pixel-art animation self-contained */
   lofiGifDataUri?: string;
 }
 
@@ -32,6 +32,40 @@ function escapeXml(input: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function smartTruncate(text: string, maxChars: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxChars) return clean;
+  const sliced = clean.slice(0, maxChars - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = lastSpace > maxChars * 0.55 ? sliced.slice(0, lastSpace) : sliced;
+  return `${trimmed.replace(/[,.;:]+$/, '')}…`;
+}
+
+function compactLocation(raw: string): string {
+  const clean = raw.trim().replace(/\.+$/, '');
+  if (!clean) return 'Remote';
+  const parts = clean
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length >= 3) {
+    // e.g. "Uttara, Dhaka, Bangladesh" -> "Dhaka, Bangladesh"
+    return smartTruncate(`${parts[parts.length - 2]}, ${parts[parts.length - 1]}`, 20);
+  }
+  return smartTruncate(clean, 20);
+}
+
+function compactEducation(raw: string): string {
+  const clean = raw.trim();
+  if (!clean) return 'Computer Science';
+  const shortened = clean
+    .replace(/BSc in Computer Science & Engineering/i, 'BSc in CSE')
+    .replace(/Bachelor of Science in Computer Science/i, 'BSc in CS')
+    .replace(/BS in Software Engineering/i, 'BS Software Eng.')
+    .replace(/MSc in Computer Science \/ AI/i, 'MSc CS / AI');
+  return smartTruncate(shortened, 20);
 }
 
 function wrapText(text: string, maxChars: number, maxLines: number): string[] {
@@ -72,15 +106,27 @@ interface ResolvedTokens {
   isLight: boolean;
   bg: string;
   surface: string;
+  tileBg: string;
+  pillBg: string;
   titleColor: string;
   bodyColor: string;
   mutedColor: string;
   dividerColor: string;
+  borderColor: string;
   radiusLg: number;
   radiusMd: number;
   pillRadius: number;
   borderStyle: BorderStyle;
   animated: boolean;
+}
+
+function isHexLight(hex: string): boolean {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 145;
 }
 
 function getTokens(profile: ProfileData): ResolvedTokens {
@@ -94,22 +140,20 @@ function getTokens(profile: ProfileData): ResolvedTokens {
   };
   const rad = radiusMap[profile.design.radius];
 
-  const darkHexLooksLight = /^#(f|e|d)/i.test(profile.theme.bannerBg.trim());
-  const bg = isLight
-    ? darkHexLooksLight
-      ? profile.theme.bannerBg
-      : '#F6F8FA'
-    : darkHexLooksLight
-      ? '#090D16'
-      : profile.theme.bannerBg;
+  const bgMatchesMode = isHexLight(profile.theme.bannerBg) === isLight;
+  const surfaceMatchesMode = isHexLight(profile.theme.surface) === isLight;
 
-  const surface = isLight
-    ? /^#(f|e)/i.test(profile.theme.surface.trim())
-      ? profile.theme.surface
-      : '#FFFFFF'
-    : /^#(f|e)/i.test(profile.theme.surface.trim())
-      ? '#0F172A'
-      : profile.theme.surface;
+  const bg = bgMatchesMode
+    ? profile.theme.bannerBg
+    : isLight
+      ? '#F6F8FA'
+      : '#090D16';
+
+  const surface = surfaceMatchesMode
+    ? profile.theme.surface
+    : isLight
+      ? '#FFFFFF'
+      : '#0F172A';
 
   return {
     sans: font.sans,
@@ -117,10 +161,13 @@ function getTokens(profile: ProfileData): ResolvedTokens {
     isLight,
     bg,
     surface,
-    titleColor: isLight ? '#1F2328' : '#FFFFFF',
-    bodyColor: isLight ? '#32383F' : '#C9D1D9',
-    mutedColor: isLight ? '#656D76' : '#8B949E',
-    dividerColor: isLight ? 'rgba(31, 35, 40, 0.10)' : 'rgba(255, 255, 255, 0.08)',
+    tileBg: isLight ? '#F8FAFC' : '#090D16',
+    pillBg: isLight ? '#F1F5F9' : '#090D16',
+    titleColor: isLight ? '#0F172A' : '#FFFFFF',
+    bodyColor: isLight ? '#334155' : '#C9D1D9',
+    mutedColor: isLight ? '#64748B' : '#8B949E',
+    dividerColor: isLight ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.08)',
+    borderColor: isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(56, 189, 248, 0.28)',
     radiusLg: rad.lg,
     radiusMd: rad.md,
     pillRadius: rad.pill,
@@ -130,64 +177,73 @@ function getTokens(profile: ProfileData): ResolvedTokens {
 }
 
 /* ============================================================================
-   KRISHNA'S TEMPLATE (1:1 CREATOR EDITION RENDERERS)
+   KRISHNA'S TEMPLATE (1:1 CREATOR EDITION — FULL DAY & NIGHT SUPPORT)
    ============================================================================ */
 
 function makeKrishnaBannerSvg(profile: ProfileData, lofiGifDataUri?: string): string {
   const t = getTokens(profile);
   const { primary, accent } = profile.theme;
 
-  const name = escapeXml(profile.name.trim() || profile.username.trim() || 'Developer Name');
+  const name = escapeXml(
+    smartTruncate(profile.name.trim() || profile.username.trim() || 'Developer Name', 28)
+  );
   const role = escapeXml(
-    resolveDropdownValue(profile.rolePreset, profile.roleCustom) ||
-      'Software Engineer · Full-Stack · ML Research'
+    smartTruncate(
+      resolveDropdownValue(profile.rolePreset, profile.roleCustom) ||
+        'Software Engineer · Full-Stack · ML Research',
+      54
+    )
   );
   const status = escapeXml(
-    (
-      resolveDropdownValue(profile.statusPreset, profile.statusCustom) ||
-      'OPEN TO FULL-TIME ROLES'
-    ).toUpperCase()
+    smartTruncate(
+      (
+        resolveDropdownValue(profile.statusPreset, profile.statusCustom) ||
+        'OPEN TO FULL-TIME ROLES'
+      ).toUpperCase(),
+      34
+    )
   );
 
   const rawTagline = getCleanFirstSentence(
     profile.bio,
     'Building real-time web apps, scalable APIs & clean software.'
   );
-  const tagline = escapeXml(
-    rawTagline.length > 58 ? `${rawTagline.slice(0, 57)}…` : rawTagline
+  const tagline = escapeXml(smartTruncate(rawTagline, 56));
+
+  const locPart = compactLocation(profile.location);
+  const focusPart = smartTruncate(
+    profile.focusArea.trim() || profile.skills.slice(0, 2).join(' & ') || 'Full-Stack',
+    18
+  );
+  const thirdPart = compactEducation(
+    resolveDropdownValue(profile.educationPreset, profile.educationCustom)
   );
 
-  const locPart = profile.location.trim().replace(/\.+$/, '');
-  const focusPart =
-    profile.focusArea.trim() || profile.skills.slice(0, 2).join(' & ') || 'Full-Stack';
-  const eduPart =
-    resolveDropdownValue(profile.educationPreset, profile.educationCustom) ||
-    `${profile.publicRepos || 12}+ Repos`;
-
-  const terminalSegments = [locPart, focusPart, eduPart]
-    .filter(Boolean)
-    .map((seg) => (seg.length > 22 ? `${seg.slice(0, 21)}…` : seg));
+  const terminalSegments = [locPart, focusPart, thirdPart].filter(Boolean);
   const terminalText = escapeXml(terminalSegments.join('  |  '));
-  const terminalPillW = Math.min(440, Math.max(220, terminalText.length * 6.9 + 54));
+  const terminalPillW = Math.min(450, Math.max(220, terminalText.length * 6.9 + 52));
+  const statusWidth = Math.min(340, Math.max(175, status.length * 6.9 + 40));
 
-  const statusWidth = Math.min(340, Math.max(175, status.length * 6.8 + 40));
-
-  // Full-bleed right-side lofi workspace blended smoothly into the dark obsidian card
+  // True SVG alpha <mask> dissolves the left edge of the artwork seamlessly into the background (0% seam)
   const rightArtwork = lofiGifDataUri
-    ? `<g clip-path="url(#kr-card-clip)">
-    <image href="${lofiGifDataUri}" x="430" y="1" width="457" height="248" preserveAspectRatio="xMidYMid slice" />
-    <rect x="430" y="1" width="457" height="248" fill="url(#kr-art-fade)" />
+    ? `<g clip-path="url(#kr-card-clip)" mask="url(#kr-art-mask)">
+    <image href="${lofiGifDataUri}" x="350" y="0" width="538" height="250" preserveAspectRatio="xMidYMid slice" />
+    ${
+      t.isLight
+        ? '<rect x="350" y="0" width="538" height="250" fill="#FFFFFF" fill-opacity="0.14" />'
+        : ''
+    }
   </g>`
-    : `<g clip-path="url(#kr-card-clip)">
-    <rect x="430" y="1" width="457" height="248" fill="#0B1324" />
-    <rect x="520" y="20" width="110" height="122" rx="4" fill="#132A46" stroke="${primary}" stroke-opacity="0.3" />
-    <line x1="520" y1="42" x2="630" y2="42" stroke="${primary}" stroke-opacity="0.28" stroke-width="3" />
-    <line x1="520" y1="64" x2="630" y2="64" stroke="${primary}" stroke-opacity="0.28" stroke-width="3" />
-    <line x1="520" y1="86" x2="630" y2="86" stroke="${primary}" stroke-opacity="0.28" stroke-width="3" />
-    <line x1="520" y1="108" x2="630" y2="108" stroke="${primary}" stroke-opacity="0.28" stroke-width="3" />
-    <rect x="495" y="176" width="380" height="72" rx="6" fill="#162038" />
+    : `<g clip-path="url(#kr-card-clip)" mask="url(#kr-art-mask)">
+    <rect x="350" y="0" width="538" height="250" fill="${t.isLight ? '#E0F2FE' : '#0B1324'}" />
+    <rect x="520" y="20" width="110" height="122" rx="4" fill="${t.isLight ? '#BAE6FD' : '#132A46'}" stroke="${primary}" stroke-opacity="0.35" />
+    <line x1="520" y1="42" x2="630" y2="42" stroke="${primary}" stroke-opacity="0.3" stroke-width="3" />
+    <line x1="520" y1="64" x2="630" y2="64" stroke="${primary}" stroke-opacity="0.3" stroke-width="3" />
+    <line x1="520" y1="86" x2="630" y2="86" stroke="${primary}" stroke-opacity="0.3" stroke-width="3" />
+    <line x1="520" y1="108" x2="630" y2="108" stroke="${primary}" stroke-opacity="0.3" stroke-width="3" />
+    <rect x="495" y="176" width="390" height="74" rx="6" fill="${t.isLight ? '#CBD5E1' : '#162038'}" />
     <rect x="688" y="84" width="128" height="82" rx="8" fill="#0F172A" stroke="${primary}" stroke-width="2" />
-    <rect x="696" y="92" width="112" height="64" rx="4" fill="#1D4ED8" fill-opacity="0.55" />
+    <rect x="696" y="92" width="112" height="64" rx="4" fill="#1D4ED8" fill-opacity="0.6" />
     <rect x="712" y="108" width="58" height="6" rx="3" fill="${accent}">
       ${
         t.animated
@@ -197,7 +253,6 @@ function makeKrishnaBannerSvg(profile: ProfileData, lofiGifDataUri?: string): st
     </rect>
     <rect x="712" y="122" width="76" height="4" rx="2" fill="#E6EDF3" fill-opacity="0.65" />
     <rect x="712" y="132" width="48" height="4" rx="2" fill="#E6EDF3" fill-opacity="0.45" />
-    <rect x="430" y="1" width="457" height="248" fill="url(#kr-art-fade)" />
   </g>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="888" height="250" viewBox="0 0 888 250" fill="none">
@@ -209,40 +264,46 @@ function makeKrishnaBannerSvg(profile: ProfileData, lofiGifDataUri?: string): st
       <stop offset="100%" stop-color="${t.bg}" />
     </linearGradient>
     <linearGradient id="kr-border" x1="0" y1="0" x2="888" y2="250" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${primary}" stop-opacity="0.52" />
-      <stop offset="50%" stop-color="${accent}" stop-opacity="0.32" />
-      <stop offset="100%" stop-color="${primary}" stop-opacity="0.52" />
+      <stop offset="0%" stop-color="${primary}" stop-opacity="${t.isLight ? '0.45' : '0.52'}" />
+      <stop offset="50%" stop-color="${accent}" stop-opacity="${t.isLight ? '0.32' : '0.32'}" />
+      <stop offset="100%" stop-color="${primary}" stop-opacity="${t.isLight ? '0.45' : '0.52'}" />
     </linearGradient>
-    <linearGradient id="kr-art-fade" x1="430" y1="125" x2="610" y2="125" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${t.bg}" stop-opacity="1" />
-      <stop offset="28%" stop-color="${t.surface}" stop-opacity="0.88" />
-      <stop offset="72%" stop-color="${t.surface}" stop-opacity="0.22" />
-      <stop offset="100%" stop-color="${t.surface}" stop-opacity="0.06" />
+    <linearGradient id="kr-mask-grad" x1="350" y1="0" x2="645" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#000000" />
+      <stop offset="22%" stop-color="#141414" />
+      <stop offset="52%" stop-color="#8A8A8A" />
+      <stop offset="82%" stop-color="#ECECEC" />
+      <stop offset="100%" stop-color="#FFFFFF" />
     </linearGradient>
+    <mask id="kr-art-mask" maskUnits="userSpaceOnUse">
+      <rect x="350" y="0" width="538" height="250" fill="url(#kr-mask-grad)" />
+    </mask>
     <linearGradient id="kr-underline" x1="32" y1="0" x2="176" y2="0" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="${primary}" />
-      <stop offset="70%" stop-color="${accent}" stop-opacity="0.65" />
+      <stop offset="70%" stop-color="${accent}" stop-opacity="0.7" />
       <stop offset="100%" stop-color="${accent}" stop-opacity="0" />
     </linearGradient>
     <pattern id="kr-dots" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1" fill="${t.isLight ? '#1F2328' : '#FFFFFF'}" fill-opacity="0.06" />
+      <circle cx="2" cy="2" r="1" fill="${t.isLight ? '#0F172A' : '#FFFFFF'}" fill-opacity="${t.isLight ? '0.075' : '0.06'}" />
     </pattern>
     <clipPath id="kr-card-clip">
       <rect x="1" y="1" width="886" height="248" rx="18" />
     </clipPath>
   </defs>
 
+  <!-- Unified base card + subtle left dot field -->
   <rect x="1" y="1" width="886" height="248" rx="18" fill="url(#kr-bg)" />
-  <rect x="2" y="2" width="520" height="246" rx="17" fill="url(#kr-dots)" />
+  <rect x="2" y="2" width="540" height="246" rx="17" fill="url(#kr-dots)" />
 
+  <!-- Seamless alpha-masked right-side artwork -->
   ${rightArtwork}
 
   <!-- Crisp outer border drawn over the full-bleed art -->
   <rect x="1" y="1" width="886" height="248" rx="18" stroke="url(#kr-border)" stroke-width="1.4" />
 
   <!-- Top Availability Beacon Pill -->
-  <rect x="32" y="26" width="${statusWidth}" height="26" rx="13" fill="${t.bg}" fill-opacity="0.82" stroke="${accent}" stroke-opacity="0.45" />
-  <circle cx="47" cy="39" r="3.8" fill="#22C55E">
+  <rect x="32" y="26" width="${statusWidth}" height="26" rx="13" fill="${t.pillBg}" fill-opacity="${t.isLight ? '0.94' : '0.82'}" stroke="${accent}" stroke-opacity="0.5" />
+  <circle cx="47" cy="39" r="3.8" fill="#10B981">
     ${
       t.animated
         ? '<animate attributeName="r" values="3.2;5;3.2" dur="2.1s" repeatCount="indefinite" /><animate attributeName="opacity" values="1;0.45;1" dur="2.1s" repeatCount="indefinite" />'
@@ -253,15 +314,15 @@ function makeKrishnaBannerSvg(profile: ProfileData, lofiGifDataUri?: string): st
     ${status}
   </text>
 
-  <!-- Bold Display Name + Glowing Cyan Accent Underline -->
+  <!-- Bold Display Name + Glowing Accent Underline -->
   <text x="32" y="92" fill="${t.titleColor}" font-family="${t.sans}" font-size="31" font-weight="800" letter-spacing="-0.6">
-    ${name.slice(0, 28)}
+    ${name}
   </text>
   <rect x="32" y="103" width="142" height="3.5" rx="1.75" fill="url(#kr-underline)" />
 
   <!-- Primary Role Stack -->
-  <text x="32" y="131" fill="${t.titleColor}" fill-opacity="0.95" font-family="${t.sans}" font-size="14" font-weight="700">
-    ${role.slice(0, 54)}
+  <text x="32" y="131" fill="${t.titleColor}" fill-opacity="0.92" font-family="${t.sans}" font-size="14" font-weight="700">
+    ${role}
   </text>
 
   <!-- Clean One-Line Tagline -->
@@ -270,7 +331,7 @@ function makeKrishnaBannerSvg(profile: ProfileData, lofiGifDataUri?: string): st
   </text>
 
   <!-- Bottom >_ Terminal Metadata Pill -->
-  <rect x="32" y="182" width="${terminalPillW}" height="34" rx="8" fill="${t.bg}" fill-opacity="0.86" stroke="${primary}" stroke-opacity="0.32" />
+  <rect x="32" y="182" width="${terminalPillW}" height="34" rx="8" fill="${t.pillBg}" fill-opacity="${t.isLight ? '0.95' : '0.86'}" stroke="${primary}" stroke-opacity="0.34" />
   <text x="46" y="199.5" dominant-baseline="central" fill="${primary}" font-family="${t.mono}" font-size="11.5" font-weight="800">
     &gt;_
   </text>
@@ -285,21 +346,27 @@ function makeKrishnaFactsSvg(profile: ProfileData): string {
   const { primary, accent } = profile.theme;
 
   const pills = [
-    { dot: primary, text: profile.location.trim().replace(/\.+$/, '') || 'Remote / Worldwide' },
+    { dot: primary, text: compactLocation(profile.location) },
     {
       dot: accent,
-      text:
-        resolveDropdownValue(profile.educationPreset, profile.educationCustom) ||
-        'BSc Computer Science',
+      text: compactEducation(
+        resolveDropdownValue(profile.educationPreset, profile.educationCustom)
+      ),
     },
     {
       dot: primary,
-      text: profile.focusArea.trim() || profile.skills.slice(0, 3).join(', ') || 'Full-Stack & AI',
+      text: smartTruncate(
+        profile.focusArea.trim() || profile.skills.slice(0, 3).join(', ') || 'Full-Stack & AI',
+        22
+      ),
     },
     {
-      dot: '#22C55E',
-      text:
-        resolveDropdownValue(profile.statusPreset, profile.statusCustom) || 'Open to full-time roles',
+      dot: '#10B981',
+      text: smartTruncate(
+        resolveDropdownValue(profile.statusPreset, profile.statusCustom) ||
+          'Open to full-time roles',
+        22
+      ),
     },
   ];
 
@@ -309,9 +376,9 @@ function makeKrishnaFactsSvg(profile: ProfileData): string {
   const nodes = pills
     .map((p, idx) => {
       const x = idx * (pillW + gap);
-      const label = escapeXml(p.text.length > 24 ? `${p.text.slice(0, 23)}…` : p.text);
+      const label = escapeXml(p.text);
       return `<g transform="translate(${x} 0)">
-    <rect x="0.75" y="0.75" width="${pillW - 1.5}" height="34.5" rx="17.25" fill="${t.surface}" stroke="${primary}" stroke-opacity="0.28" stroke-width="1.2" />
+    <rect x="0.75" y="0.75" width="${pillW - 1.5}" height="34.5" rx="17.25" fill="${t.surface}" stroke="${primary}" stroke-opacity="${t.isLight ? '0.32' : '0.28'}" stroke-width="1.2" />
     <circle cx="18" cy="18" r="3.5" fill="${p.dot}" />
     <text x="30" y="18.5" dominant-baseline="central" fill="${t.bodyColor}" font-family="${t.mono}" font-size="11.5" font-weight="600">
       ${label}
@@ -351,12 +418,12 @@ function makeKrishnaStatsSvg(profile: ProfileData): string {
       const x = idx * (cardW + gap);
       const numColor = idx % 2 === 0 ? primary : accent;
       return `<g transform="translate(${x} 0)">
-    <rect x="0.75" y="0.75" width="${cardW - 1.5}" height="82.5" rx="14" fill="${t.surface}" stroke="${primary}" stroke-opacity="0.3" stroke-width="1.2" />
+    <rect x="0.75" y="0.75" width="${cardW - 1.5}" height="82.5" rx="14" fill="${t.surface}" stroke="${primary}" stroke-opacity="${t.isLight ? '0.32' : '0.3'}" stroke-width="1.2" />
     <text x="${cardW / 2}" y="40" text-anchor="middle" fill="${numColor}" font-family="${t.sans}" font-size="27" font-weight="800">
       ${escapeXml(m.value)}
     </text>
     <text x="${cardW / 2}" y="65" text-anchor="middle" fill="${t.mutedColor}" font-family="${t.mono}" font-size="11" font-weight="600">
-      ${escapeXml(m.label.slice(0, 24))}
+      ${escapeXml(smartTruncate(m.label, 24))}
     </text>
   </g>`;
     })
@@ -378,9 +445,9 @@ function makeKrishnaActionBtnSvg(
   const { primary } = profile.theme;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="206" height="48" viewBox="0 0 206 48" fill="none">
   <desc>${SILENT_ATTRIBUTION}</desc>
-  <rect x="1" y="1" width="204" height="46" rx="23" fill="${t.surface}" stroke="${primary}" stroke-opacity="0.36" stroke-width="1.3" />
-  <rect x="2" y="2" width="202" height="22" rx="20" fill="#FFFFFF" fill-opacity="0.03" />
-  <rect x="26" y="13" width="22" height="22" rx="6" fill="${badgeColor}" fill-opacity="0.2" stroke="${badgeColor}" stroke-opacity="0.55" />
+  <rect x="1" y="1" width="204" height="46" rx="23" fill="${t.surface}" stroke="${primary}" stroke-opacity="${t.isLight ? '0.42' : '0.36'}" stroke-width="1.3" />
+  <rect x="2" y="2" width="202" height="22" rx="20" fill="${t.isLight ? '#0F172A' : '#FFFFFF'}" fill-opacity="${t.isLight ? '0.02' : '0.03'}" />
+  <rect x="26" y="13" width="22" height="22" rx="6" fill="${badgeColor}" fill-opacity="${t.isLight ? '0.14' : '0.2'}" stroke="${badgeColor}" stroke-opacity="0.55" />
   <text x="37" y="24.5" text-anchor="middle" dominant-baseline="central" fill="${badgeColor}" font-family="${t.mono}" font-size="11" font-weight="800">
     ${escapeXml(badgeSymbol)}
   </text>
@@ -405,12 +472,12 @@ function makeKrishnaSectionHeaderSvg(
       <stop offset="100%" stop-color="${t.bg}" />
     </linearGradient>
   </defs>
-  <rect x="0.75" y="0.75" width="878.5" height="46.5" rx="12" fill="url(#kh-grad)" stroke="${primary}" stroke-opacity="0.25" stroke-width="1.2" />
+  <rect x="0.75" y="0.75" width="878.5" height="46.5" rx="12" fill="url(#kh-grad)" stroke="${primary}" stroke-opacity="${t.isLight ? '0.32' : '0.25'}" stroke-width="1.2" />
   <rect x="14" y="11" width="4.5" height="26" rx="2.25" fill="${primary}" />
   <text x="30" y="24.5" dominant-baseline="central" fill="${t.titleColor}" font-family="${t.sans}" font-size="16" font-weight="800">
     ${escapeXml(title)}
   </text>
-  <text x="860" y="24.5" text-anchor="end" dominant-baseline="central" fill="${accent}" fill-opacity="0.75" font-family="${t.mono}" font-size="10.5" font-weight="700" letter-spacing="1.2">
+  <text x="860" y="24.5" text-anchor="end" dominant-baseline="central" fill="${accent}" fill-opacity="${t.isLight ? '0.92' : '0.78'}" font-family="${t.mono}" font-size="10.5" font-weight="700" letter-spacing="1.2">
     ${escapeXml(subtitle.toUpperCase())}
   </text>
 </svg>`;
@@ -420,12 +487,12 @@ function makeKrishnaProjectCardSvg(project: ProjectItem, profile: ProfileData): 
   const t = getTokens(profile);
   const { primary, accent } = profile.theme;
   const cat = escapeXml(
-    (project.category || project.stack || 'FEATURED PROJECT').toUpperCase().slice(0, 30)
+    smartTruncate((project.category || project.stack || 'FEATURED PROJECT').toUpperCase(), 28)
   );
-  const title = escapeXml((project.name.trim() || 'Project Title').slice(0, 32));
+  const title = escapeXml(smartTruncate(project.name.trim() || 'Project Title', 30));
   const descLines = wrapText(
     project.description.trim() || 'Built and maintained on GitHub.',
-    52,
+    50,
     3
   );
   const tags = (project.stack || 'Open Source')
@@ -444,24 +511,24 @@ function makeKrishnaProjectCardSvg(project: ProjectItem, profile: ProfileData): 
     .join('\n  ');
 
   let tagX = 24;
-  const tagNodes = tags
-    .map((tag) => {
-      const w = Math.max(46, Math.round(tag.length * 7.2 + 20));
-      const node = `<g transform="translate(${tagX} 156)">
-    <rect width="${w}" height="24" rx="6" fill="${primary}" fill-opacity="0.12" stroke="${primary}" stroke-opacity="0.35" />
+  const tagNodes: string[] = [];
+  for (const tag of tags) {
+    const cleanTag = smartTruncate(tag, 16);
+    const w = Math.max(46, Math.round(cleanTag.length * 7.2 + 20));
+    if (tagX + w > 406) break;
+    tagNodes.push(`<g transform="translate(${tagX} 156)">
+    <rect width="${w}" height="24" rx="6" fill="${primary}" fill-opacity="${t.isLight ? '0.10' : '0.12'}" stroke="${primary}" stroke-opacity="0.38" />
     <text x="${w / 2}" y="12.5" text-anchor="middle" dominant-baseline="central" fill="${t.bodyColor}" font-family="${t.mono}" font-size="10.5" font-weight="600">
-      ${escapeXml(tag)}
+      ${escapeXml(cleanTag)}
     </text>
-  </g>`;
-      tagX += w + 8;
-      return node;
-    })
-    .join('\n  ');
+  </g>`);
+    tagX += w + 8;
+  }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="430" height="196" viewBox="0 0 430 196" fill="none">
   <desc>${SILENT_ATTRIBUTION}</desc>
-  <rect x="1" y="1" width="428" height="194" rx="16" fill="${t.surface}" stroke="${primary}" stroke-opacity="0.32" stroke-width="1.3" />
-  <rect x="24" y="18" width="${Math.min(240, cat.length * 6.8 + 22)}" height="22" rx="11" fill="${accent}" fill-opacity="0.14" stroke="${accent}" stroke-opacity="0.4" />
+  <rect x="1" y="1" width="428" height="194" rx="16" fill="${t.surface}" stroke="${primary}" stroke-opacity="${t.isLight ? '0.35' : '0.32'}" stroke-width="1.3" />
+  <rect x="24" y="18" width="${Math.min(240, cat.length * 6.8 + 22)}" height="22" rx="11" fill="${accent}" fill-opacity="${t.isLight ? '0.12' : '0.14'}" stroke="${accent}" stroke-opacity="0.42" />
   <text x="35" y="29.5" dominant-baseline="central" fill="${accent}" font-family="${t.mono}" font-size="10" font-weight="700" letter-spacing="0.8">
     ${cat}
   </text>
@@ -470,7 +537,7 @@ function makeKrishnaProjectCardSvg(project: ProjectItem, profile: ProfileData): 
     ${title}
   </text>
   ${descSvg}
-  ${tagNodes}
+  ${tagNodes.join('\n  ')}
 </svg>`;
 }
 
@@ -510,7 +577,6 @@ function makeKrishnaTechStackSvg(profile: ProfileData): string {
     const safeCat = escapeXml(grp.cat);
     const labelHalfW = Math.round(grp.cat.length * 3.7 + 16);
 
-    // Centered category header line with XML-escaped ampersand
     groupBlocks.push(`
     <line x1="${440 - labelHalfW - 85}" y1="${curY}" x2="${440 - labelHalfW}" y2="${curY}" stroke="${t.dividerColor}" />
     <text x="440" y="${curY + 3.5}" text-anchor="middle" fill="${t.mutedColor}" font-family="${t.mono}" font-size="10.5" font-weight="700" letter-spacing="1.4">
@@ -528,10 +594,10 @@ function makeKrishnaTechStackSvg(profile: ProfileData): string {
       rowItems.forEach((skill, idx) => {
         const x = startX + idx * (tileW + tileGap);
         const meta = getBrandIconMeta(skill);
-        const shortLabel = escapeXml(skill.length > 11 ? `${skill.slice(0, 10)}…` : skill);
+        const shortLabel = escapeXml(smartTruncate(skill, 11));
         groupBlocks.push(`
     <g transform="translate(${x} ${curY})">
-      <rect x="13" y="0" width="54" height="54" rx="14" fill="${t.bg}" stroke="${meta.color}" stroke-opacity="0.34" stroke-width="1.25" />
+      <rect x="13" y="0" width="54" height="54" rx="14" fill="${t.tileBg}" stroke="${meta.color}" stroke-opacity="${t.isLight ? '0.45' : '0.34'}" stroke-width="1.25" />
       <svg x="25" y="12" width="30" height="30" viewBox="0 0 24 24">
         ${meta.svgContent}
       </svg>
@@ -551,7 +617,7 @@ function makeKrishnaTechStackSvg(profile: ProfileData): string {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="${height}" viewBox="0 0 880 ${height}" fill="none">
   <desc>${SILENT_ATTRIBUTION}</desc>
-  <rect x="1" y="1" width="878" height="${height - 2}" rx="18" fill="${t.surface}" stroke="${primary}" stroke-opacity="0.28" stroke-width="1.3" />
+  <rect x="1" y="1" width="878" height="${height - 2}" rx="18" fill="${t.surface}" stroke="${primary}" stroke-opacity="${t.isLight ? '0.32' : '0.28'}" stroke-width="1.3" />
   ${groupBlocks.join('\n')}
 </svg>`;
 }
@@ -563,14 +629,19 @@ function makeKrishnaFooterSvg(profile: ProfileData): string {
   <desc>${SILENT_ATTRIBUTION}</desc>
   <defs>
     <linearGradient id="kf-wave" x1="0" y1="0" x2="888" y2="92" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3730A3" stop-opacity="0.7" />
-      <stop offset="50%" stop-color="${primary}" stop-opacity="0.45" />
-      <stop offset="100%" stop-color="${accent}" stop-opacity="0.6" />
+      <stop offset="0%" stop-color="${t.isLight ? primary : '#3730A3'}" stop-opacity="${t.isLight ? '0.88' : '0.72'}" />
+      <stop offset="50%" stop-color="${primary}" stop-opacity="${t.isLight ? '0.78' : '0.48'}" />
+      <stop offset="100%" stop-color="${accent}" stop-opacity="${t.isLight ? '0.88' : '0.65'}" />
     </linearGradient>
+    <clipPath id="kf-clip">
+      <rect x="1" y="1" width="886" height="90" rx="16" />
+    </clipPath>
   </defs>
-  <rect x="1" y="1" width="886" height="90" rx="16" fill="${t.surface}" stroke="${primary}" stroke-opacity="0.28" />
-  <path d="M 1 46 Q 222 14 444 44 T 887 38 L 887 91 L 1 91 Z" fill="url(#kf-wave)" />
-  <text x="444" y="62" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-family="${t.sans}" font-size="13.5" font-weight="600">
+  <rect x="1" y="1" width="886" height="90" rx="16" fill="${t.surface}" stroke="${primary}" stroke-opacity="${t.isLight ? '0.35' : '0.28'}" />
+  <g clip-path="url(#kf-clip)">
+    <path d="M 1 46 Q 222 14 444 44 T 887 38 L 887 91 L 1 91 Z" fill="url(#kf-wave)" />
+  </g>
+  <text x="444" y="64" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-family="${t.sans}" font-size="13.5" font-weight="600">
     Thanks for stopping by — let&apos;s build something great together.
   </text>
 </svg>`;
@@ -582,7 +653,6 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
 
   blocks.push(`<!-- ${SILENT_ATTRIBUTION} -->\n<a id="top"></a>`);
 
-  // 1. HERO DOCK (Banner + Facts + Stats + 4 Action Buttons)
   const heroInner: string[] = [];
 
   if (profile.sections.banner) {
@@ -621,14 +691,14 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
     const href = profile.email.trim().startsWith('mailto:')
       ? profile.email.trim()
       : `mailto:${profile.email.trim()}`;
-    btns.push({ file: 'assets/btn-email.svg', label: 'Email', symbol: '@', color: '#FB7185', href });
+    btns.push({ file: 'assets/btn-email.svg', label: 'Email', symbol: '@', color: '#E11D48', href });
   }
   if (profile.linkedin.trim()) {
     btns.push({
       file: 'assets/btn-linkedin.svg',
       label: 'LinkedIn',
       symbol: 'in',
-      color: '#38BDF8',
+      color: '#0284C7',
       href: profile.linkedin.trim(),
     });
   }
@@ -637,7 +707,7 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
       file: 'assets/btn-portfolio.svg',
       label: 'Portfolio',
       symbol: '🌐',
-      color: '#34D399',
+      color: '#059669',
       href: profile.portfolio.trim(),
     });
   }
@@ -646,7 +716,7 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
       file: 'assets/btn-cv.svg',
       label: 'Download CV',
       symbol: 'CV',
-      color: '#A78BFA',
+      color: '#7C3AED',
       href: profile.cvUrl.trim(),
     });
   } else if (profile.username.trim()) {
@@ -654,7 +724,7 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
       file: 'assets/btn-github.svg',
       label: 'GitHub',
       symbol: 'GH',
-      color: '#A78BFA',
+      color: '#7C3AED',
       href: `https://github.com/${profile.username.trim()}`,
     });
   }
@@ -674,7 +744,6 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
     blocks.push(`<div align="center">\n\n${heroInner.join('\n\n')}\n\n</div>`);
   }
 
-  // 2. ABOUT ME
   if (profile.sections.about) {
     assets['assets/h-about.svg'] = makeKrishnaSectionHeaderSvg(
       'About Me',
@@ -698,7 +767,6 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
     );
   }
 
-  // 3. FEATURED PROJECTS & RESEARCH
   const validProjects = profile.projects
     .filter((p) => p.name.trim() || p.description.trim())
     .slice(0, 4);
@@ -736,7 +804,6 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
     );
   }
 
-  // 4. TECH STACK (Categorized Brand Icon-Tile Grid)
   if (profile.sections.techStack && profile.skills.length > 0) {
     assets['assets/h-stack.svg'] = makeKrishnaSectionHeaderSvg(
       'Tech Stack',
@@ -750,7 +817,6 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
     );
   }
 
-  // 5. JOURNEY (| When | What I did | Markdown Table)
   const validJourney = profile.journey.filter((j) => j.title.trim() || j.organization.trim());
   if (profile.sections.journey && validJourney.length > 0) {
     assets['assets/h-journey.svg'] = makeKrishnaSectionHeaderSvg(
@@ -773,7 +839,6 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
     );
   }
 
-  // 6. LET'S CONNECT + WAVY FOOTER
   assets['assets/h-connect.svg'] = makeKrishnaSectionHeaderSvg(
     "Let's Connect",
     'GET IN TOUCH',
@@ -805,7 +870,7 @@ function generateKrishnaBundle(profile: ProfileData, options?: BundleOptions): G
 }
 
 /* ============================================================================
-   STANDARD 10 THEMES RENDERERS
+   STANDARD 10 THEMES RENDERERS (FULL DAY & NIGHT SUPPORT)
    ============================================================================ */
 
 function renderStandardCardFrame(
@@ -820,13 +885,13 @@ function renderStandardCardFrame(
   const { borderStyle, isLight } = tokens;
 
   if (borderStyle === 'brutalist') {
-    const shadowColor = isLight ? '#1F2328' : primary;
+    const shadowColor = isLight ? '#0F172A' : primary;
     return `
   <rect x="6" y="6" width="${w - 7}" height="${h - 7}" rx="${radius}" fill="${shadowColor}" fill-opacity="${
       isLight ? '0.88' : '0.45'
     }" />
   <rect x="1" y="1" width="${w - 7}" height="${h - 7}" rx="${radius}" fill="${fill}" stroke="${
-      isLight ? '#1F2328' : primary
+      isLight ? '#0F172A' : primary
     }" stroke-width="2.2" />`;
   }
 
@@ -839,7 +904,7 @@ function renderStandardCardFrame(
   }
 
   return `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${radius}" fill="${fill}" stroke="${primary}" stroke-opacity="${
-    isLight ? '0.32' : '0.28'
+    isLight ? '0.35' : '0.28'
   }" stroke-width="1.2" />`;
 }
 
@@ -848,12 +913,19 @@ function makeBannerSvg(profile: ProfileData): string {
   const { primary, accent } = profile.theme;
   const { texture, headerAlign, templateId } = profile.design;
 
-  const name = escapeXml(profile.name.trim() || profile.username.trim() || 'Developer Name');
-  const role = escapeXml(
-    resolveDropdownValue(profile.rolePreset, profile.roleCustom) || 'Software Engineer'
+  const name = escapeXml(
+    smartTruncate(profile.name.trim() || profile.username.trim() || 'Developer Name', 30)
   );
-  const status = escapeXml(resolveDropdownValue(profile.statusPreset, profile.statusCustom));
-  const location = escapeXml(profile.location.trim().replace(/\.+$/, ''));
+  const role = escapeXml(
+    smartTruncate(
+      resolveDropdownValue(profile.rolePreset, profile.roleCustom) || 'Software Engineer',
+      48
+    )
+  );
+  const status = escapeXml(
+    smartTruncate(resolveDropdownValue(profile.statusPreset, profile.statusCustom), 40)
+  );
+  const location = escapeXml(compactLocation(profile.location));
   const handle = escapeXml((profile.username.trim() || 'developer').toLowerCase());
 
   const isTerminal = templateId === 'terminal-hacker';
@@ -865,8 +937,8 @@ function makeBannerSvg(profile: ProfileData): string {
   const pillWidth = Math.min(430, Math.max(175, status.length * 7.2 + 46));
   const pillX = isLeft ? 44 : (900 - pillWidth) / 2;
 
-  const patternStroke = t.isLight ? '#1F2328' : '#FFFFFF';
-  const patternOpacity = t.isLight ? '0.055' : '0.045';
+  const patternStroke = t.isLight ? '#0F172A' : '#FFFFFF';
+  const patternOpacity = t.isLight ? '0.06' : '0.045';
 
   let textureDefs = '';
   let textureOverlay = '';
@@ -885,16 +957,16 @@ function makeBannerSvg(profile: ProfileData): string {
     textureOverlay = `<rect x="2" y="2" width="892" height="232" rx="${t.radiusLg}" fill="url(#rp-tex)" />`;
   } else if (texture === 'scanlines') {
     textureDefs = `<pattern id="rp-tex" width="6" height="6" patternUnits="userSpaceOnUse">
-      <line x1="0" y1="0" x2="6" y2="0" stroke="${primary}" stroke-opacity="0.11" stroke-width="1.5" />
+      <line x1="0" y1="0" x2="6" y2="0" stroke="${primary}" stroke-opacity="${t.isLight ? '0.08' : '0.11'}" stroke-width="1.5" />
     </pattern>`;
     textureOverlay = `<rect x="2" y="2" width="892" height="232" rx="${t.radiusLg}" fill="url(#rp-tex)" />`;
   } else if (texture === 'orbs') {
     textureDefs = `<radialGradient id="orb-l" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(145 55) scale(240 145)">
-      <stop offset="0%" stop-color="${primary}" stop-opacity="${t.isLight ? '0.18' : '0.32'}" />
+      <stop offset="0%" stop-color="${primary}" stop-opacity="${t.isLight ? '0.16' : '0.32'}" />
       <stop offset="100%" stop-color="${primary}" stop-opacity="0" />
     </radialGradient>
     <radialGradient id="orb-r" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(765 185) scale(250 150)">
-      <stop offset="0%" stop-color="${accent}" stop-opacity="${t.isLight ? '0.16' : '0.26'}" />
+      <stop offset="0%" stop-color="${accent}" stop-opacity="${t.isLight ? '0.14' : '0.26'}" />
       <stop offset="100%" stop-color="${accent}" stop-opacity="0" />
     </radialGradient>`;
     textureOverlay = `<rect x="2" y="2" width="892" height="232" rx="${t.radiusLg}" fill="url(#orb-l)" />
@@ -906,7 +978,7 @@ function makeBannerSvg(profile: ProfileData): string {
   if (isTerminal) {
     const cursorX = Math.min(820, 44 + name.length * 22 + 12);
     signatureArt = `
-  <line x1="2" y1="36" x2="898" y2="36" stroke="${primary}" stroke-opacity="0.25" />
+  <line x1="2" y1="36" x2="898" y2="36" stroke="${primary}" stroke-opacity="0.28" />
   <circle cx="24" cy="19" r="5" fill="#EF4444" fill-opacity="0.85" />
   <circle cx="42" cy="19" r="5" fill="#F59E0B" fill-opacity="0.85" />
   <circle cx="60" cy="19" r="5" fill="#22C55E" fill-opacity="0.85" />
@@ -930,11 +1002,11 @@ function makeBannerSvg(profile: ProfileData): string {
         ? '<animateTransform attributeName="transform" type="translate" values="712 46; 712 38; 712 46" dur="4.8s" repeatCount="indefinite" />'
         : ''
     }
-    <circle cx="68" cy="72" r="64" fill="${primary}" fill-opacity="${t.isLight ? '0.09' : '0.14'}" />
+    <circle cx="68" cy="72" r="64" fill="${primary}" fill-opacity="${t.isLight ? '0.1' : '0.14'}" />
     <polygon points="18,118 64,22 66,80" fill="${primary}" fill-opacity="0.88" />
     <polygon points="22,123 68,87 120,123" fill="${primary}" fill-opacity="0.52" />
     <polygon points="70,23 72,80 123,116" fill="${accent}" fill-opacity="0.72" />
-    <polygon points="98,20 124,44 98,44" fill="#FFFFFF" fill-opacity="${t.isLight ? '0.75' : '0.35'}" />
+    <polygon points="98,20 124,44 98,44" fill="#FFFFFF" fill-opacity="${t.isLight ? '0.85' : '0.35'}" />
   </g>`
       : `<g opacity="0.55">
     <polygon points="74,56 96,38 92,68" fill="${primary}" fill-opacity="0.45">
@@ -955,7 +1027,7 @@ function makeBannerSvg(profile: ProfileData): string {
   }
 
   const sheenSvg = t.animated
-    ? `<g clip-path="url(#banner-clip)" opacity="${t.isLight ? '0.35' : '0.18'}">
+    ? `<g clip-path="url(#banner-clip)" opacity="${t.isLight ? '0.32' : '0.18'}">
     <rect x="-180" y="0" width="120" height="240" fill="url(#sheen-grad)" transform="skewX(-20)">
       <animate attributeName="x" from="-180" to="1060" dur="5.6s" repeatCount="indefinite" />
     </rect>
@@ -1012,7 +1084,7 @@ function makeBannerSvg(profile: ProfileData): string {
     status
       ? `<g>
     <rect x="${pillX}" y="${pillY}" width="${pillWidth}" height="34" rx="${t.pillRadius}" fill="${primary}" fill-opacity="${
-          t.isLight ? '0.12' : '0.16'
+          t.isLight ? '0.11' : '0.16'
         }" stroke="${primary}" stroke-opacity="0.58" stroke-width="1.2" />
     <circle cx="${pillX + 20}" cy="${pillY + 17}" r="4" fill="${accent}">
       ${
@@ -1065,10 +1137,14 @@ function makePillButtonSvg(label: string, profile: ProfileData): string {
 function makeFactsSvg(profile: ProfileData): string {
   const t = getTokens(profile);
   const { primary, accent } = profile.theme;
-  const education =
-    resolveDropdownValue(profile.educationPreset, profile.educationCustom) || 'Software Engineering';
-  const focus = profile.focusArea.trim() || profile.skills.slice(0, 3).join(', ') || 'Web & Systems';
-  const loc = profile.location.trim().replace(/\.+$/, '') || 'Remote / Worldwide';
+  const education = compactEducation(
+    resolveDropdownValue(profile.educationPreset, profile.educationCustom)
+  );
+  const focus = smartTruncate(
+    profile.focusArea.trim() || profile.skills.slice(0, 3).join(', ') || 'Web & Systems',
+    28
+  );
+  const loc = compactLocation(profile.location);
 
   const items = [
     { tag: 'FOCUS', val: focus },
@@ -1082,7 +1158,7 @@ function makeFactsSvg(profile: ProfileData): string {
   const cards = items
     .map((item, idx) => {
       const x = idx * (colW + gap);
-      const safeVal = escapeXml(item.val.length > 32 ? `${item.val.slice(0, 31)}…` : item.val);
+      const safeVal = escapeXml(item.val);
       const badgeColor = idx === 1 ? accent : primary;
       return `<g transform="translate(${x} 0)">
     ${renderStandardCardFrame(colW, 76, t.radiusMd, t.surface, primary, t)}
@@ -1107,7 +1183,7 @@ function makeAboutSvg(profile: ProfileData): string {
   const t = getTokens(profile);
   const { primary, accent } = profile.theme;
   const role = resolveDropdownValue(profile.rolePreset, profile.roleCustom) || 'Software Engineer';
-  const fallbackBio = `Hi! I'm ${profile.name.trim() || profile.username.trim() || 'a developer'}, a ${role} focused on building fast, reliable, and user-friendly software.`;
+  const fallbackBio = `Hi! I'm ${getGreetingFirstName(profile.name, profile.username)}, a ${role} focused on building fast, reliable, and user-friendly software.`;
   const lines = wrapText(profile.bio.trim() || fallbackBio, 96, 4);
   const height = Math.max(122, 74 + lines.length * 24);
 
@@ -1161,7 +1237,7 @@ function makeStatsSvg(profile: ProfileData): string {
       const highlight = i % 2 === 0 ? primary : accent;
       return `<g transform="translate(${x} 19)">
     <rect width="${cardW}" height="74" rx="${t.radiusMd}" fill="${
-        t.isLight ? '#000000' : '#FFFFFF'
+        t.isLight ? '#0F172A' : '#FFFFFF'
       }" fill-opacity="${t.isLight ? '0.03' : '0.04'}" stroke="${t.dividerColor}" />
     <rect x="18" y="69" width="42" height="3" rx="1.5" fill="${highlight}" fill-opacity="0.85" />
     <text x="18" y="27" fill="${t.mutedColor}" font-family="${t.mono}" font-size="10.5" font-weight="700" letter-spacing="1.1">
@@ -1272,8 +1348,8 @@ function makeTechStackSvg(profile: ProfileData): string {
 function makeProjectCardSvg(project: ProjectItem, profile: ProfileData): string {
   const t = getTokens(profile);
   const { primary, accent } = profile.theme;
-  const title = escapeXml((project.name.trim() || 'Featured Project').slice(0, 32));
-  const stack = escapeXml((project.stack.trim() || 'Open Source').slice(0, 36));
+  const title = escapeXml(smartTruncate(project.name.trim() || 'Featured Project', 30));
+  const stack = escapeXml(smartTruncate(project.stack.trim() || 'Open Source', 34));
   const descLines = wrapText(
     project.description.trim() || 'Built and maintained on GitHub.',
     50,
@@ -1339,10 +1415,13 @@ function makeJourneySvg(profile: ProfileData): string {
     .map((item, idx) => {
       const y = 56 + idx * rowH;
       const heading = escapeXml(
-        [item.title.trim(), item.organization.trim()].filter(Boolean).join(' · ').slice(0, 62)
+        smartTruncate(
+          [item.title.trim(), item.organization.trim()].filter(Boolean).join(' · '),
+          60
+        )
       );
-      const period = escapeXml(item.period.trim().slice(0, 22));
-      const detail = escapeXml(item.detail.trim().slice(0, 92));
+      const period = escapeXml(smartTruncate(item.period.trim(), 22));
+      const detail = escapeXml(smartTruncate(item.detail.trim(), 90));
       return `<g transform="translate(0 ${y})">
     <circle cx="34" cy="14" r="5" fill="${idx === 0 ? accent : primary}" />
     ${
@@ -1389,12 +1468,10 @@ export function generateReadmeBundle(
   profile: ProfileData,
   options?: BundleOptions
 ): GeneratedBundle {
-  // Route 1: Dedicated 1:1 Creator Edition ("Krishna's Template")
   if (profile.design.templateId === 'krishna-template') {
     return generateKrishnaBundle(profile, options);
   }
 
-  // Route 2: Standard 10 Themes
   const assets: Record<string, string> = {};
   const blocks: string[] = [];
   const align = profile.design.headerAlign;

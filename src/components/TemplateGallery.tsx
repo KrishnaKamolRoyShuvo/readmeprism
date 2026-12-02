@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Sparkles, UserCheck } from 'lucide-react';
+import { ArrowRight, Moon, Sparkles, Sun, UserCheck } from 'lucide-react';
 import {
   DEFAULT_PROFILE,
   FONT_PRESETS,
   KRISHNA_SHOWCASE_PROFILE,
   TEMPLATE_PRESETS,
+  getTemplateThemeForMode,
   type ProfileData,
+  type SurfaceMode,
 } from '../lib/types';
 import { generateReadmeBundle } from '../lib/svgEngine';
 
@@ -20,6 +22,7 @@ function svgToDataUri(svg: string): string {
 export default function TemplateGallery({ base }: TemplateGalleryProps) {
   const [previewName, setPreviewName] = useState('Alex Rivera');
   const [previewRole, setPreviewRole] = useState('Full-Stack Software Engineer');
+  const [previewMode, setPreviewMode] = useState<SurfaceMode>('dark');
   const [krishnaShowcaseMode, setKrishnaShowcaseMode] = useState<'creator' | 'custom'>('creator');
   const [lofiGifDataUri, setLofiGifDataUri] = useState<string | undefined>(undefined);
 
@@ -45,7 +48,7 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
   }, [base]);
 
   const krishnaPreview = useMemo(() => {
-    const source: ProfileData =
+    const baseSource: ProfileData =
       krishnaShowcaseMode === 'creator'
         ? KRISHNA_SHOWCASE_PROFILE
         : {
@@ -59,6 +62,15 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
             educationCustom: '',
           };
 
+    const source: ProfileData = {
+      ...baseSource,
+      theme: getTemplateThemeForMode('krishna-template', previewMode),
+      design: {
+        ...baseSource.design,
+        surfaceMode: previewMode,
+      },
+    };
+
     const bundle = generateReadmeBundle(source, { lofiGifDataUri });
     return {
       bannerUri: svgToDataUri(bundle.assets['assets/banner.svg']),
@@ -68,7 +80,7 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
       footerUri: svgToDataUri(bundle.assets['assets/footer.svg']),
       assetCount: Object.keys(bundle.assets).length,
     };
-  }, [krishnaShowcaseMode, previewName, previewRole, lofiGifDataUri]);
+  }, [krishnaShowcaseMode, previewName, previewRole, previewMode, lofiGifDataUri]);
 
   const otherTemplates = useMemo(() => {
     return TEMPLATE_PRESETS.filter((t) => t.id !== 'krishna-template').map((tpl) => {
@@ -79,8 +91,8 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
         roleCustom: previewRole.trim() || 'Software Engineer',
         location: 'Remote / Worldwide',
         skills: ['TypeScript', 'React', 'Astro', 'Node.js', 'Tailwind CSS', 'Docker'],
-        theme: { ...tpl.theme },
-        design: { ...tpl.design },
+        theme: getTemplateThemeForMode(tpl.id, previewMode),
+        design: { ...tpl.design, surfaceMode: previewMode },
         sections: {
           banner: true,
           quickFacts: false,
@@ -102,14 +114,14 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
         stackUri: svgToDataUri(bundle.assets['assets/tech-stack.svg']),
       };
     });
-  }, [previewName, previewRole]);
+  }, [previewName, previewRole, previewMode]);
 
   return (
     <div className="space-y-10">
-      {/* Interactive Live Name/Role Sandbox Bar */}
+      {/* Interactive Live Name/Role + Day/Night Sandbox Bar */}
       <div
         data-keep-blur="true"
-        className="prism-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4"
+        className="prism-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4"
       >
         <div className="flex items-center gap-2.5">
           <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] shrink-0">
@@ -120,12 +132,12 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
               Live Template Sandbox
             </div>
             <p className="text-xs text-[#656D76] dark:text-[#8B949E]">
-              Type your name &amp; role to preview every template live before opening the builder.
+              Preview all 11 templates in both GitHub Dark &amp; Day palettes live.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2.5 md:w-[55%]">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 lg:w-[60%]">
           <input
             type="text"
             value={previewName}
@@ -142,6 +154,33 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
             aria-label="Preview role"
             className="flex-1 px-3.5 py-2 rounded-xl text-sm bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] focus:outline-none focus:border-[#6366F1] dark:focus:border-[#818CF8]"
           />
+
+          <div className="inline-flex p-1 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] shrink-0">
+            <button
+              type="button"
+              onClick={() => setPreviewMode('dark')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors ${
+                previewMode === 'dark'
+                  ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                  : 'text-[#656D76] dark:text-[#8B949E]'
+              }`}
+            >
+              <Moon className="w-3 h-3" />
+              <span>Dark</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewMode('light')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors ${
+                previewMode === 'light'
+                  ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                  : 'text-[#656D76] dark:text-[#8B949E]'
+              }`}
+            >
+              <Sun className="w-3 h-3" />
+              <span>Day</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -156,7 +195,7 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
                   <span>CREATOR&apos;S 1:1 EDITION</span>
                 </span>
                 <span className="font-mono text-[11px] text-[#656D76] dark:text-[#8B949E]">
-                  {krishnaPreview.assetCount} custom SVGs · Split Lofi Pixel-Art Banner · Categorized Icon Stack
+                  {krishnaPreview.assetCount} custom SVGs · Seamless Lofi Banner · Dual Night &amp; Day Palettes
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
@@ -164,11 +203,10 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
               </h2>
               <p className="text-xs sm:text-sm text-[#656D76] dark:text-[#8B949E]">
                 The exact README architecture used on{' '}
-                <code className="font-mono text-xs">@KrishnaKamolRoyShuvo</code> — featuring a split lofi workspace banner, 4-pill facts strip, 4-card snapshot metrics, section header bars, icon-tile stack matrix, and wavy footer.
+                <code className="font-mono text-xs">@KrishnaKamolRoyShuvo</code> — with full Night &amp; Day SVG palettes, seamless blended lofi artwork, 4-card stats, icon-tile stack, and wavy footer.
               </p>
             </div>
 
-            {/* Live Toggle: Krishna's Profile vs Your Name */}
             <div className="inline-flex p-1 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] shrink-0 self-start">
               <button
                 type="button"
@@ -195,8 +233,13 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
             </div>
           </div>
 
-          {/* Live 1:1 Rendered Preview */}
-          <div className="rounded-2xl p-3.5 sm:p-5 bg-[#0D1117] border border-[#30363D] space-y-3">
+          <div
+            className={`rounded-2xl p-3.5 sm:p-5 border space-y-3 transition-colors ${
+              previewMode === 'dark'
+                ? 'bg-[#0D1117] border-[#30363D]'
+                : 'bg-[#FFFFFF] border-[#D0D7DE]'
+            }`}
+          >
             <img
               src={krishnaPreview.bannerUri}
               alt="Krishna's Template Hero Banner"
@@ -270,7 +313,13 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
                 </div>
               </div>
 
-              <div className="space-y-2 rounded-xl p-2.5 bg-[#F6F8FA]/80 dark:bg-[#0D1117]/80 border border-[#D0D7DE] dark:border-[#30363D]">
+              <div
+                className={`space-y-2 rounded-xl p-2.5 border transition-colors ${
+                  previewMode === 'dark'
+                    ? 'bg-[#0D1117] border-[#30363D]'
+                    : 'bg-[#FFFFFF] border-[#D0D7DE]'
+                }`}
+              >
                 <img
                   src={bannerUri}
                   alt={`${tpl.name} Banner`}
@@ -286,7 +335,7 @@ export default function TemplateGallery({ base }: TemplateGalleryProps) {
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
               <div className="font-mono text-[11px] text-[#656D76] dark:text-[#8B949E]">
-                {fontName} · {tpl.design.radius} · {tpl.design.texture}
+                {fontName} · {tpl.design.radius} · {previewMode} palette
               </div>
 
               <a

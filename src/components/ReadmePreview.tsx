@@ -1,4 +1,3 @@
-import { getGreetingFirstName } from '../lib/brandIcons';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -14,28 +13,34 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { resolveDropdownValue, type ProfileData } from '../lib/types';
+import { resolveDropdownValue, type ProfileData, type SurfaceMode } from '../lib/types';
 import { generateReadmeBundle } from '../lib/svgEngine';
 import { downloadReadmeZip } from '../lib/zipExport';
+import { getGreetingFirstName } from '../lib/brandIcons';
 
 interface ReadmePreviewProps {
   profile: ProfileData;
+  onToggleSurfaceMode: (mode: SurfaceMode) => void;
 }
 
 function svgToDataUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-export default function ReadmePreview({ profile }: ReadmePreviewProps) {
+export default function ReadmePreview({
+  profile,
+  onToggleSurfaceMode,
+}: ReadmePreviewProps) {
   const [viewMode, setViewMode] = useState<'preview' | 'markdown'>('preview');
-  const [ghCanvas, setGhCanvas] = useState<'dark' | 'light'>('dark');
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [downloadedFile, setDownloadedFile] = useState('');
   const [lofiGifDataUri, setLofiGifDataUri] = useState<string | undefined>(undefined);
 
-  // Load local krishna-lofi.gif as self-contained data URI for Krishna's Template banner
+  // Synced directly with the active template's Day/Night palette
+  const ghCanvas: SurfaceMode = profile.design.surfaceMode;
+
   useEffect(() => {
     let active = true;
     const base = import.meta.env.BASE_URL.endsWith('/')
@@ -54,9 +59,7 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
         };
         reader.readAsDataURL(blob);
       })
-      .catch(() => {
-        // Fallback vector studio renders automatically if GIF is absent
-      });
+      .catch(() => {});
 
     return () => {
       active = false;
@@ -123,6 +126,8 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
   const roleLabel =
     resolveDropdownValue(profile.rolePreset, profile.roleCustom) || 'software engineer';
   const statusLabel = resolveDropdownValue(profile.statusPreset, profile.statusCustom);
+  const linkColorClass =
+    ghCanvas === 'dark' ? 'text-[#38BDF8]' : 'text-[#0284C7]';
 
   return (
     <>
@@ -163,8 +168,8 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
               </span>
               <button
                 type="button"
-                onClick={() => setGhCanvas((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg font-mono text-[11px] font-semibold bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                onClick={() => onToggleSurfaceMode(ghCanvas === 'dark' ? 'light' : 'dark')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1] dark:hover:border-[#818CF8] text-[#1F2328] dark:text-[#E6EDF3] transition-colors"
               >
                 {ghCanvas === 'dark' ? (
                   <>
@@ -173,7 +178,7 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                   </>
                 ) : (
                   <>
-                    <Sun className="w-3 h-3 text-[#10B981]" />
+                    <Sun className="w-3 h-3 text-[#0284C7]" />
                     <span>Light</span>
                   </>
                 )}
@@ -209,11 +214,13 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                 </strong>
               </span>
               <span className="text-[#10B981] dark:text-[#34D399]">
-                ● {isKrishnaTemplate ? "Krishna's 1:1" : profile.design.animated ? 'animated SVG' : 'static SVG'}
+                ●{' '}
+                {isKrishnaTemplate
+                  ? `Krishna's 1:1 (${ghCanvas})`
+                  : `${ghCanvas} ${profile.design.animated ? 'animated' : 'static'} SVG`}
               </span>
             </div>
 
-            {/* 1. Banner */}
             {useCustomGif ? (
               <img
                 src={profile.design.customBannerGifUrl.trim()}
@@ -230,7 +237,6 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
               )
             )}
 
-            {/* 2. For Krishna's Template: Facts -> Stats -> 4 Action Buttons */}
             {isKrishnaTemplate ? (
               <>
                 {bundle.assets['assets/facts.svg'] && (
@@ -260,7 +266,6 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                   </div>
                 )}
 
-                {/* About Section Bar + Clean Prose */}
                 {bundle.assets['assets/h-about.svg'] && (
                   <div className="space-y-2.5 pt-2">
                     <img
@@ -270,12 +275,15 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                     />
                     <div
                       className={`text-xs leading-relaxed space-y-2 px-1 ${
-                        ghCanvas === 'dark' ? 'text-[#C9D1D9]' : 'text-[#32383F]'
+                        ghCanvas === 'dark' ? 'text-[#C9D1D9]' : 'text-[#334155]'
                       }`}
                     >
                       <p className="text-sm">
                         Hi, I&apos;m <strong>{firstName}</strong>, a {roleLabel.toLowerCase()}
-                        {profile.location.trim() ? ` from ${profile.location.trim()}` : ''}.
+                        {profile.location.trim()
+                          ? ` from ${profile.location.trim().replace(/\.+$/, '')}`
+                          : ''}
+                        .
                       </p>
                       <p>
                         {profile.bio.trim() ||
@@ -290,7 +298,6 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                   </div>
                 )}
 
-                {/* Projects Section Bar + 2-Column Cards + Code · Live demo links */}
                 {bundle.assets['assets/h-projects.svg'] && projectEntries.length > 0 && (
                   <div className="space-y-2.5 pt-2">
                     <img
@@ -308,7 +315,7 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                               alt={path}
                               className="w-full h-auto rounded-lg"
                             />
-                            <div className="font-mono text-[10.5px] font-semibold text-[#38BDF8]">
+                            <div className={`font-mono text-[10.5px] font-semibold ${linkColorClass}`}>
                               {proj?.demoUrl ? 'Code  ·  Live demo' : 'View Details'}
                             </div>
                           </div>
@@ -318,7 +325,6 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                   </div>
                 )}
 
-                {/* Tech Stack Section Bar + Categorized Icon-Tile Matrix */}
                 {bundle.assets['assets/h-stack.svg'] && bundle.assets['assets/tech-stack.svg'] && (
                   <div className="space-y-2 pt-2">
                     <img
@@ -334,7 +340,6 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                   </div>
                 )}
 
-                {/* Journey Section Bar + | When | What I did | Table */}
                 {bundle.assets['assets/h-journey.svg'] && validJourney.length > 0 && (
                   <div className="space-y-2 pt-2">
                     <img
@@ -392,7 +397,6 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                   </div>
                 )}
 
-                {/* Connect Header + Wavy Footer */}
                 {bundle.assets['assets/h-connect.svg'] && (
                   <div className="space-y-2 pt-2 text-center">
                     <img
@@ -400,10 +404,8 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                       alt="Let's Connect"
                       className="w-full h-auto"
                     />
-                    {statusLabel && (
-                      <p className="text-xs font-semibold pt-1">{statusLabel}</p>
-                    )}
-                    <p className="font-mono text-[11px] text-[#38BDF8]">
+                    {statusLabel && <p className="text-xs font-semibold pt-1">{statusLabel}</p>}
+                    <p className={`font-mono text-[11px] ${linkColorClass}`}>
                       {[profile.email.trim(), profile.linkedin ? 'LinkedIn ↗' : '', 'Back to top ↑']
                         .filter(Boolean)
                         .join('  ·  ')}
@@ -420,7 +422,6 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                 )}
               </>
             ) : (
-              /* Standard 10 Templates Rendering */
               <>
                 {pillEntries.length > 0 && (
                   <div
@@ -545,7 +546,7 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
         </div>
 
         <p className="text-center font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
-          Includes README.md + {assetCount} custom SVGs + upload guide · Zero watermarks
+          Includes README.md + {assetCount} custom SVGs ({ghCanvas} theme) · Zero watermarks
         </p>
       </div>
 

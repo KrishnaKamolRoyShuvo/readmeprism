@@ -180,7 +180,12 @@ export interface TemplatePreset {
   name: string;
   badge: string;
   tagline: string;
+  /** Default theme for this template */
   theme: ThemeConfig;
+  /** Dedicated Night Mode color set */
+  darkTheme: ThemeConfig;
+  /** Dedicated Day Mode color set */
+  lightTheme: ThemeConfig;
   design: DesignConfig;
 }
 
@@ -190,7 +195,7 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     name: "Krishna's Template",
     badge: 'Creator 1:1',
     tagline:
-      'Split lofi pixel-art banner, 4-card stats, section header bars, icon-tile stack & wavy footer.',
+      'Seamless blended lofi banner, 4-card stats, section header bars, icon-tile stack & wavy footer.',
     theme: {
       mode: 'preset',
       presetId: 'obsidian-cyan',
@@ -199,11 +204,27 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       surface: '#0F172A',
       bannerBg: '#090D16',
     },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'obsidian-cyan',
+      primary: '#38BDF8',
+      accent: '#2DD4BF',
+      surface: '#0F172A',
+      bannerBg: '#090D16',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'krishna-daylight',
+      primary: '#0284C7',
+      accent: '#0D9488',
+      surface: '#FFFFFF',
+      bannerBg: '#F6F8FA',
+    },
     design: {
       templateId: 'krishna-template',
       fontId: 'modern-sans',
       radius: 'rounded',
-      texture: 'grid',
+      texture: 'dots',
       surfaceMode: 'dark',
       headerAlign: 'left',
       borderStyle: 'gradient',
@@ -224,6 +245,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       accent: '#2DD4BF',
       surface: '#0F172A',
       bannerBg: '#090D16',
+    },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'obsidian-cyan',
+      primary: '#38BDF8',
+      accent: '#2DD4BF',
+      surface: '#0F172A',
+      bannerBg: '#090D16',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'signature-prism-day',
+      primary: '#0284C7',
+      accent: '#0D9488',
+      surface: '#FFFFFF',
+      bannerBg: '#F0F9FF',
     },
     design: {
       templateId: 'signature-prism',
@@ -251,6 +288,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       surface: '#161B22',
       bannerBg: '#0D1117',
     },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'prism-indigo',
+      primary: '#818CF8',
+      accent: '#34D399',
+      surface: '#161B22',
+      bannerBg: '#0D1117',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'prism-indigo-day',
+      primary: '#4F46E5',
+      accent: '#10B981',
+      surface: '#FFFFFF',
+      bannerBg: '#EEF2FF',
+    },
     design: {
       templateId: 'prism-indigo',
       fontId: 'modern-sans',
@@ -276,6 +329,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       accent: '#A3E635',
       surface: '#0A120E',
       bannerBg: '#050907',
+    },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'emerald-matrix',
+      primary: '#22C55E',
+      accent: '#A3E635',
+      surface: '#0A120E',
+      bannerBg: '#050907',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'terminal-day',
+      primary: '#15803D',
+      accent: '#059669',
+      surface: '#FFFFFF',
+      bannerBg: '#F0FDF4',
     },
     design: {
       templateId: 'terminal-hacker',
@@ -303,6 +372,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       surface: '#141024',
       bannerBg: '#090712',
     },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'sunset-rose',
+      primary: '#F472B6',
+      accent: '#22D3EE',
+      surface: '#141024',
+      bannerBg: '#090712',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'cyberpunk-day',
+      primary: '#DB2777',
+      accent: '#0891B2',
+      surface: '#FFFFFF',
+      bannerBg: '#FDF2F8',
+    },
     design: {
       templateId: 'cyberpunk-neon',
       fontId: 'technical-grotesk',
@@ -329,6 +414,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       surface: '#171522',
       bannerBg: '#0E0D15',
     },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'bento-studio',
+      primary: '#A78BFA',
+      accent: '#FB7185',
+      surface: '#171522',
+      bannerBg: '#0E0D15',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'bento-studio-day',
+      primary: '#7C3AED',
+      accent: '#E11D48',
+      surface: '#FFFFFF',
+      bannerBg: '#F5F3FF',
+    },
     design: {
       templateId: 'bento-studio',
       fontId: 'humanist-ui',
@@ -348,6 +449,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     badge: 'Light',
     tagline: 'Crisp studio white cards with indigo accents for daytime profiles.',
     theme: {
+      mode: 'preset',
+      presetId: 'minimal-light',
+      primary: '#4F46E5',
+      accent: '#10B981',
+      surface: '#FFFFFF',
+      bannerBg: '#F6F8FA',
+    },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'minimal-dark',
+      primary: '#818CF8',
+      accent: '#34D399',
+      surface: '#161B22',
+      bannerBg: '#0D1117',
+    },
+    lightTheme: {
       mode: 'preset',
       presetId: 'minimal-light',
       primary: '#4F46E5',
@@ -381,6 +498,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       surface: '#18181B',
       bannerBg: '#09090B',
     },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'amber-noir',
+      primary: '#F59E0B',
+      accent: '#F43F5E',
+      surface: '#18181B',
+      bannerBg: '#09090B',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'brutalist-day',
+      primary: '#D97706',
+      accent: '#E11D48',
+      surface: '#FFFFFF',
+      bannerBg: '#FFFBEB',
+    },
     design: {
       templateId: 'neo-brutalist',
       fontId: 'geometric-display',
@@ -406,6 +539,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       accent: '#38BDF8',
       surface: '#0F2544',
       bannerBg: '#081529',
+    },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'cad-blueprint',
+      primary: '#60A5FA',
+      accent: '#38BDF8',
+      surface: '#0F2544',
+      bannerBg: '#081529',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'cad-blueprint-day',
+      primary: '#1D4ED8',
+      accent: '#0284C7',
+      surface: '#FFFFFF',
+      bannerBg: '#EFF6FF',
     },
     design: {
       templateId: 'cad-blueprint',
@@ -433,6 +582,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       surface: '#1C1917',
       bannerBg: '#0C0A09',
     },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'editorial-serif',
+      primary: '#FBBF24',
+      accent: '#34D399',
+      surface: '#1C1917',
+      bannerBg: '#0C0A09',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'editorial-serif-day',
+      primary: '#B45309',
+      accent: '#047857',
+      surface: '#FFFFFF',
+      bannerBg: '#FAF8F5',
+    },
     design: {
       templateId: 'editorial-serif',
       fontId: 'editorial-serif',
@@ -459,6 +624,22 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
       surface: '#FFFFFF',
       bannerBg: '#F0F9FF',
     },
+    darkTheme: {
+      mode: 'preset',
+      presetId: 'aurora-night',
+      primary: '#38BDF8',
+      accent: '#34D399',
+      surface: '#0F1F2E',
+      bannerBg: '#08121B',
+    },
+    lightTheme: {
+      mode: 'preset',
+      presetId: 'aurora-mesh',
+      primary: '#0284C7',
+      accent: '#059669',
+      surface: '#FFFFFF',
+      bannerBg: '#F0F9FF',
+    },
     design: {
       templateId: 'aurora-daylight',
       fontId: 'classic-book',
@@ -473,6 +654,14 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     },
   },
 ];
+
+export function getTemplateThemeForMode(
+  templateId: TemplateId,
+  mode: SurfaceMode
+): ThemeConfig {
+  const tpl = TEMPLATE_PRESETS.find((t) => t.id === templateId) ?? TEMPLATE_PRESETS[0];
+  return mode === 'light' ? { ...tpl.lightTheme } : { ...tpl.darkTheme };
+}
 
 export const ROLE_OPTIONS = [
   'Full-Stack Software Engineer',
@@ -607,8 +796,8 @@ export const COLOR_PRESETS: ColorPreset[] = [
   {
     id: 'minimal-light',
     name: 'Studio Daylight',
-    primary: '#4F46E5',
-    accent: '#10B981',
+    primary: '#0284C7',
+    accent: '#0D9488',
     surface: '#FFFFFF',
     bannerBg: '#F6F8FA',
     surfaceMode: 'light',
@@ -670,7 +859,7 @@ export const DEFAULT_PROFILE: ProfileData = {
     templateId: 'krishna-template',
     fontId: 'modern-sans',
     radius: 'rounded',
-    texture: 'grid',
+    texture: 'dots',
     surfaceMode: 'dark',
     headerAlign: 'left',
     borderStyle: 'gradient',
@@ -699,7 +888,7 @@ export const KRISHNA_SHOWCASE_PROFILE: ProfileData = {
   location: 'Dhaka, Bangladesh',
   educationPreset: 'Other',
   educationCustom: 'BSc CSE, IUBAT 2026',
-  focusArea: '.NET, Node, Full-Stack',
+  focusArea: '.NET & Node',
   bio: "Hi, I'm Krishna, a software engineer from Dhaka, Bangladesh. I build full-stack web apps with ASP.NET Core and the MERN stack, enjoying real-time features, maps and payments. I co-authored a paper published by Springer (ICACCP 2025) and built my thesis on Bangla Sign Language detection.",
   email: 'kk.roy.shuvo@gmail.com',
   linkedin: 'https://www.linkedin.com/in/krishna-kamol-royshuvo',
