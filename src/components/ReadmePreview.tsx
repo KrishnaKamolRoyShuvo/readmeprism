@@ -1,3 +1,4 @@
+import { getGreetingFirstName } from '../lib/brandIcons';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -118,7 +119,7 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
     }
   };
 
-  const firstName = profile.name.trim().split(' ')[0] || profile.username.trim() || 'there';
+  const firstName = getGreetingFirstName(profile.name, profile.username);
   const roleLabel =
     resolveDropdownValue(profile.rolePreset, profile.roleCustom) || 'software engineer';
   const statusLabel = resolveDropdownValue(profile.statusPreset, profile.statusCustom);
