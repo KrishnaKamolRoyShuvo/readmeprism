@@ -1,9 +1,95 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ReadmeBuilder from '../components/ReadmeBuilder';
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const siteRoot = 'https://krishnakamolroyshuvo.github.io/readmeprism/';
+
+const faqs = [
+  {
+    q: 'How do I generate a GitHub profile README with ReadmePrism?',
+    a: 'Enter your public GitHub username or upload a text-based PDF/DOCX CV in the top bar. ReadmePrism auto-fills your bio, repositories, links, and tech stack, lets you pick a color palette, and exports a ready-to-push ZIP containing README.md and custom SVGs.',
+  },
+  {
+    q: 'Is my PDF or DOCX resume uploaded to a server?',
+    a: 'No. ReadmePrism parses PDF, DOCX, and TXT resumes 100% locally inside your browser using client-side JavaScript. Your resume never leaves your device, and no account or sign-in is required.',
+  },
+  {
+    q: 'Does ReadmePrism add visible watermarks or forced credits to my profile?',
+    a: 'Never. Every exported README.md and SVG asset renders completely clean on your GitHub profile with zero visible "Made with" badges or promotional banners.',
+  },
+  {
+    q: 'Why does ReadmePrism export custom SVGs instead of relying on third-party stat servers?',
+    a: 'Public third-party GitHub stat servers frequently hit rate limits or go offline, leaving broken images on your profile. ReadmePrism bundles self-hosted SVG files directly inside your assets/ folder so your profile always loads fast.',
+  },
+  {
+    q: 'How do I publish the downloaded ZIP to my GitHub profile?',
+    a: 'Create a public GitHub repository with the exact same name as your username (for example, yourname/yourname), unzip the downloaded bundle, and upload README.md plus the assets/ folder to the repository root.',
+  },
+  {
+    q: 'Is ReadmePrism completely free to use?',
+    a: 'Yes. Every feature—including GitHub API import, local CV extraction, 3-mode color customization, live GitHub Light/Dark preview, and full ZIP export—is 100% free and open source.',
+  },
+];
+
+const homeSchemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'ReadmePrism — Free GitHub Profile README Generator',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    url: siteRoot,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description:
+      'Free browser-based GitHub Profile README generator that imports public GitHub profiles or local PDF/DOCX resumes and exports clean Markdown plus custom SVG asset bundles.',
+    featureList: [
+      'Instant GitHub username profile and repository import',
+      '100% local browser PDF, DOCX, and TXT CV parser',
+      'Curated dropdown presets with custom Other inputs',
+      '3-mode SVG color customizer (Presets, Single, Custom)',
+      'Live GitHub Light and Dark preview',
+      '1-click ZIP export with custom SVGs and zero visible watermarks',
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: 'How to Create a Custom GitHub Profile README in Under 60 Seconds',
+    step: [
+      {
+        '@type': 'HowToStep',
+        name: 'Import GitHub or upload your CV',
+        text: 'Type your GitHub username to fetch repos and languages automatically, or upload a PDF/DOCX CV locally in your browser.',
+      },
+      {
+        '@type': 'HowToStep',
+        name: 'Customize sections and SVG colors',
+        text: 'Refine your headline, availability badge, featured projects, and journey using curated dropdowns and choose a Presets, Single, or Custom SVG color palette.',
+      },
+      {
+        '@type': 'HowToStep',
+        name: 'Download ZIP and push to GitHub',
+        text: 'Click Download ZIP and upload README.md along with the assets/ folder into your username/username GitHub profile repository.',
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
 ---
 
-<Layout>
+<Layout jsonLd={homeSchemas}>
   <section class="max-w-5xl mx-auto">
     <!-- Static SEO Hero Copy -->
     <div class="text-center max-w-3xl mx-auto">
@@ -25,7 +111,7 @@ import ReadmeBuilder from '../components/ReadmeBuilder';
       </p>
     </div>
 
-    <!-- Interactive GitHub Fetch + Local CV Parser + Smart Builder -->
+    <!-- Interactive GitHub Fetch + Local CV Parser + Smart Builder + Live SVG Preview -->
     <ReadmeBuilder client:load />
 
     <!-- Static Feature Overview Cards -->
@@ -46,7 +132,7 @@ import ReadmeBuilder from '../components/ReadmeBuilder';
         <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#10B981]/12 dark:bg-[#34D399]/15 text-[#10B981] dark:text-[#34D399] mb-4">
           02 / PRIVATE CV PARSER
         </span>
-        <h2 className="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+        <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
           Drop PDF or DOCX locally
         </h2>
         <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
@@ -66,5 +152,128 @@ import ReadmeBuilder from '../components/ReadmeBuilder';
         </p>
       </article>
     </div>
+
+    <!-- SEO & GEO Section 1: How It Works -->
+    <section class="mt-20 space-y-6">
+      <div class="text-center max-w-2xl mx-auto">
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          How ReadmePrism Builds Your GitHub Profile
+        </h2>
+        <p class="text-sm sm:text-base text-[#656D76] dark:text-[#8B949E]">
+          Three fast steps with no login, no server uploads, and self-hosted SVG graphics that never break.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="prism-card rounded-2xl p-6">
+          <div class="font-mono text-xs font-bold text-[#6366F1] dark:text-[#818CF8] mb-2">STEP 01</div>
+          <h3 class="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">Import GitHub or CV</h3>
+          <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+            Enter a GitHub username to fetch public repositories and languages, or drop a PDF/DOCX resume locally. Use both together to merge repos with career highlights.
+          </p>
+        </div>
+
+        <div class="prism-card rounded-2xl p-6">
+          <div class="font-mono text-xs font-bold text-[#10B981] dark:text-[#34D399] mb-2">STEP 02</div>
+          <h3 class="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">Pick Presets &amp; Palette</h3>
+          <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+            Fine-tune your role, status badge, stack, and milestones using curated dropdowns (each with a custom Other option), then style every SVG via Presets, Single, or Custom colors.
+          </p>
+        </div>
+
+        <div class="prism-card rounded-2xl p-6">
+          <div class="font-mono text-xs font-bold text-[#6366F1] dark:text-[#818CF8] mb-2">STEP 03</div>
+          <h3 class="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">Export Clean ZIP</h3>
+          <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+            Preview in GitHub Dark or Light mode, then download a single ZIP containing README.md, your custom assets/*.svg pack, and a quick upload guide.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEO & GEO Section 2: Structured Comparison Table -->
+    <section class="mt-20 space-y-6">
+      <div class="text-center max-w-2xl mx-auto">
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          ReadmePrism vs. Traditional README Generators
+        </h2>
+        <p class="text-sm sm:text-base text-[#656D76] dark:text-[#8B949E]">
+          Built for developers who want a cohesive visual portfolio without broken external stat images or forced credits.
+        </p>
+      </div>
+
+      <div class="prism-card rounded-2xl overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-[#D0D7DE] dark:border-[#30363D] font-mono text-xs text-[#656D76] dark:text-[#8B949E]">
+              <th class="py-3.5 px-5">Capability</th>
+              <th class="py-3.5 px-5 text-[#6366F1] dark:text-[#818CF8]">ReadmePrism</th>
+              <th class="py-3.5 px-5">Generic Badge Generators</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#D0D7DE]/70 dark:divide-[#30363D]/70 text-[#1F2328] dark:text-[#E6EDF3]">
+            <tr>
+              <td class="py-3.5 px-5 font-medium">GitHub Username Auto-Fill</td>
+              <td class="py-3.5 px-5 text-[#10B981] dark:text-[#34D399] font-semibold">Yes — repos, stars &amp; languages</td>
+              <td class="py-3.5 px-5 text-[#656D76] dark:text-[#8B949E]">Manual typing required</td>
+            </tr>
+            <tr>
+              <td class="py-3.5 px-5 font-medium">Local PDF / DOCX CV Import</td>
+              <td class="py-3.5 px-5 text-[#10B981] dark:text-[#34D399] font-semibold">Yes — 100% private in browser</td>
+              <td class="py-3.5 px-5 text-[#656D76] dark:text-[#8B949E]">Not supported</td>
+            </tr>
+            <tr>
+              <td class="py-3.5 px-5 font-medium">Self-Hosted Custom SVG Bundle</td>
+              <td class="py-3.5 px-5 text-[#10B981] dark:text-[#34D399] font-semibold">Yes — exported in 1 ZIP (never breaks)</td>
+              <td class="py-3.5 px-5 text-[#656D76] dark:text-[#8B949E]">External URLs prone to rate limits</td>
+            </tr>
+            <tr>
+              <td class="py-3.5 px-5 font-medium">Visible Watermarks / Credits</td>
+              <td class="py-3.5 px-5 text-[#10B981] dark:text-[#34D399] font-semibold">Zero visible branding</td>
+              <td class="py-3.5 px-5 text-[#656D76] dark:text-[#8B949E]">Often appends generator footer</td>
+            </tr>
+            <tr>
+              <td class="py-3.5 px-5 font-medium">Pricing &amp; Account Requirement</td>
+              <td class="py-3.5 px-5 text-[#10B981] dark:text-[#34D399] font-semibold">$0 forever · No signup</td>
+              <td class="py-3.5 px-5 text-[#656D76] dark:text-[#8B949E]">Freemium or login walls</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SEO & GEO Section 3: Visible FAQ Synced with FAQPage Schema -->
+    <section class="mt-20 space-y-6">
+      <div class="text-center max-w-2xl mx-auto">
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          Frequently Asked Questions
+        </h2>
+        <p class="text-sm sm:text-base text-[#656D76] dark:text-[#8B949E]">
+          Need a deeper walkthrough? Check the{' '}
+          <a href={`${base}guide/`} class="font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline">
+            GitHub Profile README Guide
+          </a>{' '}
+          or browse{' '}
+          <a href={`${base}cv-to-github-readme/`} class="font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline">
+            CV to GitHub README
+          </a>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {
+          faqs.map((item) => (
+            <article class="prism-card glow-card rounded-2xl p-6">
+              <h3 class="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+                {item.q}
+              </h3>
+              <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+                {item.a}
+              </p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
   </section>
 </Layout>

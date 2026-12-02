@@ -71,7 +71,7 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
 
   return (
     <>
-      <div className="lg:col-span-5 lg:sticky lg:top-24 prism-card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="lg:col-span-6 lg:sticky lg:top-24 prism-card rounded-2xl p-4 sm:p-5 space-y-4">
         {/* Top Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D0D7DE] dark:border-[#30363D]">
           <div className="inline-flex p-0.5 rounded-lg bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
@@ -246,12 +246,12 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
           </pre>
         )}
 
-        {/* Export Action Bar */}
+       {/* Export Action Bar */}
         <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
           <button
             type="button"
             onClick={handleCopyMarkdown}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#10B981] dark:hover:border-[#34D399] transition-colors"
+            className="flex-1 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#10B981] dark:hover:border-[#34D399] transition-colors"
           >
             {copied ? (
               <>
@@ -270,7 +270,7 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
             type="button"
             disabled={downloading}
             onClick={handleDownloadZip}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity shadow-sm disabled:opacity-60"
+            className="flex-1 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity shadow-sm disabled:opacity-60"
           >
             {downloading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

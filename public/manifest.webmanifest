@@ -1,0 +1,17 @@
+{
+  "name": "ReadmePrism — Free GitHub Profile README Generator",
+  "short_name": "ReadmePrism",
+  "description": "Generate a recruiter-ready GitHub profile README and custom SVG asset pack from your GitHub username or PDF/DOCX CV.",
+  "start_url": "/readmeprism/",
+  "scope": "/readmeprism/",
+  "display": "standalone",
+  "background_color": "#0D1117",
+  "theme_color": "#6366F1",
+  "icons": [
+    {
+      "src": "/readmeprism/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

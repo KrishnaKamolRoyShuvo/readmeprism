@@ -413,7 +413,7 @@ export default function ReadmeBuilder() {
         className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
         {/* Left: Clean Tabbed Form Studio */}
-        <div className="lg:col-span-7 prism-card rounded-2xl p-5 sm:p-6">
+        <div className="lg:col-span-6 prism-card rounded-2xl p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#D0D7DE] dark:border-[#30363D]">
             <div>
               <h2 className="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3]">

@@ -1,0 +1,19 @@
+# ReadmePrism
+
+> Free, browser-local GitHub Profile README Generator that converts a GitHub username or a PDF/DOCX CV into a clean Markdown README and matching custom SVG asset pack with zero visible watermarks.
+
+## Key Capabilities
+- Live GitHub Username Sync: Fetches public bio, location, avatar, top non-fork repositories, stars, live demo links, and language breakdown directly from the GitHub REST API with no login required.
+- Private Local CV Parser: Extracts name, contact email, LinkedIn, portfolio URL, technical skills, and bio from PDF, DOCX, and TXT resumes completely inside the user's browser (files are never uploaded to a server).
+- Custom SVG Asset Pack & 1-Click ZIP Export: Generates color-matched banner.svg, clickable pill buttons, facts.svg, about.svg, stats.svg, project cards, tech-stack.svg, and journey.svg bundled with README.md and an upload guide.
+- Zero Watermarks & $0 Forever: No signup, no paywall, and no forced "Made with" badges on generated GitHub profiles.
+
+## Main Pages
+- Home & Builder: https://krishnakamolroyshuvo.github.io/readmeprism/
+- CV to GitHub README: https://krishnakamolroyshuvo.github.io/readmeprism/cv-to-github-readme/
+- Templates & Styles: https://krishnakamolroyshuvo.github.io/readmeprism/templates/
+- GitHub README Guide: https://krishnakamolroyshuvo.github.io/readmeprism/guide/
+
+## Source & Author
+- Repository: https://github.com/KrishnaKamolRoyShuvo/readmeprism
+- Creator: Krishna Kamol Roy Shuvo

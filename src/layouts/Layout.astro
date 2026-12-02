@@ -7,16 +7,47 @@ import Navbar from '../components/Navbar';
 interface Props {
   title?: string;
   description?: string;
+  keywords?: string;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 const {
   title = 'ReadmePrism — Free GitHub Profile README Generator (Username & CV)',
-  description = 'Generate a clean GitHub profile README and custom SVG asset pack from your GitHub username or PDF/DOCX CV. 100% free, private, runs in your browser.',
+  description = 'Generate a recruiter-ready GitHub profile README and custom SVG asset pack from your GitHub username or PDF/DOCX CV. 100% free, local, zero watermarks.',
+  keywords = 'github profile readme generator, free github readme maker, cv to github readme, resume to github profile, custom github readme svg, developer portfolio readme',
+  jsonLd,
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
+
+const siteOrigin = (Astro.site?.toString() || 'https://krishnakamolroyshuvo.github.io').replace(/\/$/, '');
+const siteRoot = `${siteOrigin}${base}`;
+const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
+
+const globalSchema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${siteRoot}#website`,
+    name: 'ReadmePrism',
+    alternateName: ['Readme Prism', 'ReadmePrism GitHub README Generator'],
+    url: siteRoot,
+    description,
+    inLanguage: 'en-US',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': `${siteRoot}#creator`,
+    name: 'Krishna Kamol Roy Shuvo',
+    url: 'https://github.com/KrishnaKamolRoyShuvo',
+    sameAs: ['https://github.com/KrishnaKamolRoyShuvo'],
+  },
+];
+
+const extraSchemas = Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [];
 ---
 
 <!doctype html>
@@ -26,10 +57,34 @@ const base = import.meta.env.BASE_URL.endsWith('/')
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0D1117" />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <link rel="manifest" href={`${base}manifest.webmanifest`} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Primary SEO Meta -->
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="keywords" content={keywords} />
+    <meta name="author" content="Krishna Kamol Roy Shuvo" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large" />
 
-    <!-- Fonts: Sora + Geist Mono -->
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ReadmePrism" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Performance Preconnects -->
+    <link rel="preconnect" href="https://api.github.com" />
+    <link rel="preconnect" href="https://avatars.githubusercontent.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -37,7 +92,15 @@ const base = import.meta.env.BASE_URL.endsWith('/')
       rel="stylesheet"
     />
 
-    <!-- Flash-free Day/Night loader: defaults to visitor's local time (6 AM - 6 PM = Day, 6 PM - 6 AM = Night) -->
+    <!-- Global + Page-Specific JSON-LD Structured Data -->
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(globalSchema)} />
+    {
+      extraSchemas.map((schema) => (
+        <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
+      ))
+    }
+
+    <!-- Flash-free Day/Night loader: defaults to visitor's local time (6 AM - 6 PM = Day) -->
     <script is:inline>
       (function () {
         var saved = localStorage.getItem('rp-theme');
@@ -89,6 +152,42 @@ const base = import.meta.env.BASE_URL.endsWith('/')
       <main class="flex-1 pt-28 pb-20 px-4 sm:px-6">
         <slot />
       </main>
+
+      <footer class="border-t border-[#D0D7DE] dark:border-[#30363D] bg-white/60 dark:bg-[#161B22]/60 backdrop-blur-md">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div class="space-y-1.5">
+            <a href={base} class="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3]">
+              ReadmePrism
+            </a>
+            <p class="text-xs text-[#656D76] dark:text-[#8B949E] max-w-md">
+              Free GitHub Profile README generator with live GitHub import, local PDF/DOCX CV parsing, and custom SVG bundles — built by{' '}
+              <a
+                href="https://github.com/KrishnaKamolRoyShuvo"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline"
+              >
+                Krishna Kamol Roy Shuvo
+              </a>.
+            </p>
+          </div>
+
+          <nav aria-label="Footer navigation" class="flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-[#656D76] dark:text-[#8B949E]">
+            <a href={`${base}#builder`} class="hover:text-[#1F2328] dark:hover:text-[#E6EDF3]">README Builder</a>
+            <a href={`${base}cv-to-github-readme/`} class="hover:text-[#1F2328] dark:hover:text-[#E6EDF3]">CV to README</a>
+            <a href={`${base}templates/`} class="hover:text-[#1F2328] dark:hover:text-[#E6EDF3]">SVG Templates</a>
+            <a href={`${base}guide/`} class="hover:text-[#1F2328] dark:hover:text-[#E6EDF3]">README Guide</a>
+            <a
+              href="https://github.com/KrishnaKamolRoyShuvo/readmeprism"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-[#1F2328] dark:hover:text-[#E6EDF3]"
+            >
+              Open Source Repo
+            </a>
+          </nav>
+        </div>
+      </footer>
     </div>
   </body>
 </html>
