@@ -1,54 +1,90 @@
 @import "tailwindcss";
 
-/* Enables manual .dark class switching for Day / Night mode */
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: "Sora", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 :root {
-  --prism-blue: #0a84ff;
-  --prism-sky: #64d2ff;
-  --prism-indigo: #5e5ce6;
-  --prism-violet: #bf5af2;
-  --prism-gradient: linear-gradient(135deg, #0a84ff 0%, #5e5ce6 48%, #bf5af2 100%);
+  --rp-bg: #F6F8FA;
+  --rp-surface: #FFFFFF;
+  --rp-surface-glass: rgba(255, 255, 255, 0.78);
+  --rp-border: #D0D7DE;
+  --rp-text: #1F2328;
+  --rp-muted: #656D76;
+  --rp-accent: #6366F1;
+  --rp-secondary: #10B981;
+}
+
+html.dark {
+  color-scheme: dark;
+  --rp-bg: #0D1117;
+  --rp-surface: #161B22;
+  --rp-surface-glass: rgba(22, 27, 34, 0.74);
+  --rp-border: #30363D;
+  --rp-text: #E6EDF3;
+  --rp-muted: #8B949E;
+  --rp-accent: #818CF8;
+  --rp-secondary: #34D399;
 }
 
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
-  background-color: #f5f5f7;
-  color: #0f172a;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--rp-bg);
+  color: var(--rp-text);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-html.dark {
-  color-scheme: dark;
-  background-color: #050507;
-  color: #ffffff;
+body {
+  background-color: var(--rp-bg);
+  color: var(--rp-text);
 }
 
-/* Smooth glass surfaces */
-.liquid-glass {
+/* Smooth synchronized color crossfade while toggling Day <-> Night */
+html.rp-theme-switching *,
+html.rp-theme-switching *::before,
+html.rp-theme-switching *::after {
+  transition-property: background-color, border-color, color, fill, stroke !important;
+  transition-duration: 0.38s !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Hide default system cursor on desktop fine pointers when custom cursor is active */
+@media (pointer: fine) {
+  html.rp-custom-cursor,
+  html.rp-custom-cursor a,
+  html.rp-custom-cursor button {
+    cursor: none !important;
+  }
+  html.rp-custom-cursor input,
+  html.rp-custom-cursor textarea,
+  html.rp-custom-cursor select {
+    cursor: text !important;
+  }
+}
+
+/* ReadmePrism frosted surface */
+.prism-card {
   position: relative;
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(20px) saturate(1.45);
-  -webkit-backdrop-filter: blur(20px) saturate(1.45);
-  border: 1px solid rgba(15, 23, 42, 0.09);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 12px 34px rgba(15, 23, 42, 0.08);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+  background: var(--rp-surface-glass);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  border: 1px solid var(--rp-border);
+  box-shadow: 0 10px 30px rgba(31, 35, 40, 0.06);
+  transition: background-color 0.35s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-.dark .liquid-glass {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+.dark .prism-card {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 1px rgba(150, 120, 255, 0.06),
-    0 16px 44px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(230, 237, 243, 0.06),
+    0 16px 40px rgba(0, 0, 0, 0.42);
 }
 
-/* Pointer-tracking radial glow on interactive glass cards */
+/* Pointer spotlight glow on cards */
 .glow-card {
   position: relative;
   overflow: hidden;
@@ -60,12 +96,21 @@ html.dark {
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.25s ease;
   background: radial-gradient(
-    280px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(10, 132, 255, 0.18),
-    rgba(191, 90, 242, 0.08) 45%,
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(99, 102, 241, 0.14),
+    rgba(16, 185, 129, 0.06) 45%,
     transparent 72%
+  );
+}
+
+.dark .glow-card::before {
+  background: radial-gradient(
+    290px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(129, 140, 248, 0.22),
+    rgba(52, 211, 153, 0.08) 45%,
+    transparent 74%
   );
 }
 
@@ -73,49 +118,56 @@ html.dark {
   opacity: 1;
 }
 
-/* Pill chip */
-.liquid-chip {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(15, 23, 42, 0.1);
-}
-
-.dark .liquid-chip {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-/* Animated aurora ring + sweeping glass sheen for the hero search bar */
-@keyframes prism-aurora {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
+/* Subtle hero search bar glass sheen */
 @keyframes prism-sheen {
   0% { transform: translateX(-160%) skewX(-18deg); }
   45%, 100% { transform: translateX(340%) skewX(-18deg); }
 }
 
-.animate-aurora {
-  background-size: 220% 220%;
-  animation: prism-aurora 6s ease infinite;
-}
-
 .animate-sheen {
-  animation: prism-sheen 6.5s cubic-bezier(0.4, 0, 0.2, 1) 1.2s infinite;
+  animation: prism-sheen 7s cubic-bezier(0.4, 0, 0.2, 1) 1.5s infinite;
 }
 
-/* Scroll-time blur suspension (keeps scrolling silky smooth like GitIQ) */
-html[data-scrolling] .liquid-glass:not([data-keep-blur="true"]) {
+/* Night Mode Flashlight animated light rays */
+@keyframes ray-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.07); }
+}
+
+.flash-ray-1 {
+  transform-origin: 20px 26px;
+  animation: ray-pulse 1.5s ease-in-out infinite;
+}
+.flash-ray-2 {
+  transform-origin: 22px 22px;
+  animation: ray-pulse 1.5s ease-in-out 0.22s infinite;
+}
+.flash-ray-3 {
+  transform-origin: 26px 20px;
+  animation: ray-pulse 1.5s ease-in-out 0.44s infinite;
+}
+
+/* Bottom mini-game HUD entrance */
+@keyframes hud-rise {
+  from { opacity: 0; transform: translate(-50%, 18px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.animate-hud-rise {
+  animation: hud-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Scroll-idle blur pause */
+html[data-scrolling] .prism-card:not([data-keep-blur="true"]) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-aurora,
-  .animate-sheen {
-    animation: none;
+  .animate-sheen,
+  .flash-ray-1,
+  .flash-ray-2,
+  .flash-ray-3 {
+    animation: none !important;
   }
 }

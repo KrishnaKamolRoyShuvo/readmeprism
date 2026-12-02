@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import InteractiveBackground from '../components/InteractiveBackground';
+import CustomCursor from '../components/CustomCursor';
 import Navbar from '../components/Navbar';
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
 
 const {
   title = 'ReadmePrism — Free GitHub Profile README Generator (Username & CV)',
-  description = 'Generate a recruiter-ready GitHub profile README and custom glassmorphic SVG asset pack from your GitHub username or PDF/DOCX CV. 100% free, runs locally in your browser.',
+  description = 'Generate a clean GitHub profile README and custom SVG asset pack from your GitHub username or PDF/DOCX CV. 100% free, private, runs in your browser.',
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL.endsWith('/')
@@ -19,25 +20,37 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 ---
 
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#050507" />
+    <meta name="theme-color" content="#0D1117" />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <title>{title}</title>
     <meta name="description" content={description} />
 
-    <!-- Anti-flash Day/Night loader: runs BEFORE first paint -->
+    <!-- Fonts: Sora + Geist Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Flash-free Day/Night loader: defaults to visitor's local time (6 AM - 6 PM = Day, 6 PM - 6 AM = Night) -->
     <script is:inline>
       (function () {
         var saved = localStorage.getItem('rp-theme');
-        var isDark = saved ? saved === 'dark' : true;
+        var hour = new Date().getHours();
+        var isDaytime = hour >= 6 && hour < 18;
+        var isDark = saved ? saved === 'dark' : !isDaytime;
         document.documentElement.classList.toggle('dark', isDark);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', isDark ? '#0D1117' : '#F6F8FA');
       })();
     </script>
 
-    <!-- Scroll-time blur suspension + mouse spotlight coordinate tracker -->
+    <!-- Scroll-idle blur pause + card spotlight coordinates -->
     <script is:inline>
       (function () {
         var timer = 0;
@@ -47,7 +60,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
           clearTimeout(timer);
           timer = setTimeout(function () {
             root.removeAttribute('data-scrolling');
-          }, 160);
+          }, 150);
         }
         window.addEventListener('scroll', armScroll, { passive: true });
         window.addEventListener('wheel', armScroll, { passive: true });
@@ -56,23 +69,24 @@ const base = import.meta.env.BASE_URL.endsWith('/')
         document.addEventListener(
           'pointermove',
           function (e) {
-            var target = e.target && e.target.closest ? e.target.closest('.glow-card') : null;
-            if (!target) return;
-            var rect = target.getBoundingClientRect();
-            target.style.setProperty('--mx', e.clientX - rect.left + 'px');
-            target.style.setProperty('--my', e.clientY - rect.top + 'px');
+            var card = e.target && e.target.closest ? e.target.closest('.glow-card') : null;
+            if (!card) return;
+            var rect = card.getBoundingClientRect();
+            card.style.setProperty('--mx', e.clientX - rect.left + 'px');
+            card.style.setProperty('--my', e.clientY - rect.top + 'px');
           },
           { passive: true }
         );
       })();
     </script>
   </head>
-  <body class="min-h-screen text-slate-900 dark:text-white transition-colors duration-300 selection:bg-[#0a84ff]/30">
-    <InteractiveBackground client:load />
+  <body class="min-h-screen font-sans antialiased selection:bg-[#6366F1]/25">
+    <InteractiveBackground base={base} client:only="react" />
+    <CustomCursor base={base} client:only="react" />
     <Navbar base={base} client:load />
 
     <div class="relative z-10 flex flex-col min-h-screen">
-      <main class="flex-1 pt-28 pb-16 px-4 sm:px-6">
+      <main class="flex-1 pt-28 pb-20 px-4 sm:px-6">
         <slot />
       </main>
     </div>

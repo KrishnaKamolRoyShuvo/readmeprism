@@ -3,73 +3,105 @@ import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout>
-  <section class="max-w-4xl mx-auto text-center">
-    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full liquid-chip text-xs font-semibold text-[#0a84ff] dark:text-[#64d2ff] mb-6">
-      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span>100% Free · No Signup · Runs Locally in Your Browser</span>
+  <section class="max-w-5xl mx-auto">
+    <!-- Hero Copy -->
+    <div class="text-center max-w-3xl mx-auto">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full prism-card font-mono text-xs font-medium text-[#656D76] dark:text-[#8B949E] mb-6">
+        <span class="w-2 h-2 rounded-full bg-[#10B981] dark:bg-[#34D399] animate-pulse"></span>
+        <span>free · local browser engine · zero watermarks</span>
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight leading-[1.08] text-[#1F2328] dark:text-[#E6EDF3] mb-5">
+        Turn your GitHub or CV into a{' '}
+        <span class="text-[#6366F1] dark:text-[#818CF8]">recruiter-ready</span>{' '}
+        README.
+      </h1>
+
+      <p class="text-base sm:text-lg text-[#656D76] dark:text-[#8B949E] leading-relaxed mb-9">
+        Fetch your public repositories automatically, drop a PDF/DOCX CV, or pick curated presets.
+        Export a clean <code class="font-mono text-sm px-1.5 py-0.5 rounded bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]">README.md</code>
+        plus matching custom SVGs in one ZIP.
+      </p>
     </div>
 
-    <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-[1.08] mb-5">
-      <span class="bg-clip-text text-transparent bg-gradient-to-br from-slate-900 via-slate-800 to-slate-600 dark:from-white dark:via-white dark:to-white/65">
-        Build a liquid-glass
-      </span>{' '}
-      <span class="bg-clip-text text-transparent bg-gradient-to-r from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2]">
-        GitHub README in seconds.
-      </span>
-    </h1>
-
-    <p class="text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto mb-9 leading-relaxed">
-      Enter any GitHub username or drop your PDF/DOCX CV. ReadmePrism crafts a clean profile README and custom SVG asset bundle — zero watermarks, zero cost.
-    </p>
-
-    <!-- Signature Liquid Glass Hero Search Bar (Preview) -->
-    <div class="relative max-w-2xl mx-auto mb-14 group">
-      <div
-        aria-hidden="true"
-        class="absolute -inset-[2px] rounded-full bg-gradient-to-r from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2] opacity-40 group-focus-within:opacity-85 blur-md transition-opacity duration-300 animate-aurora"
-      ></div>
+    <!-- Original Dual-Action Frosted Studio Bar -->
+    <div class="max-w-3xl mx-auto mb-14">
       <div
         data-keep-blur="true"
-        class="liquid-glass relative flex items-center rounded-full p-2 overflow-hidden"
+        class="prism-card glow-card rounded-2xl p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
       >
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-sheen"
+          class="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#6366F1]/10 dark:via-[#818CF8]/10 to-transparent animate-sheen"
         ></div>
-        <input
-          type="text"
-          placeholder="Enter GitHub username (e.g. KrishnaKamolRoyShuvo)..."
-          class="w-full bg-transparent px-4 py-2.5 text-sm sm:text-base outline-none text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
-        />
-        <button
-          type="button"
-          class="shrink-0 px-5 py-2.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2] hover:opacity-90 transition-opacity cursor-pointer"
-        >
-          Import →
-        </button>
+
+        <div class="relative flex-1 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] focus-within:border-[#6366F1] dark:focus-within:border-[#818CF8] transition-colors">
+          <span class="font-mono text-xs font-semibold text-[#6366F1] dark:text-[#818CF8] select-none">@</span>
+          <input
+            type="text"
+            placeholder="github-username (e.g. KrishnaKamolRoyShuvo)"
+            class="w-full bg-transparent font-mono text-sm outline-none text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E]"
+          />
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#10B981] dark:hover:border-[#34D399] transition-colors"
+          >
+            Upload CV
+          </button>
+          <button
+            type="button"
+            class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity"
+          >
+            Generate →
+          </button>
+        </div>
       </div>
+
+      <p class="mt-3 text-center font-mono text-xs text-[#656D76] dark:text-[#8B949E]">
+        Tip: Switch between <span class="text-[#1F2328] dark:text-[#E6EDF3] font-semibold">Night Mode</span> (flashlight beam) and <span class="text-[#1F2328] dark:text-[#E6EDF3] font-semibold">Day Mode</span> (running horse) in the top bar.
+      </p>
     </div>
 
-    <!-- Three Spotlight Glass Feature Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
-      <div class="liquid-glass glow-card rounded-2xl p-6">
-        <h2 class="text-base font-bold mb-2">Instant GitHub Sync</h2>
-        <p class="text-sm text-slate-600 dark:text-slate-400">
-          Pulls your bio, location, top repositories, languages, and live demo URLs in one click.
+    <!-- Three Original Workspace Feature Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <article class="prism-card glow-card rounded-2xl p-6">
+        <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] mb-4">
+          01 / GITHUB SYNC
+        </span>
+        <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          Auto-fetch repos &amp; stack
+        </h2>
+        <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+          Pulls your bio, location, pinned-style top repositories, languages, and live demo URLs straight from the public GitHub API.
         </p>
-      </div>
-      <div class="liquid-glass glow-card rounded-2xl p-6">
-        <h2 class="text-base font-bold mb-2">Private CV Auto-Fill</h2>
-        <p class="text-sm text-slate-600 dark:text-slate-400">
-          Drop a PDF or DOCX CV — parsed completely inside your browser so your resume never leaves your device.
+      </article>
+
+      <article class="prism-card glow-card rounded-2xl p-6">
+        <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#10B981]/12 dark:bg-[#34D399]/15 text-[#10B981] dark:text-[#34D399] mb-4">
+          02 / PRIVATE CV PARSER
+        </span>
+        <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          Drop PDF or DOCX locally
+        </h2>
+        <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+          Extracts skills, links, research, and experience right inside your browser tab — your CV is never uploaded to any server.
         </p>
-      </div>
-      <div class="liquid-glass glow-card rounded-2xl p-6">
-        <h2 class="text-base font-bold mb-2">Custom SVG Pack + ZIP</h2>
-        <p class="text-sm text-slate-600 dark:text-slate-400">
-          Exports a blended hero banner, optically centered pill buttons, glass cards, and ready-to-push README.md.
+      </article>
+
+      <article class="prism-card glow-card rounded-2xl p-6">
+        <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] mb-4">
+          03 / CLEAN ZIP EXPORT
+        </span>
+        <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          Custom SVGs, zero branding
+        </h2>
+        <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+          Downloads your README plus color-matched hero banner, centered pill buttons, and frosted section cards ready to push.
         </p>
-      </div>
+      </article>
     </div>
   </section>
 </Layout>

@@ -1,0 +1,322 @@
+import { useEffect, useRef, useState } from 'react';
+import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import type { DotLottie } from '@lottiefiles/dotlottie-react';
+
+interface CustomCursorProps {
+  base: string;
+}
+
+// Independent native artwork facing directions
+const WALK_FACES_RIGHT = true;
+const RUN_FACES_RIGHT = false;
+
+export default function CustomCursor({ base }: CustomCursorProps) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const runWrapRef = useRef<HTMLDivElement | null>(null);
+  const walkWrapRef = useRef<HTMLDivElement | null>(null);
+  const runAnimRef = useRef<DotLottie | null>(null);
+  const walkAnimRef = useRef<DotLottie | null>(null);
+  const runReadyRef = useRef(false);
+
+  const [enabled, setEnabled] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [isDark, setIsDark] = useState(true);
+  const [isPressed, setIsPressed] = useState(false);
+  const [movingRight, setMovingRight] = useState(true);
+  const [onInput, setOnInput] = useState(false);
+
+  const motionRef = useRef({
+    lastX: 0,
+    lastY: 0,
+    lastMoveAt: 0,
+    targetPace: 0,
+    pace: 0,
+    isRunning: false,
+    lastRunSpeed: -1,
+  });
+
+  // Reset Lottie refs cleanly whenever Day <-> Night switches
+  useEffect(() => {
+    if (isDark) {
+      runReadyRef.current = false;
+      runAnimRef.current = null;
+      walkAnimRef.current = null;
+      motionRef.current.isRunning = false;
+      motionRef.current.pace = 0;
+      motionRef.current.targetPace = 0;
+    }
+  }, [isDark]);
+
+  useEffect(() => {
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    if (!finePointer) return;
+
+    setEnabled(true);
+    setIsDark(document.documentElement.classList.contains('dark'));
+    document.documentElement.classList.add('rp-custom-cursor');
+
+    const m = motionRef.current;
+    m.lastX = window.innerWidth / 2;
+    m.lastY = window.innerHeight / 2;
+
+    const onMove = (e: PointerEvent) => {
+      if (wrapRef.current) {
+        wrapRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      }
+      setVisible(true);
+
+      const now = performance.now();
+      const dx = e.clientX - m.lastX;
+      const dy = e.clientY - m.lastY;
+      const dist = Math.hypot(dx, dy);
+      const dt = Math.max(8, now - m.lastMoveAt);
+
+      if (Math.abs(dx) > 1.8) {
+        setMovingRight(dx > 0);
+      }
+
+      if (dist > 0.6) {
+        const velocity = dist / dt;
+        m.targetPace = Math.min(1.4, Math.max(0.22, velocity * 1.15));
+        m.lastMoveAt = now;
+      }
+
+      m.lastX = e.clientX;
+      m.lastY = e.clientY;
+
+      const target = e.target as HTMLElement | null;
+      const isTextField = Boolean(
+        target && target.closest('input, textarea, select, [contenteditable="true"]')
+      );
+      setOnInput(isTextField);
+    };
+
+    const onDown = () => setIsPressed(true);
+    const onUp = () => setIsPressed(false);
+    const onLeave = () => {
+      setVisible(false);
+      setIsPressed(false);
+      m.targetPace = 0;
+    };
+
+    const themeObserver = new MutationObserver(() => {
+      setIsDark(document.documentElement.classList.contains('dark'));
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
+    let rafId = 0;
+    const tick = (now: number) => {
+      const idleMs = now - m.lastMoveAt;
+
+      if (idleMs > 90) {
+        m.targetPace = Math.max(0, m.targetPace * 0.85 - 0.015);
+      }
+
+      const lerpRate = m.targetPace > m.pace ? 0.18 : 0.09;
+      m.pace += (m.targetPace - m.pace) * lerpRate;
+      if (m.pace < 0.01) m.pace = 0;
+
+      // Strict single-animation visibility: Run while moving/slowing, Walk when stopped
+      const shouldRun = runReadyRef.current && (idleMs < 150 || m.pace > 0.16);
+      m.isRunning = shouldRun;
+
+      if (runWrapRef.current && walkWrapRef.current) {
+        runWrapRef.current.style.visibility = shouldRun ? 'visible' : 'hidden';
+        walkWrapRef.current.style.visibility = shouldRun ? 'hidden' : 'visible';
+      }
+
+      if (shouldRun && runAnimRef.current) {
+        const runSpeed = Number(Math.min(1.5, Math.max(0.5, 0.42 + m.pace * 0.78)).toFixed(2));
+        if (Math.abs(runSpeed - m.lastRunSpeed) >= 0.04) {
+          runAnimRef.current.setSpeed(runSpeed);
+          m.lastRunSpeed = runSpeed;
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+    document.addEventListener('pointerleave', onLeave, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      document.documentElement.classList.remove('rp-custom-cursor');
+      themeObserver.disconnect();
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointerleave', onLeave);
+    };
+  }, []);
+
+  const attachWalkInstance = (instance: DotLottie | null) => {
+    walkAnimRef.current = instance;
+    if (!instance) return;
+    const startLoop = () => {
+      instance.setLoop(true);
+      instance.setSpeed(1);
+      instance.play();
+    };
+    instance.addEventListener('load', startLoop);
+    if (instance.isLoaded) startLoop();
+  };
+
+  const attachRunInstance = (instance: DotLottie | null) => {
+    runAnimRef.current = instance;
+    if (!instance) return;
+    const startLoop = () => {
+      instance.setLoop(true);
+      instance.play();
+      runReadyRef.current = true;
+    };
+    instance.addEventListener('load', startLoop);
+    instance.addEventListener('loadError', () => {
+      runReadyRef.current = false;
+      console.warn(
+        `[ReadmePrism] Could not load ${base}lottie/horse-run.lottie — check the exact lowercase filename in public/lottie/.`
+      );
+    });
+    if (instance.isLoaded) startLoop();
+  };
+
+  if (!enabled) return null;
+
+  const flipWalk = WALK_FACES_RIGHT ? !movingRight : movingRight;
+  const flipRun = RUN_FACES_RIGHT ? !movingRight : movingRight;
+
+  return (
+    <div
+      ref={wrapRef}
+      aria-hidden="true"
+      className="fixed top-0 left-0 z-[9999] pointer-events-none [&_*]:!pointer-events-none will-change-transform transition-opacity duration-150"
+      style={{ opacity: visible && !onInput ? 1 : 0 }}
+    >
+      {isDark ? (
+        /* NIGHT MODE: Vivid Sticker Flashlight (44x44) */
+        <div
+          className="relative transition-transform duration-150"
+          style={{
+            transform: isPressed
+              ? 'translate(-5px, -5px) scale(0.92)'
+              : 'translate(-5px, -5px) scale(1)',
+          }}
+        >
+          <svg
+            width="124"
+            height="124"
+            viewBox="0 0 124 124"
+            className="absolute -top-[48px] -left-[48px] pointer-events-none"
+          >
+            <defs>
+              <radialGradient id="vivid-flash-beam" cx="44%" cy="44%" r="54%">
+                <stop offset="0%" stopColor="#FDE047" stopOpacity={isPressed ? '0.42' : '0.26'} />
+                <stop offset="35%" stopColor="#818CF8" stopOpacity={isPressed ? '0.28' : '0.16'} />
+                <stop offset="100%" stopColor="#0D1117" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <circle cx="54" cy="54" r="52" fill="url(#vivid-flash-beam)" />
+          </svg>
+
+          <svg
+            width="44"
+            height="44"
+            viewBox="0 0 100 100"
+            className="relative drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)]"
+          >
+            <g className="flash-ray-1">
+              <line x1="8" y1="30" x2="21" y2="34" stroke="#E5E7EB" strokeWidth="9.5" strokeLinecap="round" />
+              <line x1="8" y1="30" x2="21" y2="34" stroke="#FCD34D" strokeWidth="4.6" strokeLinecap="round" />
+            </g>
+            <g className="flash-ray-2">
+              <line x1="16" y1="16" x2="27" y2="27" stroke="#E5E7EB" strokeWidth="9.5" strokeLinecap="round" />
+              <line x1="16" y1="16" x2="27" y2="27" stroke="#FCD34D" strokeWidth="4.6" strokeLinecap="round" />
+            </g>
+            <g className="flash-ray-3">
+              <line x1="30" y1="8" x2="34" y2="21" stroke="#E5E7EB" strokeWidth="9.5" strokeLinecap="round" />
+              <line x1="30" y1="8" x2="34" y2="21" stroke="#FCD34D" strokeWidth="4.6" strokeLinecap="round" />
+            </g>
+
+            <g transform="translate(57 57) rotate(-45)">
+              <path
+                d="M-21 -33 L21 -33 C23 -33 25 -31 25 -29 L25 -18 L15 -6 L15 24 C15 31 9 36 0 36 C-9 36 -15 31 -15 24 L-15 11 L-21 11 C-23.5 11 -25 9 -25 6.5 L-25 0 C-25 -2.5 -23.5 -4.5 -21 -4.5 L-15 -4.5 L-15 -6 L-25 -18 L-25 -29 C-25 -31 -23 -33 -21 -33 Z"
+                fill="#E5E7EB"
+              />
+              <rect x="-21" y="-1" width="9" height="10" rx="2.5" fill="#355C7D" />
+              <rect x="-20" y="-28" width="40" height="12" rx="2.5" fill="#355C7D" />
+              <polygon points="-19,-16 19,-16 11,-4 -11,-4" fill="#F59E36" />
+              <path d="M-11 -4 L11 -4 L11 22 C11 27.5 6.5 31.5 0 31.5 C-6.5 31.5 -11 27.5 -11 22 Z" fill="#FCD34D" />
+              <rect x="-11" y="16" width="22" height="5.5" fill="#F59E36" />
+              <rect x="-5.5" y="1" width="11" height="12" rx="2.5" fill="#EF4444" />
+              <rect x="-5.5" y="1" width="11" height="6" rx="2" fill="#B91C1C" />
+            </g>
+          </svg>
+        </div>
+      ) : (
+        /* DAY MODE: Centered on pointer, independent facing directions & scaled sizes */
+        <div
+          className="relative w-0 h-0 transition-transform duration-150"
+          style={{
+            transform: `scale(${isPressed ? 0.9 : 1})`,
+          }}
+        >
+          {/* Subtle click ring right at the center hotspot */}
+          <span
+            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 border-[#6366F1]/70 transition-all duration-150"
+            style={{
+              opacity: isPressed ? 1 : 0,
+              transform: `translate(-50%, -50%) scale(${isPressed ? 1.65 : 0.6})`,
+            }}
+          />
+
+          {/* Walking horse: 53x53 (-20% from 66px), visible ONLY when stopped */}
+          <div
+            ref={walkWrapRef}
+            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[53px] h-[53px]"
+            style={{ visibility: 'visible' }}
+          >
+            <div
+              className="w-full h-full transition-transform duration-150"
+              style={{ transform: flipWalk ? 'scaleX(-1)' : 'scaleX(1)' }}
+            >
+              <DotLottieReact
+                src={`${base}lottie/horse-walk.lottie`}
+                loop
+                autoplay
+                className="w-full h-full"
+                dotLottieRefCallback={attachWalkInstance}
+              />
+            </div>
+          </div>
+
+          {/* Running horse: 76x76 (-17% from 92px), visible ONLY when moving */}
+          <div
+            ref={runWrapRef}
+            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[76px] h-[76px]"
+            style={{ visibility: 'hidden' }}
+          >
+            <div
+              className="w-full h-full transition-transform duration-150"
+              style={{ transform: flipRun ? 'scaleX(-1)' : 'scaleX(1)' }}
+            >
+              <DotLottieReact
+                src={`${base}lottie/horse-run.lottie`}
+                loop
+                autoplay
+                className="w-full h-full"
+                dotLottieRefCallback={attachRunInstance}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

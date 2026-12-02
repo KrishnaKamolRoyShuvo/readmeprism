@@ -21,17 +21,29 @@ export default function Navbar({ base }: NavbarProps) {
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains('dark'));
 
-    const onScroll = () => setScrolled(window.scrollY > 18);
+    const onScroll = () => setScrolled(window.scrollY > 14);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const toggleTheme = () => {
-    const nextDark = !isDark;
+    const root = document.documentElement;
+    const nextDark = !root.classList.contains('dark');
+
+    root.classList.add('rp-theme-switching');
+    root.classList.toggle('dark', nextDark);
     setIsDark(nextDark);
-    document.documentElement.classList.toggle('dark', nextDark);
     localStorage.setItem('rp-theme', nextDark ? 'dark' : 'light');
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', nextDark ? '#0D1117' : '#F6F8FA');
+    }
+
+    window.setTimeout(() => {
+      root.classList.remove('rp-theme-switching');
+    }, 420);
   };
 
   const links = [
@@ -42,25 +54,28 @@ export default function Navbar({ base }: NavbarProps) {
   ];
 
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-white/75 dark:bg-[#050507]/75 backdrop-blur-xl border-b border-slate-900/10 dark:border-white/10 shadow-sm'
-          : 'bg-transparent border-b border-transparent'
-      }`}
-    >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
+    <header className="fixed top-0 left-0 right-0 z-50 px-4 pt-3">
+      <div
+        data-keep-blur="true"
+        className={`max-w-5xl mx-auto h-15 px-4 sm:px-5 rounded-2xl flex items-center justify-between transition-all duration-300 ${
+          scrolled
+            ? 'prism-card shadow-lg'
+            : 'bg-white/65 dark:bg-[#161B22]/65 backdrop-blur-md border border-[#D0D7DE]/80 dark:border-[#30363D]/80'
+        }`}
+      >
         {/* Brand */}
-        <a href={base} className="flex items-center gap-3 group">
-          <div className="relative">
-            <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2] opacity-55 group-hover:opacity-90 blur-md transition-opacity duration-300" />
-            <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2] flex items-center justify-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)]">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
+        <a href={base} className="flex items-center gap-2.5 group shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+            <Sparkles className="w-4 h-4" />
           </div>
-          <span className="text-lg font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2]">
-            ReadmePrism
-          </span>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-base font-bold tracking-tight text-[#1F2328] dark:text-[#E6EDF3]">
+              ReadmePrism
+            </span>
+            <span className="hidden sm:inline font-mono text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-[#10B981]/12 dark:bg-[#34D399]/15 text-[#10B981] dark:text-[#34D399]">
+              v1.0
+            </span>
+          </div>
         </a>
 
         {/* Desktop Nav */}
@@ -69,41 +84,62 @@ export default function Navbar({ base }: NavbarProps) {
             <a
               key={item.label}
               href={item.href}
-              className="px-3.5 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] transition-colors"
+              className="px-3 py-1.5 rounded-lg text-sm font-medium text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]/70 transition-colors"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-2.5">
+        {/* Controls */}
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={toggleTheme}
+            role="switch"
+            aria-checked={isDark}
             aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
-            title={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/70 dark:bg-white/[0.07] border border-slate-900/10 dark:border-white/12 hover:border-[#0a84ff]/50 transition-all cursor-pointer"
+            className="relative w-[92px] h-9 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1] dark:hover:border-[#818CF8] p-1 transition-colors duration-300 shrink-0"
           >
-            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[#5e5ce6]" />}
-            <span className="hidden sm:inline">{isDark ? 'Day' : 'Night'}</span>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-1 left-1 w-[40px] h-[26px] rounded-lg bg-[#6366F1] dark:bg-[#818CF8] shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isDark ? 'translate-x-[42px]' : 'translate-x-0'
+              }`}
+            />
+            <span className="pointer-events-none relative z-10 grid grid-cols-2 w-full h-full items-center">
+              <span
+                className={`flex items-center justify-center transition-colors duration-300 ${
+                  !isDark ? 'text-white' : 'text-[#8B949E]'
+                }`}
+              >
+                <Sun className="w-3.5 h-3.5" />
+              </span>
+              <span
+                className={`flex items-center justify-center transition-colors duration-300 ${
+                  isDark ? 'text-[#0D1117]' : 'text-[#656D76]'
+                }`}
+              >
+                <Moon className="w-3.5 h-3.5" />
+              </span>
+            </span>
           </button>
 
           <a
             href="https://github.com/KrishnaKamolRoyShuvo/readmeprism"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2] hover:opacity-90 transition-opacity shadow-sm"
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity shrink-0"
           >
-            <GitHubIcon className="w-4 h-4" />
-            <span>Star Free</span>
+            <GitHubIcon className="w-3.5 h-3.5" />
+            <span>GitHub</span>
           </a>
 
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label="Toggle menu"
-            className="md:hidden p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-900/10 dark:hover:bg-white/10"
+            className="md:hidden p-1.5 rounded-lg text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]"
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -112,14 +148,14 @@ export default function Navbar({ base }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {menuOpen && (
-        <div className="md:hidden px-4 pb-4 pt-2 bg-white/90 dark:bg-[#0a0b10]/95 backdrop-blur-xl border-b border-slate-900/10 dark:border-white/10">
+        <div className="md:hidden max-w-5xl mx-auto mt-2 p-2 rounded-2xl prism-card">
           <div className="flex flex-col gap-1">
             {links.map((item) => (
               <a
                 key={item.label}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="px-3 py-2.5 rounded-xl text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10"
+                className="px-3 py-2 rounded-xl text-sm font-medium text-[#1F2328] dark:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]"
               >
                 {item.label}
               </a>
