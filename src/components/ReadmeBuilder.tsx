@@ -27,6 +27,7 @@ import {
   SKILL_GROUPS,
   STATUS_OPTIONS,
   TEMPLATE_PRESETS,
+  type BannerMediaMode,
   type BorderStyle,
   type ColorMode,
   type CornerRadiusStyle,
@@ -222,7 +223,11 @@ export default function ReadmeBuilder() {
     setProfile((prev) => ({
       ...prev,
       theme: { ...tpl.theme },
-      design: { ...tpl.design },
+      design: {
+        ...tpl.design,
+        // Preserve user's custom GIF URL if they already pasted one
+        customBannerGifUrl: prev.design.customBannerGifUrl,
+      },
     }));
   };
 
@@ -266,9 +271,7 @@ export default function ReadmeBuilder() {
       setUsernameInput(res.patch.username || query);
       mergeProfile(res.patch);
 
-      const repoHint = matchedRepoName
-        ? ` (found via repository "${matchedRepoName}")`
-        : '';
+      const repoHint = matchedRepoName ? ` (found via repository "${matchedRepoName}")` : '';
 
       setNotice({
         type: 'success',
@@ -301,9 +304,7 @@ export default function ReadmeBuilder() {
       setHighlightedIdx((prev) => (prev + 1) % combinedSuggestions.length);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setHighlightedIdx((prev) =>
-        prev <= 0 ? combinedSuggestions.length - 1 : prev - 1
-      );
+      setHighlightedIdx((prev) => (prev <= 0 ? combinedSuggestions.length - 1 : prev - 1));
     } else if (e.key === 'Enter' && highlightedIdx >= 0) {
       e.preventDefault();
       handleSelectSuggestion(combinedSuggestions[highlightedIdx]);
@@ -1116,7 +1117,7 @@ export default function ReadmeBuilder() {
             </div>
           )}
 
-          {/* TAB 5: DESIGN STUDIO (10 TEMPLATES + 7 FONTS + COLORS + 5 CUSTOM CONTROLS) */}
+          {/* TAB 5: DESIGN STUDIO (10 TEMPLATES + 7 FONTS + COLORS + ALL CUSTOM CONTROLS) */}
           {activeTab === 'theme' && (
             <div className="space-y-6">
               {/* 1. 10 Curated Templates */}
@@ -1330,7 +1331,7 @@ export default function ReadmeBuilder() {
                 )}
               </div>
 
-              {/* 4. All 5 Custom Design Controls */}
+              {/* 4. All Custom Design Controls (Geometry + Motion + GIF Banner) */}
               <div className="p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-3.5">
                 <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-[#1F2328] dark:text-[#E6EDF3]">
                   <Sliders className="w-3.5 h-3.5 text-[#6366F1] dark:text-[#818CF8]" />
@@ -1431,7 +1432,7 @@ export default function ReadmeBuilder() {
                   </div>
                 </div>
 
-                {/* Border Style */}
+                {/* Card Border Style */}
                 <div>
                   <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
                     Card Border Style
@@ -1453,6 +1454,76 @@ export default function ReadmeBuilder() {
                     ))}
                   </div>
                 </div>
+
+                {/* SVG Motion & Banner Media (Animated SVG vs Custom GIF URL) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
+                      SVG Motion
+                    </span>
+                    <div className="grid grid-cols-2 p-0.5 rounded-lg bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D]">
+                      {[
+                        { label: 'Animated', val: true },
+                        { label: 'Static', val: false },
+                      ].map((opt) => (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          onClick={() => updateDesign('animated', opt.val)}
+                          className={`py-1 rounded-md font-mono text-[10.5px] font-semibold ${
+                            profile.design.animated === opt.val
+                              ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                              : 'text-[#656D76] dark:text-[#8B949E]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
+                      Hero Banner Mode
+                    </span>
+                    <div className="grid grid-cols-2 p-0.5 rounded-lg bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D]">
+                      {(
+                        [
+                          { label: 'Animated SVG', val: 'animated-svg' },
+                          { label: 'Custom GIF', val: 'custom-gif' },
+                        ] as Array<{ label: string; val: BannerMediaMode }>
+                      ).map((opt) => (
+                        <button
+                          key={opt.val}
+                          type="button"
+                          onClick={() => updateDesign('bannerMedia', opt.val)}
+                          className={`py-1 rounded-md font-mono text-[10.5px] font-semibold ${
+                            profile.design.bannerMedia === opt.val
+                              ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                              : 'text-[#656D76] dark:text-[#8B949E]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {profile.design.bannerMedia === 'custom-gif' && (
+                  <div className="space-y-1">
+                    <label className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
+                      Animated Banner GIF URL (https://...)
+                    </label>
+                    <input
+                      type="url"
+                      value={profile.design.customBannerGifUrl}
+                      onChange={(e) => updateDesign('customBannerGifUrl', e.target.value)}
+                      placeholder="https://user-images.githubusercontent.com/.../banner.gif"
+                      className="w-full px-3 py-1.5 rounded-lg font-mono text-xs bg-white dark:bg-[#161B22] border border-[#6366F1]/60 dark:border-[#818CF8]/60 text-[#1F2328] dark:text-[#E6EDF3]"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* 5. Section Toggles */}
