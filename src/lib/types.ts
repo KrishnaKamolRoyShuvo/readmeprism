@@ -6,6 +6,7 @@ export interface ProjectItem {
   demoUrl: string;
   stack: string;
   stars?: number;
+  category?: string;
 }
 
 export interface JourneyItem {
@@ -16,9 +17,15 @@ export interface JourneyItem {
   detail: string;
 }
 
+export interface StatMetricItem {
+  value: string;
+  label: string;
+}
+
 export type ColorMode = 'preset' | 'single' | 'custom';
 
 export type TemplateId =
+  | 'krishna-template'
   | 'signature-prism'
   | 'prism-indigo'
   | 'terminal-hacker'
@@ -93,6 +100,7 @@ export interface ProfileData {
   focusArea: string;
   email: string;
   portfolio: string;
+  cvUrl: string;
   linkedin: string;
   twitter: string;
   skills: string[];
@@ -101,6 +109,7 @@ export interface ProfileData {
   publicRepos: number;
   followers: number;
   totalStars: number;
+  customStats: StatMetricItem[];
   theme: ThemeConfig;
   design: DesignConfig;
   sections: SectionToggles;
@@ -176,6 +185,33 @@ export interface TemplatePreset {
 }
 
 export const TEMPLATE_PRESETS: TemplatePreset[] = [
+  {
+    id: 'krishna-template',
+    name: "Krishna's Template",
+    badge: 'Creator 1:1',
+    tagline:
+      'Split lofi pixel-art banner, 4-card stats, section header bars, icon-tile stack & wavy footer.',
+    theme: {
+      mode: 'preset',
+      presetId: 'obsidian-cyan',
+      primary: '#38BDF8',
+      accent: '#2DD4BF',
+      surface: '#0F172A',
+      bannerBg: '#090D16',
+    },
+    design: {
+      templateId: 'krishna-template',
+      fontId: 'modern-sans',
+      radius: 'rounded',
+      texture: 'grid',
+      surfaceMode: 'dark',
+      headerAlign: 'left',
+      borderStyle: 'gradient',
+      animated: true,
+      bannerMedia: 'animated-svg',
+      customBannerGifUrl: '',
+    },
+  },
   {
     id: 'signature-prism',
     name: 'Signature Prism',
@@ -612,6 +648,7 @@ export const DEFAULT_PROFILE: ProfileData = {
   focusArea: '',
   email: '',
   portfolio: '',
+  cvUrl: '',
   linkedin: '',
   twitter: '',
   skills: ['TypeScript', 'React', 'Node.js', 'Tailwind CSS', 'Git'],
@@ -620,6 +657,7 @@ export const DEFAULT_PROFILE: ProfileData = {
   publicRepos: 0,
   followers: 0,
   totalStars: 0,
+  customStats: [],
   theme: {
     mode: 'preset',
     presetId: 'obsidian-cyan',
@@ -629,10 +667,10 @@ export const DEFAULT_PROFILE: ProfileData = {
     bannerBg: '#090D16',
   },
   design: {
-    templateId: 'signature-prism',
+    templateId: 'krishna-template',
     fontId: 'modern-sans',
     radius: 'rounded',
-    texture: 'orbs',
+    texture: 'grid',
     surfaceMode: 'dark',
     headerAlign: 'left',
     borderStyle: 'gradient',
@@ -649,6 +687,128 @@ export const DEFAULT_PROFILE: ProfileData = {
     techStack: true,
     journey: true,
   },
+};
+
+export const KRISHNA_SHOWCASE_PROFILE: ProfileData = {
+  ...DEFAULT_PROFILE,
+  name: 'Krishna Kamol Roy Shuvo',
+  username: 'KrishnaKamolRoyShuvo',
+  rolePreset: 'Other',
+  roleCustom: 'Software Engineer · ASP.NET Core · MERN · ML Research',
+  statusPreset: 'Open to Full-Time Roles',
+  location: 'Dhaka, Bangladesh',
+  educationPreset: 'Other',
+  educationCustom: 'BSc CSE, IUBAT 2026',
+  focusArea: '.NET, Node, Full-Stack',
+  bio: "Hi, I'm Krishna, a software engineer from Dhaka, Bangladesh. I build full-stack web apps with ASP.NET Core and the MERN stack, enjoying real-time features, maps and payments. I co-authored a paper published by Springer (ICACCP 2025) and built my thesis on Bangla Sign Language detection.",
+  email: 'kk.roy.shuvo@gmail.com',
+  linkedin: 'https://www.linkedin.com/in/krishna-kamol-royshuvo',
+  portfolio: 'https://krishnakamolroyshuvo.github.io/Portfolio/',
+  cvUrl: 'https://krishnakamolroyshuvo.github.io/Portfolio/Krishna_Kamol_Roy_Shuvo_CV.pdf',
+  publicRepos: 21,
+  followers: 18,
+  totalStars: 14,
+  customStats: [
+    { value: '21', label: 'Public repositories' },
+    { value: '30+', label: 'Client websites' },
+    { value: '1', label: 'Springer paper' },
+    { value: '6 mo', label: 'Industry internship' },
+  ],
+  skills: [
+    'C',
+    'C++',
+    'C#',
+    'Java',
+    'JavaScript',
+    'TypeScript',
+    'Python',
+    'SQL',
+    'HTML5',
+    'CSS3',
+    'React',
+    'Tailwind CSS',
+    'Blazor',
+    'ASP.NET Core',
+    'Node.js',
+    'Express',
+    'WordPress',
+    'SQL Server',
+    'PostgreSQL',
+    'MongoDB',
+    'PyTorch',
+    'OpenCV',
+    'Git',
+    'GitHub Actions',
+    'Docker',
+  ],
+  projects: [
+    {
+      id: 'kr-1',
+      name: 'MicroShift',
+      category: 'FULL-STACK · ASP.NET CORE',
+      description:
+        'Full-stack part-time job marketplace featuring Stripe escrow, SignalR chat, Leaflet maps & EXIF verification.',
+      url: 'https://github.com/KrishnaKamolRoyShuvo/MicroShift',
+      demoUrl: 'https://microshift.onrender.com',
+      stack: 'ASP.NET Core · SQL Server · SignalR',
+    },
+    {
+      id: 'kr-2',
+      name: 'Fake News Detection Benchmark',
+      category: 'PUBLICATION · SPRINGER',
+      description:
+        'Evaluated machine learning, deep learning and transformer models including BERT, RoBERTa and DeBERTa across datasets.',
+      url: 'https://doi.org/10.1007/978-3-032-13555-1_34',
+      demoUrl: '',
+      stack: 'NLP · Transformers · DeBERTa',
+    },
+    {
+      id: 'kr-3',
+      name: 'Bangla Sign Language Detection',
+      category: 'UNDERGRADUATE THESIS',
+      description:
+        'Multimodal Vision Transformer & CNN-LSTM late-fusion pipeline with MediaPipe keypoints for isolated word recognition.',
+      url: 'https://krishnakamolroyshuvo.github.io/Portfolio/#research',
+      demoUrl: '',
+      stack: 'ViT · CNN-LSTM · MediaPipe · PyTorch',
+    },
+    {
+      id: 'kr-4',
+      name: 'ReadmePrism',
+      category: 'OPEN SOURCE · ASTRO + REACT',
+      description:
+        'Privacy-first GitHub Profile README & custom SVG generator with local CV parsing and zero visible watermarks.',
+      url: 'https://github.com/KrishnaKamolRoyShuvo/readmeprism',
+      demoUrl: 'https://krishnakamolroyshuvo.github.io/readmeprism/',
+      stack: 'Astro · React · TypeScript · Tailwind CSS',
+    },
+  ],
+  journey: [
+    {
+      id: 'kr-j1',
+      title: 'Software Developer Intern',
+      organization: 'FeroTech Ltd.',
+      period: 'Dec 2025 – May 2026',
+      detail:
+        'Built a full-stack job marketplace with ASP.NET Core, Stripe escrow, SignalR, Leaflet and EXIF checks.',
+    },
+    {
+      id: 'kr-j2',
+      title: 'Freelance Web Designer & Developer',
+      organization: 'Independent Studio',
+      period: 'Oct 2024 – Dec 2025',
+      detail:
+        'Delivered 30+ responsive websites for clients in agency, logistics, medical and restaurant fields.',
+    },
+    {
+      id: 'kr-j3',
+      title: 'BSc in Computer Science & Engineering',
+      organization: 'IUBAT',
+      period: '2026',
+      detail:
+        'Focus on algorithms, databases, networks, software engineering and machine learning.',
+    },
+  ],
 };
 
 export function resolveDropdownValue(preset: string, custom: string): string {
