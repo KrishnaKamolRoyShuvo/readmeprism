@@ -36,6 +36,11 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
   const bundle = useMemo(() => generateReadmeBundle(profile), [profile]);
   const assetCount = Object.keys(bundle.assets).length;
 
+  const useCustomGif =
+    profile.sections.banner &&
+    profile.design.bannerMedia === 'custom-gif' &&
+    /^https?:\/\/.+/i.test(profile.design.customBannerGifUrl.trim());
+
   const pillEntries = useMemo(
     () =>
       Object.entries(bundle.assets).filter(([path]) => path.startsWith('assets/btn-')),
@@ -134,13 +139,12 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
         {/* Rendered Preview OR Raw Markdown Code */}
         {viewMode === 'preview' ? (
           <div
-            className={`rounded-xl border p-3.5 sm:p-4 space-y-3 max-h-[540px] overflow-y-auto transition-colors ${
+            className={`rounded-xl border p-3.5 sm:p-4 space-y-3 max-h-[560px] overflow-y-auto transition-colors ${
               ghCanvas === 'dark'
                 ? 'bg-[#0D1117] border-[#30363D] text-[#E6EDF3]'
                 : 'bg-[#FFFFFF] border-[#D0D7DE] text-[#1F2328]'
             }`}
           >
-            {/* Fake GitHub Repo Header */}
             <div
               className={`flex items-center justify-between pb-2 border-b font-mono text-[11px] ${
                 ghCanvas === 'dark'
@@ -154,19 +158,33 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                   README.md
                 </strong>
               </span>
-              <span className="text-[#10B981] dark:text-[#34D399]">● live SVG</span>
+              <span className="text-[#10B981] dark:text-[#34D399]">
+                ● {profile.design.animated ? 'animated SVG' : 'static SVG'}
+              </span>
             </div>
 
-            {bundle.assets['assets/banner.svg'] && (
+            {useCustomGif ? (
               <img
-                src={svgToDataUri(bundle.assets['assets/banner.svg'])}
-                alt="Hero Banner Preview"
+                src={profile.design.customBannerGifUrl.trim()}
+                alt="Custom GIF Banner Preview"
                 className="w-full h-auto rounded-lg"
               />
+            ) : (
+              bundle.assets['assets/banner.svg'] && (
+                <img
+                  src={svgToDataUri(bundle.assets['assets/banner.svg'])}
+                  alt="Hero Banner Preview"
+                  className="w-full h-auto rounded-lg"
+                />
+              )
             )}
 
             {pillEntries.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-2 py-0.5">
+              <div
+                className={`flex flex-wrap items-center gap-2 py-0.5 ${
+                  profile.design.headerAlign === 'left' ? 'justify-start' : 'justify-center'
+                }`}
+              >
                 {pillEntries.map(([path, svg]) => (
                   <img
                     key={path}
@@ -241,12 +259,12 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
             )}
           </div>
         ) : (
-          <pre className="rounded-xl bg-[#0D1117] border border-[#30363D] p-3.5 font-mono text-[11.5px] leading-relaxed text-[#E6EDF3] max-h-[540px] overflow-auto whitespace-pre-wrap break-all">
+          <pre className="rounded-xl bg-[#0D1117] border border-[#30363D] p-3.5 font-mono text-[11.5px] leading-relaxed text-[#E6EDF3] max-h-[560px] overflow-auto whitespace-pre-wrap break-all">
             {bundle.readmeMarkdown}
           </pre>
         )}
 
-       {/* Export Action Bar */}
+        {/* Export Action Bar */}
         <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
           <button
             type="button"

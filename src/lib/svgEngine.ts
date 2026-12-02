@@ -66,11 +66,11 @@ interface ResolvedTokens {
   bodyColor: string;
   mutedColor: string;
   dividerColor: string;
-  innerSheen: string;
   radiusLg: number;
   radiusMd: number;
   pillRadius: number;
   borderStyle: BorderStyle;
+  animated: boolean;
 }
 
 function getTokens(profile: ProfileData): ResolvedTokens {
@@ -84,14 +84,13 @@ function getTokens(profile: ProfileData): ResolvedTokens {
   };
   const rad = radiusMap[profile.design.radius];
 
-  // Auto-adapt surface/bg when user flips Light <-> Dark SVG mode manually
   const darkHexLooksLight = /^#(f|e|d)/i.test(profile.theme.bannerBg.trim());
   const bg = isLight
     ? darkHexLooksLight
       ? profile.theme.bannerBg
       : '#F6F8FA'
     : darkHexLooksLight
-      ? '#0D1117'
+      ? '#090D16'
       : profile.theme.bannerBg;
 
   const surface = isLight
@@ -99,7 +98,7 @@ function getTokens(profile: ProfileData): ResolvedTokens {
       ? profile.theme.surface
       : '#FFFFFF'
     : /^#(f|e)/i.test(profile.theme.surface.trim())
-      ? '#161B22'
+      ? '#0F172A'
       : profile.theme.surface;
 
   return {
@@ -112,11 +111,11 @@ function getTokens(profile: ProfileData): ResolvedTokens {
     bodyColor: isLight ? '#32383F' : '#C9D1D9',
     mutedColor: isLight ? '#656D76' : '#8B949E',
     dividerColor: isLight ? 'rgba(31, 35, 40, 0.10)' : 'rgba(255, 255, 255, 0.08)',
-    innerSheen: isLight ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.03)',
     radiusLg: rad.lg,
     radiusMd: rad.md,
     pillRadius: rad.pill,
     borderStyle: profile.design.borderStyle,
+    animated: profile.design.animated,
   };
 }
 
@@ -158,7 +157,7 @@ function renderCardFrame(
 function makeBannerSvg(profile: ProfileData): string {
   const t = getTokens(profile);
   const { primary, accent } = profile.theme;
-  const { texture, headerAlign } = profile.design;
+  const { texture, headerAlign, templateId } = profile.design;
 
   const name = escapeXml(profile.name.trim() || profile.username.trim() || 'Developer Name');
   const role = escapeXml(
@@ -166,12 +165,15 @@ function makeBannerSvg(profile: ProfileData): string {
   );
   const status = escapeXml(resolveDropdownValue(profile.statusPreset, profile.statusCustom));
   const location = escapeXml(profile.location.trim());
+  const handle = escapeXml((profile.username.trim() || 'developer').toLowerCase());
 
-  const isLeft = headerAlign === 'left';
+  const isTerminal = templateId === 'terminal-hacker';
+  const isHud = templateId === 'cyberpunk-neon' || templateId === 'cad-blueprint';
+  const isLeft = headerAlign === 'left' || isTerminal;
   const textX = isLeft ? 44 : 450;
   const textAnchor = isLeft ? 'start' : 'middle';
 
-  const pillWidth = Math.min(430, Math.max(170, status.length * 7.2 + 44));
+  const pillWidth = Math.min(430, Math.max(175, status.length * 7.2 + 46));
   const pillX = isLeft ? 44 : (900 - pillWidth) / 2;
 
   const patternStroke = t.isLight ? '#1F2328' : '#FFFFFF';
@@ -210,6 +212,78 @@ function makeBannerSvg(profile: ProfileData): string {
     <rect x="2" y="2" width="892" height="232" rx="${t.radiusLg}" fill="url(#orb-r)" />`;
   }
 
+  // Template-specific signature decorative elements + SMIL animations
+  let signatureArt = '';
+
+  if (isTerminal) {
+    // Terminal window bar + blinking CLI cursor
+    const cursorX = Math.min(820, 44 + name.length * 22 + 12);
+    signatureArt = `
+  <line x1="2" y1="36" x2="898" y2="36" stroke="${primary}" stroke-opacity="0.25" />
+  <circle cx="24" cy="19" r="5" fill="#EF4444" fill-opacity="0.85" />
+  <circle cx="42" cy="19" r="5" fill="#F59E0B" fill-opacity="0.85" />
+  <circle cx="60" cy="19" r="5" fill="#22C55E" fill-opacity="0.85" />
+  <text x="82" y="23" fill="${t.mutedColor}" font-family="${t.mono}" font-size="11.5">zsh — ~/${handle}</text>
+  <rect x="${cursorX}" y="72" width="14" height="32" rx="2" fill="${accent}">
+    ${
+      t.animated
+        ? '<animate attributeName="opacity" values="1;0;1" dur="1.05s" repeatCount="indefinite" />'
+        : ''
+    }
+  </rect>`;
+  } else if (isHud) {
+    // Technical HUD corner brackets + scanning line
+    signatureArt = `
+  <path d="M 18 42 L 18 18 L 42 18 M 858 18 L 882 18 L 882 42 M 18 198 L 18 222 L 42 222 M 858 222 L 882 222 L 882 198" stroke="${accent}" stroke-width="2" fill="none" />
+  <text x="866" y="34" text-anchor="end" fill="${primary}" font-family="${t.mono}" font-size="10.5" letter-spacing="1.4">SYS.READY // ${handle.toUpperCase()}</text>`;
+  } else {
+    // Floating 3D Refractive Prism Emblem (right side when left-aligned, subtle balanced shards when centered)
+    const prismGroup = isLeft
+      ? `<g transform="translate(712, 46)">
+    ${
+      t.animated
+        ? '<animateTransform attributeName="transform" type="translate" values="712 46; 712 38; 712 46" dur="4.8s" repeatCount="indefinite" />'
+        : ''
+    }
+    <circle cx="68" cy="72" r="64" fill="${primary}" fill-opacity="${t.isLight ? '0.09' : '0.14'}" />
+    <polygon points="18,118 64,22 66,80" fill="${primary}" fill-opacity="0.88" />
+    <polygon points="22,123 68,87 120,123" fill="${primary}" fill-opacity="0.52" />
+    <polygon points="70,23 72,80 123,116" fill="${accent}" fill-opacity="0.72" />
+    <polygon points="98,20 124,44 98,44" fill="#FFFFFF" fill-opacity="${t.isLight ? '0.75' : '0.35'}" />
+  </g>`
+      : `<g opacity="0.55">
+    <polygon points="74,56 96,38 92,68" fill="${primary}" fill-opacity="0.45">
+      ${
+        t.animated
+          ? '<animateTransform attributeName="transform" type="translate" values="0 0; 0 -6; 0 0" dur="4.4s" repeatCount="indefinite" />'
+          : ''
+      }
+    </polygon>
+    <polygon points="814,174 838,152 832,186" fill="${accent}" fill-opacity="0.45">
+      ${
+        t.animated
+          ? '<animateTransform attributeName="transform" type="translate" values="0 0; 0 6; 0 0" dur="5.1s" repeatCount="indefinite" />'
+          : ''
+      }
+    </polygon>
+  </g>`;
+
+    signatureArt = prismGroup;
+  }
+
+  // Sweeping light sheen across the banner
+  const sheenSvg = t.animated
+    ? `<g clip-path="url(#banner-clip)" opacity="${t.isLight ? '0.35' : '0.18'}">
+    <rect x="-180" y="0" width="120" height="240" fill="url(#sheen-grad)" transform="skewX(-20)">
+      <animate attributeName="x" from="-180" to="1060" dur="5.6s" repeatCount="indefinite" />
+    </rect>
+  </g>`
+    : '';
+
+  const titleY = isTerminal ? 102 : 92;
+  const roleY = isTerminal ? 136 : 130;
+  const pillY = isTerminal ? 162 : 156;
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="240" viewBox="0 0 900 240" fill="none">
   <desc>${SILENT_ATTRIBUTION}</desc>
   <defs>
@@ -224,32 +298,48 @@ function makeBannerSvg(profile: ProfileData): string {
       <stop offset="100%" stop-color="${accent}" />
     </linearGradient>
     <linearGradient id="border-grad" x1="0" y1="0" x2="900" y2="240" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${primary}" stop-opacity="0.65" />
-      <stop offset="50%" stop-color="${accent}" stop-opacity="0.38" />
-      <stop offset="100%" stop-color="${primary}" stop-opacity="0.65" />
+      <stop offset="0%" stop-color="${primary}" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="${accent}" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="${primary}" stop-opacity="0.7" />
     </linearGradient>
+    <linearGradient id="sheen-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id="banner-clip">
+      <rect x="2" y="2" width="896" height="236" rx="${t.radiusLg}" />
+    </clipPath>
     ${textureDefs}
   </defs>
 
   ${renderCardFrame(900, 240, t.radiusLg, 'url(#bg-grad)', primary, t, 'border-grad')}
   ${textureOverlay}
+  ${signatureArt}
+  ${sheenSvg}
 
-  <text x="${textX}" y="92" text-anchor="${textAnchor}" fill="url(#title-grad)" font-family="${t.sans}" font-size="38" font-weight="800" letter-spacing="-0.5">
-    ${name}
+  <text x="${textX}" y="${titleY}" text-anchor="${textAnchor}" fill="url(#title-grad)" font-family="${t.sans}" font-size="38" font-weight="800" letter-spacing="-0.5">
+    ${isTerminal ? `&gt; ${name}` : name}
   </text>
 
-  <text x="${textX}" y="130" text-anchor="${textAnchor}" fill="${t.bodyColor}" font-family="${t.sans}" font-size="16" font-weight="600">
+  <text x="${textX}" y="${roleY}" text-anchor="${textAnchor}" fill="${t.bodyColor}" font-family="${t.sans}" font-size="16" font-weight="600">
     ${role}${location ? `  ·  ${location}` : ''}
   </text>
 
   ${
     status
       ? `<g>
-    <rect x="${pillX}" y="156" width="${pillWidth}" height="34" rx="${t.pillRadius}" fill="${primary}" fill-opacity="${
-          t.isLight ? '0.12' : '0.15'
-        }" stroke="${primary}" stroke-opacity="0.55" stroke-width="1.2" />
-    <circle cx="${pillX + 20}" cy="173" r="4" fill="${accent}" />
-    <text x="${pillX + pillWidth / 2 + 6}" y="173.5" text-anchor="middle" dominant-baseline="central" fill="${
+    <rect x="${pillX}" y="${pillY}" width="${pillWidth}" height="34" rx="${t.pillRadius}" fill="${primary}" fill-opacity="${
+          t.isLight ? '0.12' : '0.16'
+        }" stroke="${primary}" stroke-opacity="0.58" stroke-width="1.2" />
+    <circle cx="${pillX + 20}" cy="${pillY + 17}" r="4" fill="${accent}">
+      ${
+        t.animated
+          ? '<animate attributeName="r" values="3.4;5.2;3.4" dur="2.2s" repeatCount="indefinite" /><animate attributeName="opacity" values="1;0.45;1" dur="2.2s" repeatCount="indefinite" />'
+          : ''
+      }
+    </circle>
+    <text x="${pillX + pillWidth / 2 + 6}" y="${pillY + 17.5}" text-anchor="middle" dominant-baseline="central" fill="${
           t.titleColor
         }" font-family="${t.mono}" font-size="12" font-weight="600">
       ${status}
@@ -275,7 +365,13 @@ function makePillButtonSvg(label: string, profile: ProfileData): string {
     </linearGradient>
   </defs>
   ${renderCardFrame(width, 38, t.pillRadius, t.surface, primary, t, 'pill-stroke')}
-  <circle cx="18" cy="19" r="3.5" fill="${accent}" />
+  <circle cx="18" cy="19" r="3.5" fill="${accent}">
+    ${
+      t.animated
+        ? '<animate attributeName="opacity" values="1;0.4;1" dur="2.6s" repeatCount="indefinite" />'
+        : ''
+    }
+  </circle>
   <text x="${width / 2 + 5}" y="19.5" text-anchor="middle" dominant-baseline="central" fill="${
     t.titleColor
   }" font-family="${t.mono}" font-size="12.5" font-weight="600">
@@ -305,12 +401,14 @@ function makeFactsSvg(profile: ProfileData): string {
     .map((item, idx) => {
       const x = idx * (colW + gap);
       const safeVal = escapeXml(item.val.length > 32 ? `${item.val.slice(0, 31)}…` : item.val);
+      const badgeColor = idx === 1 ? accent : primary;
       return `<g transform="translate(${x} 0)">
     ${renderCardFrame(colW, 76, t.radiusMd, t.surface, primary, t)}
-    <text x="18" y="27" fill="${idx === 1 ? accent : primary}" font-family="${t.mono}" font-size="10.5" font-weight="700" letter-spacing="1.2">
+    <rect x="18" y="1" width="44" height="3" rx="1.5" fill="${badgeColor}" />
+    <text x="18" y="28" fill="${badgeColor}" font-family="${t.mono}" font-size="10.5" font-weight="700" letter-spacing="1.2">
       ${item.tag}
     </text>
-    <text x="18" y="53" fill="${t.titleColor}" font-family="${t.sans}" font-size="13.5" font-weight="600">
+    <text x="18" y="54" fill="${t.titleColor}" font-family="${t.sans}" font-size="13.5" font-weight="600">
       ${safeVal}
     </text>
   </g>`;
@@ -383,10 +481,11 @@ function makeStatsSvg(profile: ProfileData): string {
     <rect width="${cardW}" height="74" rx="${t.radiusMd}" fill="${
         t.isLight ? '#000000' : '#FFFFFF'
       }" fill-opacity="${t.isLight ? '0.03' : '0.04'}" stroke="${t.dividerColor}" />
+    <rect x="18" y="69" width="42" height="3" rx="1.5" fill="${highlight}" fill-opacity="0.85" />
     <text x="18" y="27" fill="${t.mutedColor}" font-family="${t.mono}" font-size="10.5" font-weight="700" letter-spacing="1.1">
       ${m.label}
     </text>
-    <text x="18" y="57" fill="${highlight}" font-family="${t.sans}" font-size="24" font-weight="800">
+    <text x="18" y="56" fill="${highlight}" font-family="${t.sans}" font-size="24" font-weight="800">
       ${escapeXml(m.value)}
     </text>
   </g>`;
@@ -524,7 +623,13 @@ function makeProjectCardSvg(project: ProjectItem, profile: ProfileData): string 
   </defs>
   ${renderCardFrame(436, 148, t.radiusLg, 'url(#proj-bg)', primary, t, 'proj-border')}
 
-  <circle cx="26" cy="29" r="4.5" fill="${accent}" />
+  <circle cx="26" cy="29" r="4.5" fill="${accent}">
+    ${
+      t.animated
+        ? '<animate attributeName="opacity" values="1;0.35;1" dur="2.8s" repeatCount="indefinite" />'
+        : ''
+    }
+  </circle>
   <text x="40" y="34" fill="${t.titleColor}" font-family="${t.sans}" font-size="16" font-weight="700">
     ${title}
   </text>
@@ -605,15 +710,30 @@ export function generateReadmeBundle(profile: ProfileData): GeneratedBundle {
 
   blocks.push(`<!-- ${SILENT_ATTRIBUTION} -->`);
 
+  // 1. Hero Banner (Animated SVG OR Custom GIF URL)
   if (profile.sections.banner) {
-    assets['assets/banner.svg'] = makeBannerSvg(profile);
-    blocks.push(
-      `<p align="${align}">\n  <img src="./assets/banner.svg" alt="${escapeXml(
-        profile.name || profile.username || 'Profile'
-      )} Banner" width="100%" />\n</p>`
-    );
+    const useCustomGif =
+      profile.design.bannerMedia === 'custom-gif' &&
+      /^https?:\/\/.+/i.test(profile.design.customBannerGifUrl.trim());
+
+    if (useCustomGif) {
+      const safeGifUrl = escapeXml(profile.design.customBannerGifUrl.trim());
+      blocks.push(
+        `<p align="${align}">\n  <img src="${safeGifUrl}" alt="${escapeXml(
+          profile.name || profile.username || 'Profile'
+        )} Banner" width="100%" />\n</p>`
+      );
+    } else {
+      assets['assets/banner.svg'] = makeBannerSvg(profile);
+      blocks.push(
+        `<p align="${align}">\n  <img src="./assets/banner.svg" alt="${escapeXml(
+          profile.name || profile.username || 'Profile'
+        )} Banner" width="100%" />\n</p>`
+      );
+    }
   }
 
+  // 2. Clickable Pill Buttons
   const linkDefs: Array<{ file: string; label: string; href: string }> = [];
   if (profile.portfolio.trim()) {
     linkDefs.push({ file: 'assets/btn-portfolio.svg', label: 'Portfolio', href: profile.portfolio.trim() });
@@ -642,6 +762,7 @@ export function generateReadmeBundle(profile: ProfileData): GeneratedBundle {
     blocks.push(`<p align="${align}">\n${pillsMarkup}\n</p>`);
   }
 
+  // 3. Quick Facts
   if (profile.sections.quickFacts) {
     assets['assets/facts.svg'] = makeFactsSvg(profile);
     blocks.push(
@@ -649,6 +770,7 @@ export function generateReadmeBundle(profile: ProfileData): GeneratedBundle {
     );
   }
 
+  // 4. About Card
   if (profile.sections.about) {
     assets['assets/about.svg'] = makeAboutSvg(profile);
     blocks.push(
@@ -656,6 +778,7 @@ export function generateReadmeBundle(profile: ProfileData): GeneratedBundle {
     );
   }
 
+  // 5. GitHub Stats Snapshot
   if (profile.sections.stats) {
     assets['assets/stats.svg'] = makeStatsSvg(profile);
     blocks.push(
@@ -663,6 +786,7 @@ export function generateReadmeBundle(profile: ProfileData): GeneratedBundle {
     );
   }
 
+  // 6. Featured Projects
   const validProjects = profile.projects
     .filter((p) => p.name.trim() || p.description.trim())
     .slice(0, 4);
@@ -689,6 +813,7 @@ export function generateReadmeBundle(profile: ProfileData): GeneratedBundle {
     blocks.push(`### Featured Projects\n\n${rows.join('\n\n')}`);
   }
 
+  // 7. Tech Stack
   if (profile.sections.techStack && profile.skills.length > 0) {
     assets['assets/tech-stack.svg'] = makeTechStackSvg(profile);
     blocks.push(
@@ -696,6 +821,7 @@ export function generateReadmeBundle(profile: ProfileData): GeneratedBundle {
     );
   }
 
+  // 8. Experience / Journey
   const validJourney = profile.journey.filter((j) => j.title.trim() || j.organization.trim());
   if (profile.sections.journey && validJourney.length > 0) {
     assets['assets/journey.svg'] = makeJourneySvg(profile);

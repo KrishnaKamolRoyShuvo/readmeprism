@@ -35,7 +35,6 @@ export default function CustomCursor({ base }: CustomCursorProps) {
     lastRunSpeed: -1,
   });
 
-  // Reset Lottie refs cleanly whenever Day <-> Night switches
   useEffect(() => {
     if (isDark) {
       runReadyRef.current = false;
@@ -119,7 +118,6 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       m.pace += (m.targetPace - m.pace) * lerpRate;
       if (m.pace < 0.01) m.pace = 0;
 
-      // Strict single-animation visibility: Run while moving/slowing, Walk when stopped
       const shouldRun = runReadyRef.current && (idleMs < 150 || m.pace > 0.16);
       m.isRunning = shouldRun;
 
@@ -180,9 +178,6 @@ export default function CustomCursor({ base }: CustomCursorProps) {
     instance.addEventListener('load', startLoop);
     instance.addEventListener('loadError', () => {
       runReadyRef.current = false;
-      console.warn(
-        `[ReadmePrism] Could not load ${base}lottie/horse-run.lottie — check the exact lowercase filename in public/lottie/.`
-      );
     });
     if (instance.isLoaded) startLoop();
   };
@@ -200,64 +195,76 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       style={{ opacity: visible && !onInput ? 1 : 0 }}
     >
       {isDark ? (
-        /* NIGHT MODE: Vivid Sticker Flashlight (44x44) */
-        <div
-          className="relative transition-transform duration-150"
-          style={{
-            transform: isPressed
-              ? 'translate(-5px, -5px) scale(0.92)'
-              : 'translate(-5px, -5px) scale(1)',
-          }}
-        >
-          <svg
-            width="124"
-            height="124"
-            viewBox="0 0 124 124"
-            className="absolute -top-[48px] -left-[48px] pointer-events-none"
-          >
-            <defs>
-              <radialGradient id="vivid-flash-beam" cx="44%" cy="44%" r="54%">
-                <stop offset="0%" stopColor="#FDE047" stopOpacity={isPressed ? '0.42' : '0.26'} />
-                <stop offset="35%" stopColor="#818CF8" stopOpacity={isPressed ? '0.28' : '0.16'} />
-                <stop offset="100%" stopColor="#0D1117" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            <circle cx="54" cy="54" r="52" fill="url(#vivid-flash-beam)" />
-          </svg>
+        /* NIGHT MODE: -15% smaller (37x37) + exact (0,0) beam-tip click alignment */
+        <div className="relative w-0 h-0">
+          {/* Exact (0, 0) click hotspot dot so button clicks are 100% aligned */}
+          <span
+            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FDE047] shadow-[0_0_8px_#FDE047] transition-all duration-100"
+            style={{
+              width: isPressed ? '7px' : '4.5px',
+              height: isPressed ? '7px' : '4.5px',
+            }}
+          />
 
-          <svg
-            width="44"
-            height="44"
-            viewBox="0 0 100 100"
-            className="relative drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)]"
+          {/* Flashlight positioned so its top-left beam tip meets (0, 0) */}
+          <div
+            className="relative transition-transform duration-150"
+            style={{
+              transform: isPressed
+                ? 'translate(-3px, -3px) scale(0.92)'
+                : 'translate(-3px, -3px) scale(1)',
+            }}
           >
-            <g className="flash-ray-1">
-              <line x1="8" y1="30" x2="21" y2="34" stroke="#E5E7EB" strokeWidth="9.5" strokeLinecap="round" />
-              <line x1="8" y1="30" x2="21" y2="34" stroke="#FCD34D" strokeWidth="4.6" strokeLinecap="round" />
-            </g>
-            <g className="flash-ray-2">
-              <line x1="16" y1="16" x2="27" y2="27" stroke="#E5E7EB" strokeWidth="9.5" strokeLinecap="round" />
-              <line x1="16" y1="16" x2="27" y2="27" stroke="#FCD34D" strokeWidth="4.6" strokeLinecap="round" />
-            </g>
-            <g className="flash-ray-3">
-              <line x1="30" y1="8" x2="34" y2="21" stroke="#E5E7EB" strokeWidth="9.5" strokeLinecap="round" />
-              <line x1="30" y1="8" x2="34" y2="21" stroke="#FCD34D" strokeWidth="4.6" strokeLinecap="round" />
-            </g>
+            <svg
+              width="106"
+              height="106"
+              viewBox="0 0 106 106"
+              className="absolute -top-[42px] -left-[42px] pointer-events-none"
+            >
+              <defs>
+                <radialGradient id="vivid-flash-beam" cx="44%" cy="44%" r="54%">
+                  <stop offset="0%" stopColor="#FDE047" stopOpacity={isPressed ? '0.42' : '0.24'} />
+                  <stop offset="35%" stopColor="#818CF8" stopOpacity={isPressed ? '0.26' : '0.15'} />
+                  <stop offset="100%" stopColor="#0D1117" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="46" cy="46" r="44" fill="url(#vivid-flash-beam)" />
+            </svg>
 
-            <g transform="translate(57 57) rotate(-45)">
-              <path
-                d="M-21 -33 L21 -33 C23 -33 25 -31 25 -29 L25 -18 L15 -6 L15 24 C15 31 9 36 0 36 C-9 36 -15 31 -15 24 L-15 11 L-21 11 C-23.5 11 -25 9 -25 6.5 L-25 0 C-25 -2.5 -23.5 -4.5 -21 -4.5 L-15 -4.5 L-15 -6 L-25 -18 L-25 -29 C-25 -31 -23 -33 -21 -33 Z"
-                fill="#E5E7EB"
-              />
-              <rect x="-21" y="-1" width="9" height="10" rx="2.5" fill="#355C7D" />
-              <rect x="-20" y="-28" width="40" height="12" rx="2.5" fill="#355C7D" />
-              <polygon points="-19,-16 19,-16 11,-4 -11,-4" fill="#F59E36" />
-              <path d="M-11 -4 L11 -4 L11 22 C11 27.5 6.5 31.5 0 31.5 C-6.5 31.5 -11 27.5 -11 22 Z" fill="#FCD34D" />
-              <rect x="-11" y="16" width="22" height="5.5" fill="#F59E36" />
-              <rect x="-5.5" y="1" width="11" height="12" rx="2.5" fill="#EF4444" />
-              <rect x="-5.5" y="1" width="11" height="6" rx="2" fill="#B91C1C" />
-            </g>
-          </svg>
+            <svg
+              width="37"
+              height="37"
+              viewBox="0 0 100 100"
+              className="relative drop-shadow-[0_4px_10px_rgba(0,0,0,0.55)]"
+            >
+              <g className="flash-ray-1">
+                <line x1="8" y1="30" x2="21" y2="34" stroke="#E5E7EB" strokeWidth="9.5" strokeLinecap="round" />
+                <line x1="8" y1="30" x2="21" y2="34" stroke="#FCD34D" strokeWidth="4.6" strokeLinecap="round" />
+              </g>
+              <g className="flash-ray-2">
+                <line x1="16" y1="16" x2="27" y2="27" stroke="#E5E7EB" strokeWidth="9.5" strokeLinecap="round" />
+                <line x1="16" y1="16" x2="27" y2="27" stroke="#FCD34D" strokeWidth="4.6" strokeLinecap="round" />
+              </g>
+              <g className="flash-ray-3">
+                <line x1="30" y1="8" x2="34" y2="21" stroke="#E5E7EB" strokeWidth="9.5" strokeLinecap="round" />
+                <line x1="30" y1="8" x2="34" y2="21" stroke="#FCD34D" strokeWidth="4.6" strokeLinecap="round" />
+              </g>
+
+              <g transform="translate(57 57) rotate(-45)">
+                <path
+                  d="M-21 -33 L21 -33 C23 -33 25 -31 25 -29 L25 -18 L15 -6 L15 24 C15 31 9 36 0 36 C-9 36 -15 31 -15 24 L-15 11 L-21 11 C-23.5 11 -25 9 -25 6.5 L-25 0 C-25 -2.5 -23.5 -4.5 -21 -4.5 L-15 -4.5 L-15 -6 L-25 -18 L-25 -29 C-25 -31 -23 -33 -21 -33 Z"
+                  fill="#E5E7EB"
+                />
+                <rect x="-21" y="-1" width="9" height="10" rx="2.5" fill="#355C7D" />
+                <rect x="-20" y="-28" width="40" height="12" rx="2.5" fill="#355C7D" />
+                <polygon points="-19,-16 19,-16 11,-4 -11,-4" fill="#F59E36" />
+                <path d="M-11 -4 L11 -4 L11 22 C11 27.5 6.5 31.5 0 31.5 C-6.5 31.5 -11 27.5 -11 22 Z" fill="#FCD34D" />
+                <rect x="-11" y="16" width="22" height="5.5" fill="#F59E36" />
+                <rect x="-5.5" y="1" width="11" height="12" rx="2.5" fill="#EF4444" />
+                <rect x="-5.5" y="1" width="11" height="6" rx="2" fill="#B91C1C" />
+              </g>
+            </svg>
+          </div>
         </div>
       ) : (
         /* DAY MODE: Centered on pointer, independent facing directions & scaled sizes */
@@ -267,7 +274,6 @@ export default function CustomCursor({ base }: CustomCursorProps) {
             transform: `scale(${isPressed ? 0.9 : 1})`,
           }}
         >
-          {/* Subtle click ring right at the center hotspot */}
           <span
             className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 border-[#6366F1]/70 transition-all duration-150"
             style={{
@@ -276,7 +282,6 @@ export default function CustomCursor({ base }: CustomCursorProps) {
             }}
           />
 
-          {/* Walking horse: 53x53 (-20% from 66px), visible ONLY when stopped */}
           <div
             ref={walkWrapRef}
             className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[53px] h-[53px]"
@@ -296,7 +301,6 @@ export default function CustomCursor({ base }: CustomCursorProps) {
             </div>
           </div>
 
-          {/* Running horse: 76x76 (-17% from 92px), visible ONLY when moving */}
           <div
             ref={runWrapRef}
             className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[76px] h-[76px]"
