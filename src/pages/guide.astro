@@ -1,0 +1,143 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const siteRoot = 'https://krishnakamolroyshuvo.github.io/readmeprism/';
+
+const steps = [
+  {
+    num: '01',
+    title: 'Create your special username/username repository',
+    body: 'On GitHub, click New Repository and enter your exact GitHub username as the Repository name (case-sensitive). Set visibility to Public and check "Add a README file". GitHub will display a green banner confirming it is a special profile repository.',
+  },
+  {
+    num: '02',
+    title: 'Generate your README.md and custom SVGs',
+    body: 'Open ReadmePrism, enter your GitHub username (or upload your PDF/DOCX CV), refine your projects, tech stack, and color palette, and click Download ZIP.',
+  },
+  {
+    num: '03',
+    title: 'Upload README.md and the assets/ folder',
+    body: 'Unzip the downloaded bundle on your computer. In your username/username repository, upload both README.md and the entire assets/ folder to the root directory and commit to main.',
+  },
+  {
+    num: '04',
+    title: 'Verify on both GitHub Dark and Light themes',
+    body: 'Visit https://github.com/your-username to see your new profile live. Because all SVGs are self-hosted inside your repository, they load instantly without third-party rate limits.',
+  },
+];
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteRoot },
+      { '@type': 'ListItem', position: 2, name: 'GitHub README Guide', item: `${siteRoot}guide/` },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: 'How to Create and Publish a Standout GitHub Profile README',
+    author: { '@type': 'Person', name: 'Krishna Kamol Roy Shuvo' },
+    url: `${siteRoot}guide/`,
+    description:
+      'Step-by-step developer guide to setting up a GitHub profile repository, publishing custom self-hosted SVG assets, and structuring a recruiter-ready README.',
+  },
+];
+---
+
+<Layout
+  title="How to Create a GitHub Profile README (Step-by-Step Guide) — ReadmePrism"
+  description="Learn how to create a GitHub username/username profile repository, publish custom self-hosted SVGs, and structure a clean developer README that recruiters actually read."
+  keywords="how to create github profile readme, github username repository, github profile readme guide, github readme best practices, self hosted github readme svg"
+  jsonLd={schemas}
+>
+  <article class="max-w-4xl mx-auto space-y-12">
+    <!-- Header -->
+    <header class="text-center space-y-4">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full prism-card font-mono text-xs font-medium text-[#10B981] dark:text-[#34D399]">
+        <span>DEVELOPER GUIDE · 3-MINUTE READ</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.1] text-[#1F2328] dark:text-[#E6EDF3]">
+        How to Create a Standout <span class="text-[#6366F1] dark:text-[#818CF8]">GitHub Profile README</span>
+      </h1>
+
+      <p class="text-base sm:text-lg text-[#656D76] dark:text-[#8B949E] max-w-2xl mx-auto leading-relaxed">
+        Everything you need to set up your special <code class="font-mono text-sm">username/username</code> repository, publish custom SVGs, and keep your profile fast and recruiter-friendly.
+      </p>
+    </header>
+
+    <!-- 4 Publishing Steps -->
+    <section class="space-y-4">
+      <h2 class="text-2xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
+        Step-by-Step Setup
+      </h2>
+
+      <div class="space-y-4">
+        {
+          steps.map((s) => (
+            <div class="prism-card glow-card rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start">
+              <span class="font-mono text-sm font-extrabold px-3 py-1.5 rounded-xl bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] shrink-0">
+                STEP {s.num}
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-1.5">
+                  {s.title}
+                </h3>
+                <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">{s.body}</p>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Best Practices -->
+    <section class="prism-card rounded-2xl p-6 sm:p-8 space-y-4">
+      <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
+        3 Rules for a Recruiter-Ready Profile
+      </h2>
+      <ul class="space-y-3 text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed list-disc pl-5">
+        <li>
+          <strong class="text-[#1F2328] dark:text-[#E6EDF3]">Lead with clarity, not clutter:</strong>{' '}
+          Put your name, primary role, availability status, and direct links (Portfolio, LinkedIn, Email) above the fold.
+        </li>
+        <li>
+          <strong class="text-[#1F2328] dark:text-[#E6EDF3]">Curate 2–4 flagship projects:</strong>{' '}
+          A short description, tech stack, and direct link to your best repositories beats a wall of 20 unmaintained forks.
+        </li>
+        <li>
+          <strong class="text-[#1F2328] dark:text-[#E6EDF3]">Avoid broken external stat images:</strong>{' '}
+          Self-hosted SVGs committed inside your own <code class="font-mono text-xs">assets/</code> folder load reliably every time and never show rate-limit errors.
+        </li>
+      </ul>
+    </section>
+
+    <!-- CTA -->
+    <div class="prism-card rounded-2xl p-7 text-center space-y-4">
+      <h2 class="text-xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
+        Ready to build yours in under 60 seconds?
+      </h2>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <a
+          href={`${base}#builder`}
+          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity"
+        >
+          <span>Launch ReadmePrism Builder →</span>
+        </a>
+        <a
+          href={`${base}cv-to-github-readme/`}
+          class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#10B981] dark:hover:border-[#34D399] transition-colors"
+        >
+          <span>Import from PDF/DOCX CV</span>
+        </a>
+      </div>
+    </div>
+  </article>
+</Layout>
