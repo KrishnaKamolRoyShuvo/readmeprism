@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Code2,
@@ -13,7 +13,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import type { ProfileData } from '../lib/types';
+import { resolveDropdownValue, type ProfileData } from '../lib/types';
 import { generateReadmeBundle } from '../lib/svgEngine';
 import { downloadReadmeZip } from '../lib/zipExport';
 
@@ -32,9 +32,42 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
   const [downloading, setDownloading] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [downloadedFile, setDownloadedFile] = useState('');
+  const [lofiGifDataUri, setLofiGifDataUri] = useState<string | undefined>(undefined);
 
-  const bundle = useMemo(() => generateReadmeBundle(profile), [profile]);
+  // Load local krishna-lofi.gif as self-contained data URI for Krishna's Template banner
+  useEffect(() => {
+    let active = true;
+    const base = import.meta.env.BASE_URL.endsWith('/')
+      ? import.meta.env.BASE_URL
+      : `${import.meta.env.BASE_URL}/`;
+
+    fetch(`${base}assets/krishna-lofi.gif`)
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!blob || !active) return;
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (active && typeof reader.result === 'string') {
+            setLofiGifDataUri(reader.result);
+          }
+        };
+        reader.readAsDataURL(blob);
+      })
+      .catch(() => {
+        // Fallback vector studio renders automatically if GIF is absent
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const bundle = useMemo(
+    () => generateReadmeBundle(profile, { lofiGifDataUri }),
+    [profile, lofiGifDataUri]
+  );
   const assetCount = Object.keys(bundle.assets).length;
+  const isKrishnaTemplate = profile.design.templateId === 'krishna-template';
 
   const useCustomGif =
     profile.sections.banner &&
@@ -42,15 +75,26 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
     /^https?:\/\/.+/i.test(profile.design.customBannerGifUrl.trim());
 
   const pillEntries = useMemo(
-    () =>
-      Object.entries(bundle.assets).filter(([path]) => path.startsWith('assets/btn-')),
+    () => Object.entries(bundle.assets).filter(([path]) => path.startsWith('assets/btn-')),
     [bundle.assets]
   );
 
   const projectEntries = useMemo(
     () =>
-      Object.entries(bundle.assets).filter(([path]) => path.startsWith('assets/project-')),
+      Object.entries(bundle.assets).filter(
+        ([path]) => path.startsWith('assets/project-') || path.startsWith('assets/card-project-')
+      ),
     [bundle.assets]
+  );
+
+  const validProjects = useMemo(
+    () => profile.projects.filter((p) => p.name.trim() || p.description.trim()).slice(0, 4),
+    [profile.projects]
+  );
+
+  const validJourney = useMemo(
+    () => profile.journey.filter((j) => j.title.trim() || j.organization.trim()),
+    [profile.journey]
   );
 
   const handleCopyMarkdown = async () => {
@@ -73,6 +117,11 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
       setDownloading(false);
     }
   };
+
+  const firstName = profile.name.trim().split(' ')[0] || profile.username.trim() || 'there';
+  const roleLabel =
+    resolveDropdownValue(profile.rolePreset, profile.roleCustom) || 'software engineer';
+  const statusLabel = resolveDropdownValue(profile.statusPreset, profile.statusCustom);
 
   return (
     <>
@@ -139,7 +188,7 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
         {/* Rendered Preview OR Raw Markdown Code */}
         {viewMode === 'preview' ? (
           <div
-            className={`rounded-xl border p-3.5 sm:p-4 space-y-3 max-h-[560px] overflow-y-auto transition-colors ${
+            className={`rounded-xl border p-3.5 sm:p-4 space-y-3 max-h-[580px] overflow-y-auto transition-colors ${
               ghCanvas === 'dark'
                 ? 'bg-[#0D1117] border-[#30363D] text-[#E6EDF3]'
                 : 'bg-[#FFFFFF] border-[#D0D7DE] text-[#1F2328]'
@@ -159,10 +208,11 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
                 </strong>
               </span>
               <span className="text-[#10B981] dark:text-[#34D399]">
-                ● {profile.design.animated ? 'animated SVG' : 'static SVG'}
+                ● {isKrishnaTemplate ? "Krishna's 1:1" : profile.design.animated ? 'animated SVG' : 'static SVG'}
               </span>
             </div>
 
+            {/* 1. Banner */}
             {useCustomGif ? (
               <img
                 src={profile.design.customBannerGifUrl.trim()}
@@ -179,87 +229,281 @@ export default function ReadmePreview({ profile }: ReadmePreviewProps) {
               )
             )}
 
-            {pillEntries.length > 0 && (
-              <div
-                className={`flex flex-wrap items-center gap-2 py-0.5 ${
-                  profile.design.headerAlign === 'left' ? 'justify-start' : 'justify-center'
-                }`}
-              >
-                {pillEntries.map(([path, svg]) => (
+            {/* 2. For Krishna's Template: Facts -> Stats -> 4 Action Buttons */}
+            {isKrishnaTemplate ? (
+              <>
+                {bundle.assets['assets/facts.svg'] && (
                   <img
-                    key={path}
-                    src={svgToDataUri(svg)}
-                    alt={path}
-                    className="h-[30px] w-auto"
+                    src={svgToDataUri(bundle.assets['assets/facts.svg'])}
+                    alt="Quick Facts"
+                    className="w-full h-auto"
                   />
-                ))}
-              </div>
-            )}
+                )}
+                {bundle.assets['assets/stats.svg'] && (
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/stats.svg'])}
+                    alt="Profile Snapshot"
+                    className="w-full h-auto"
+                  />
+                )}
+                {pillEntries.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
+                    {pillEntries.map(([path, svg]) => (
+                      <img
+                        key={path}
+                        src={svgToDataUri(svg)}
+                        alt={path}
+                        className="w-full h-auto"
+                      />
+                    ))}
+                  </div>
+                )}
 
-            {bundle.assets['assets/facts.svg'] && (
-              <img
-                src={svgToDataUri(bundle.assets['assets/facts.svg'])}
-                alt="Quick Facts Preview"
-                className="w-full h-auto"
-              />
-            )}
-
-            {bundle.assets['assets/about.svg'] && (
-              <img
-                src={svgToDataUri(bundle.assets['assets/about.svg'])}
-                alt="About Preview"
-                className="w-full h-auto"
-              />
-            )}
-
-            {bundle.assets['assets/stats.svg'] && (
-              <img
-                src={svgToDataUri(bundle.assets['assets/stats.svg'])}
-                alt="Stats Preview"
-                className="w-full h-auto"
-              />
-            )}
-
-            {projectEntries.length > 0 && (
-              <div className="space-y-2 pt-1">
-                <div
-                  className={`text-xs font-bold ${
-                    ghCanvas === 'dark' ? 'text-[#E6EDF3]' : 'text-[#1F2328]'
-                  }`}
-                >
-                  Featured Projects
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {projectEntries.map(([path, svg]) => (
+                {/* About Section Bar + Clean Prose */}
+                {bundle.assets['assets/h-about.svg'] && (
+                  <div className="space-y-2.5 pt-2">
                     <img
-                      key={path}
-                      src={svgToDataUri(svg)}
-                      alt={path}
-                      className="w-full h-auto rounded-lg"
+                      src={svgToDataUri(bundle.assets['assets/h-about.svg'])}
+                      alt="About Me Header"
+                      className="w-full h-auto"
                     />
-                  ))}
-                </div>
-              </div>
-            )}
+                    <div
+                      className={`text-xs leading-relaxed space-y-2 px-1 ${
+                        ghCanvas === 'dark' ? 'text-[#C9D1D9]' : 'text-[#32383F]'
+                      }`}
+                    >
+                      <p className="text-sm">
+                        Hi, I&apos;m <strong>{firstName}</strong>, a {roleLabel.toLowerCase()}
+                        {profile.location.trim() ? ` from ${profile.location.trim()}` : ''}.
+                      </p>
+                      <p>
+                        {profile.bio.trim() ||
+                          'I build full-stack web applications and enjoy solving complex engineering problems with clean architecture.'}
+                      </p>
+                      {statusLabel && (
+                        <p>
+                          <strong>Current Focus:</strong> {statusLabel}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
 
-            {bundle.assets['assets/tech-stack.svg'] && (
-              <img
-                src={svgToDataUri(bundle.assets['assets/tech-stack.svg'])}
-                alt="Tech Stack Preview"
-                className="w-full h-auto"
-              />
-            )}
+                {/* Projects Section Bar + 2-Column Cards + Code · Live demo links */}
+                {bundle.assets['assets/h-projects.svg'] && projectEntries.length > 0 && (
+                  <div className="space-y-2.5 pt-2">
+                    <img
+                      src={svgToDataUri(bundle.assets['assets/h-projects.svg'])}
+                      alt="Featured Projects Header"
+                      className="w-full h-auto"
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {projectEntries.map(([path, svg], idx) => {
+                        const proj = validProjects[idx];
+                        return (
+                          <div key={path} className="space-y-1 text-center">
+                            <img
+                              src={svgToDataUri(svg)}
+                              alt={path}
+                              className="w-full h-auto rounded-lg"
+                            />
+                            <div className="font-mono text-[10.5px] font-semibold text-[#38BDF8]">
+                              {proj?.demoUrl ? 'Code  ·  Live demo' : 'View Details'}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-            {bundle.assets['assets/journey.svg'] && (
-              <img
-                src={svgToDataUri(bundle.assets['assets/journey.svg'])}
-                alt="Experience and Journey Preview"
-                className="w-full h-auto"
-              />
+                {/* Tech Stack Section Bar + Categorized Icon-Tile Matrix */}
+                {bundle.assets['assets/h-stack.svg'] && bundle.assets['assets/tech-stack.svg'] && (
+                  <div className="space-y-2 pt-2">
+                    <img
+                      src={svgToDataUri(bundle.assets['assets/h-stack.svg'])}
+                      alt="Tech Stack Header"
+                      className="w-full h-auto"
+                    />
+                    <img
+                      src={svgToDataUri(bundle.assets['assets/tech-stack.svg'])}
+                      alt="Tech Stack Matrix"
+                      className="w-full h-auto"
+                    />
+                  </div>
+                )}
+
+                {/* Journey Section Bar + | When | What I did | Table */}
+                {bundle.assets['assets/h-journey.svg'] && validJourney.length > 0 && (
+                  <div className="space-y-2 pt-2">
+                    <img
+                      src={svgToDataUri(bundle.assets['assets/h-journey.svg'])}
+                      alt="Journey Header"
+                      className="w-full h-auto"
+                    />
+                    <div
+                      className={`rounded-lg border overflow-hidden text-[11px] ${
+                        ghCanvas === 'dark' ? 'border-[#30363D]' : 'border-[#D0D7DE]'
+                      }`}
+                    >
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr
+                            className={`border-b font-mono ${
+                              ghCanvas === 'dark'
+                                ? 'bg-[#161B22] border-[#30363D] text-[#8B949E]'
+                                : 'bg-[#F6F8FA] border-[#D0D7DE] text-[#656D76]'
+                            }`}
+                          >
+                            <th className="py-1.5 px-2.5 w-28">When</th>
+                            <th className="py-1.5 px-2.5">What I did</th>
+                          </tr>
+                        </thead>
+                        <tbody
+                          className={`divide-y ${
+                            ghCanvas === 'dark' ? 'divide-[#30363D]' : 'divide-[#D0D7DE]'
+                          }`}
+                        >
+                          {validJourney.map((j) => (
+                            <tr key={j.id}>
+                              <td className="py-2 px-2.5 align-top font-semibold whitespace-nowrap">
+                                {j.period || 'Present'}
+                              </td>
+                              <td className="py-2 px-2.5">
+                                <div className="font-bold">
+                                  {[j.title, j.organization].filter(Boolean).join(', ')}
+                                </div>
+                                {j.detail && (
+                                  <div
+                                    className={`mt-0.5 ${
+                                      ghCanvas === 'dark' ? 'text-[#8B949E]' : 'text-[#656D76]'
+                                    }`}
+                                  >
+                                    {j.detail}
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Connect Header + Wavy Footer */}
+                {bundle.assets['assets/h-connect.svg'] && (
+                  <div className="space-y-2 pt-2 text-center">
+                    <img
+                      src={svgToDataUri(bundle.assets['assets/h-connect.svg'])}
+                      alt="Let's Connect"
+                      className="w-full h-auto"
+                    />
+                    {statusLabel && (
+                      <p className="text-xs font-semibold pt-1">{statusLabel}</p>
+                    )}
+                    <p className="font-mono text-[11px] text-[#38BDF8]">
+                      {[profile.email.trim(), profile.linkedin ? 'LinkedIn ↗' : '', 'Back to top ↑']
+                        .filter(Boolean)
+                        .join('  ·  ')}
+                    </p>
+                  </div>
+                )}
+
+                {bundle.assets['assets/footer.svg'] && (
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/footer.svg'])}
+                    alt="Footer"
+                    className="w-full h-auto pt-1"
+                  />
+                )}
+              </>
+            ) : (
+              /* Standard 10 Templates Rendering */
+              <>
+                {pillEntries.length > 0 && (
+                  <div
+                    className={`flex flex-wrap items-center gap-2 py-0.5 ${
+                      profile.design.headerAlign === 'left' ? 'justify-start' : 'justify-center'
+                    }`}
+                  >
+                    {pillEntries.map(([path, svg]) => (
+                      <img
+                        key={path}
+                        src={svgToDataUri(svg)}
+                        alt={path}
+                        className="h-[30px] w-auto"
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {bundle.assets['assets/facts.svg'] && (
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/facts.svg'])}
+                    alt="Quick Facts Preview"
+                    className="w-full h-auto"
+                  />
+                )}
+
+                {bundle.assets['assets/about.svg'] && (
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/about.svg'])}
+                    alt="About Preview"
+                    className="w-full h-auto"
+                  />
+                )}
+
+                {bundle.assets['assets/stats.svg'] && (
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/stats.svg'])}
+                    alt="Stats Preview"
+                    className="w-full h-auto"
+                  />
+                )}
+
+                {projectEntries.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <div
+                      className={`text-xs font-bold ${
+                        ghCanvas === 'dark' ? 'text-[#E6EDF3]' : 'text-[#1F2328]'
+                      }`}
+                    >
+                      Featured Projects
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {projectEntries.map(([path, svg]) => (
+                        <img
+                          key={path}
+                          src={svgToDataUri(svg)}
+                          alt={path}
+                          className="w-full h-auto rounded-lg"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {bundle.assets['assets/tech-stack.svg'] && (
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/tech-stack.svg'])}
+                    alt="Tech Stack Preview"
+                    className="w-full h-auto"
+                  />
+                )}
+
+                {bundle.assets['assets/journey.svg'] && (
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/journey.svg'])}
+                    alt="Experience and Journey Preview"
+                    className="w-full h-auto"
+                  />
+                )}
+              </>
             )}
           </div>
         ) : (
-          <pre className="rounded-xl bg-[#0D1117] border border-[#30363D] p-3.5 font-mono text-[11.5px] leading-relaxed text-[#E6EDF3] max-h-[560px] overflow-auto whitespace-pre-wrap break-all">
+          <pre className="rounded-xl bg-[#0D1117] border border-[#30363D] p-3.5 font-mono text-[11.5px] leading-relaxed text-[#E6EDF3] max-h-[580px] overflow-auto whitespace-pre-wrap break-all">
             {bundle.readmeMarkdown}
           </pre>
         )}

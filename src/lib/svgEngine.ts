@@ -124,40 +124,7 @@ function getTokens(profile: ProfileData): ResolvedTokens {
   };
 }
 
-function renderCardFrame(
-  w: number,
-  h: number,
-  radius: number,
-  fill: string,
-  primary: string,
-  tokens: ResolvedTokens,
-  gradId?: string
-): string {
-  const { borderStyle, isLight } = tokens;
 
-  if (borderStyle === 'brutalist') {
-    const shadowColor = isLight ? '#1F2328' : primary;
-    return `
-  <rect x="6" y="6" width="${w - 7}" height="${h - 7}" rx="${radius}" fill="${shadowColor}" fill-opacity="${
-      isLight ? '0.88' : '0.45'
-    }" />
-  <rect x="1" y="1" width="${w - 7}" height="${h - 7}" rx="${radius}" fill="${fill}" stroke="${
-      isLight ? '#1F2328' : primary
-    }" stroke-width="2.2" />`;
-  }
-
-  if (borderStyle === 'none') {
-    return `<rect x="0" y="0" width="${w}" height="${h}" rx="${radius}" fill="${fill}" />`;
-  }
-
-  if (borderStyle === 'gradient' && gradId) {
-    return `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${radius}" fill="${fill}" stroke="url(#${gradId})" stroke-width="1.5" />`;
-  }
-
-  return `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${radius}" fill="${fill}" stroke="${primary}" stroke-opacity="${
-    isLight ? '0.32' : '0.28'
-  }" stroke-width="1.2" />`;
-}
 
 /* ============================================================================
    KRISHNA'S TEMPLATE (1:1 CREATOR EDITION RENDERERS)

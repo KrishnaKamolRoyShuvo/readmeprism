@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Search,
   Sliders,
+  Sparkles,
   Star,
   Trash2,
   Upload,
@@ -22,6 +23,7 @@ import {
   DEFAULT_PROFILE,
   EDUCATION_OPTIONS,
   FONT_PRESETS,
+  KRISHNA_SHOWCASE_PROFILE,
   ROLE_OPTIONS,
   SINGLE_ACCENTS,
   SKILL_GROUPS,
@@ -118,7 +120,6 @@ export default function ReadmeBuilder() {
   const [loadingCv, setLoadingCv] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Smart autocomplete state
   const [searchingSuggestions, setSearchingSuggestions] = useState(false);
   const [userSuggestions, setUserSuggestions] = useState<GitHubUserSuggestion[]>([]);
   const [repoSuggestions, setRepoSuggestions] = useState<GitHubRepoSuggestion[]>([]);
@@ -135,10 +136,23 @@ export default function ReadmeBuilder() {
     ...repoSuggestions.map((repo) => ({ kind: 'repo' as const, repo })),
   ];
 
-  // Apply ?template=<id> when arriving from /templates/
+  // Apply ?template=<id> and optional ?demo=krishna when arriving from /templates/
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tplParam = params.get('template') as TemplateId | null;
+    const demoParam = params.get('demo');
+
+    if (demoParam === 'krishna') {
+      setProfile({ ...KRISHNA_SHOWCASE_PROFILE });
+      skipNextSearchRef.current = true;
+      setUsernameInput(KRISHNA_SHOWCASE_PROFILE.username);
+      setNotice({
+        type: 'success',
+        text: "Loaded Krishna's full 1:1 profile showcase — replace any field with your own details or download directly.",
+      });
+      return;
+    }
+
     if (!tplParam) return;
     const matched = TEMPLATE_PRESETS.find((t) => t.id === tplParam);
     if (!matched) return;
@@ -225,16 +239,25 @@ export default function ReadmeBuilder() {
       theme: { ...tpl.theme },
       design: {
         ...tpl.design,
-        // Preserve user's custom GIF URL if they already pasted one
         customBannerGifUrl: prev.design.customBannerGifUrl,
       },
     }));
   };
 
+  const loadKrishnaDemo = () => {
+    setProfile({ ...KRISHNA_SHOWCASE_PROFILE });
+    skipNextSearchRef.current = true;
+    setUsernameInput(KRISHNA_SHOWCASE_PROFILE.username);
+    setNotice({
+      type: 'success',
+      text: "Loaded Krishna's 1:1 profile showcase — customize any section or click Download ZIP.",
+    });
+  };
+
   const mergeProfile = (patch: Partial<ProfileData>) => {
     setProfile((prev) => {
       const mergedSkills = patch.skills
-        ? Array.from(new Set([...patch.skills, ...prev.skills])).slice(0, 18)
+        ? Array.from(new Set([...patch.skills, ...prev.skills])).slice(0, 24)
         : prev.skills;
 
       return {
@@ -698,7 +721,7 @@ export default function ReadmeBuilder() {
       >
         {/* Left: Clean Tabbed Form Studio */}
         <div className="lg:col-span-6 prism-card rounded-2xl p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#D0D7DE] dark:border-[#30363D]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-[#D0D7DE] dark:border-[#30363D]">
             <div>
               <h2 className="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3]">
                 Profile Studio
@@ -707,18 +730,28 @@ export default function ReadmeBuilder() {
                 Auto-filled from GitHub or CV — customize templates, fonts &amp; layout.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setProfile(DEFAULT_PROFILE);
-                setUsernameInput('');
-                setNotice(null);
-              }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-mono text-xs text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117] transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={loadKrishnaDemo}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold text-[#6366F1] dark:text-[#818CF8] bg-[#6366F1]/10 dark:bg-[#818CF8]/15 hover:opacity-85 transition-opacity"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Load Demo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfile(DEFAULT_PROFILE);
+                  setUsernameInput('');
+                  setNotice(null);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-mono text-xs text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117] transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            </div>
           </div>
 
           {/* 5 Clean Navigation Tabs */}
@@ -848,17 +881,31 @@ export default function ReadmeBuilder() {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="block font-mono text-xs font-semibold text-[#656D76] dark:text-[#8B949E]">
-                  Portfolio / Website URL
-                </label>
-                <input
-                  type="url"
-                  value={profile.portfolio}
-                  onChange={(e) => updateField('portfolio', e.target.value)}
-                  placeholder="https://yourportfolio.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] focus:outline-none focus:border-[#6366F1] dark:focus:border-[#818CF8]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block font-mono text-xs font-semibold text-[#656D76] dark:text-[#8B949E]">
+                    Portfolio / Website URL
+                  </label>
+                  <input
+                    type="url"
+                    value={profile.portfolio}
+                    onChange={(e) => updateField('portfolio', e.target.value)}
+                    placeholder="https://yourportfolio.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] focus:outline-none focus:border-[#6366F1] dark:focus:border-[#818CF8]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block font-mono text-xs font-semibold text-[#656D76] dark:text-[#8B949E]">
+                    Resume / CV PDF URL (optional)
+                  </label>
+                  <input
+                    type="url"
+                    value={profile.cvUrl}
+                    onChange={(e) => updateField('cvUrl', e.target.value)}
+                    placeholder="https://.../resume.pdf"
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] focus:outline-none focus:border-[#6366F1] dark:focus:border-[#818CF8]"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1117,23 +1164,24 @@ export default function ReadmeBuilder() {
             </div>
           )}
 
-          {/* TAB 5: DESIGN STUDIO (10 TEMPLATES + 7 FONTS + COLORS + ALL CUSTOM CONTROLS) */}
+          {/* TAB 5: DESIGN STUDIO (11 TEMPLATES + 7 FONTS + COLORS + ALL CUSTOM CONTROLS) */}
           {activeTab === 'theme' && (
             <div className="space-y-6">
-              {/* 1. 10 Curated Templates */}
+              {/* 1. Curated Templates (Krishna's Template #1 + 10 Modern Styles) */}
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <span className="font-mono text-xs font-semibold text-[#656D76] dark:text-[#8B949E]">
-                    10 Curated Templates
+                    Templates ({TEMPLATE_PRESETS.length} Designs)
                   </span>
                   <span className="font-mono text-[11px] text-[#6366F1] dark:text-[#818CF8]">
                     Sets layout, font &amp; colors
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[250px] overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
                   {TEMPLATE_PRESETS.map((tpl) => {
                     const active = profile.design.templateId === tpl.id;
+                    const isCreator = tpl.id === 'krishna-template';
                     return (
                       <button
                         key={tpl.id}
@@ -1142,7 +1190,9 @@ export default function ReadmeBuilder() {
                         className={`p-3 rounded-xl border text-left transition-all ${
                           active
                             ? 'border-[#6366F1] dark:border-[#818CF8] bg-[#6366F1]/10 dark:bg-[#818CF8]/12'
-                            : 'border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] hover:border-[#6366F1]/50'
+                            : isCreator
+                              ? 'border-[#10B981]/50 dark:border-[#34D399]/50 bg-[#10B981]/5 dark:bg-[#34D399]/5 hover:border-[#6366F1]/60'
+                              : 'border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] hover:border-[#6366F1]/50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-1">
@@ -1157,7 +1207,13 @@ export default function ReadmeBuilder() {
                               {tpl.name}
                             </span>
                           </div>
-                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/80 dark:bg-[#161B22] text-[#656D76] dark:text-[#8B949E] shrink-0">
+                          <span
+                            className={`font-mono text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
+                              isCreator
+                                ? 'bg-[#10B981]/15 dark:bg-[#34D399]/15 text-[#10B981] dark:text-[#34D399] font-bold'
+                                : 'bg-white/80 dark:bg-[#161B22] text-[#656D76] dark:text-[#8B949E]'
+                            }`}
+                          >
                             {tpl.badge}
                           </span>
                         </div>
@@ -1331,14 +1387,13 @@ export default function ReadmeBuilder() {
                 )}
               </div>
 
-              {/* 4. All Custom Design Controls (Geometry + Motion + GIF Banner) */}
+              {/* 4. Custom Design Controls (Geometry + Motion + GIF Banner) */}
               <div className="p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-3.5">
                 <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-[#1F2328] dark:text-[#E6EDF3]">
                   <Sliders className="w-3.5 h-3.5 text-[#6366F1] dark:text-[#818CF8]" />
                   <span>Custom Design Controls</span>
                 </div>
 
-                {/* Corner Radius + Card Surface + Header Align */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
@@ -1407,7 +1462,6 @@ export default function ReadmeBuilder() {
                   </div>
                 </div>
 
-                {/* Background Texture */}
                 <div>
                   <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
                     Banner Texture
@@ -1432,7 +1486,6 @@ export default function ReadmeBuilder() {
                   </div>
                 </div>
 
-                {/* Card Border Style */}
                 <div>
                   <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
                     Card Border Style
@@ -1455,7 +1508,6 @@ export default function ReadmeBuilder() {
                   </div>
                 </div>
 
-                {/* SVG Motion & Banner Media (Animated SVG vs Custom GIF URL) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <span className="block font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E] mb-1">
