@@ -72,6 +72,23 @@ function normalizeUrl(raw: string | null): string {
   return `https://${cleaned}`;
 }
 
+function cleanLocation(raw: string | null): string {
+  if (!raw) return '';
+  return raw
+    .trim()
+    .replace(/\.+$/, '')
+    .replace(/,\s*/g, ', ')
+    .replace(/\s+/g, ' ');
+}
+
+function humanizeRepoName(name: string): string {
+  return name
+    .replace(/[-_]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export async function searchGitHubSuggestions(
   rawQuery: string,
   signal?: AbortSignal
@@ -81,7 +98,6 @@ export async function searchGitHubSuggestions(
     return { users: [], repos: [] };
   }
 
-  // If user pasted a full github.com/owner/repo URL, extract both owner & repo hints
   const urlMatch = trimmed.match(/github\.com\/([a-zA-Z0-9-]+)(?:\/([a-zA-Z0-9._-]+))?/i);
   const effectiveQuery = urlMatch
     ? urlMatch[2]
@@ -204,17 +220,30 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
     return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
   });
 
-  const projects: ProjectItem[] = rankedRepos.slice(0, 4).map((repo) => ({
-    id: `gh-${repo.id}`,
-    name: repo.name,
-    description: repo.description || 'Built and maintained on GitHub.',
-    url: repo.html_url,
-    demoUrl: normalizeUrl(repo.homepage),
-    stack:
-      [repo.language, ...(repo.topics?.slice(0, 2) ?? [])].filter(Boolean).join(' · ') ||
-      'Open Source',
-    stars: repo.stargazers_count,
-  }));
+  const projects: ProjectItem[] = rankedRepos.slice(0, 4).map((repo) => {
+    const rawDesc = (repo.description || '').trim();
+    const descIsOnlyUrl = /^https?:\/\/\S+$/i.test(rawDesc);
+
+    const extractedDemo = normalizeUrl(repo.homepage) || (descIsOnlyUrl ? rawDesc : '');
+    const cleanDescription =
+      rawDesc && !descIsOnlyUrl
+        ? rawDesc
+        : `${humanizeRepoName(repo.name)} — ${
+            repo.language ? `${repo.language} application` : 'open-source project'
+          } built and maintained on GitHub.`;
+
+    return {
+      id: `gh-${repo.id}`,
+      name: repo.name,
+      description: cleanDescription,
+      url: repo.html_url,
+      demoUrl: extractedDemo,
+      stack:
+        [repo.language, ...(repo.topics?.slice(0, 2) ?? [])].filter(Boolean).join(' · ') ||
+        'Open Source',
+      stars: repo.stargazers_count,
+    };
+  });
 
   const langCounts = new Map<string, number>();
   for (const repo of ownRepos) {
@@ -226,14 +255,14 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
   const detectedLangs = [...langCounts.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([lang]) => lang)
-    .slice(0, 10);
+    .slice(0, 12);
 
   const patch: Partial<ProfileData> = {
     username: user.login,
     name: user.name || user.login,
     avatarUrl: user.avatar_url,
-    location: user.location || '',
-    bio: user.bio || '',
+    location: cleanLocation(user.location),
+    bio: (user.bio || '').replace(/\s+/g, ' ').trim(),
     portfolio: normalizeUrl(user.blog),
     email: user.email || '',
     twitter: user.twitter_username ? `https://x.com/${user.twitter_username}` : '',
@@ -258,7 +287,7 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
         title: 'Developer',
         organization: user.company.replace(/^@/, ''),
         period: 'Current',
-        detail: user.bio || 'Shipping production software and open-source tools.',
+        detail: patch.bio || 'Shipping production software and open-source tools.',
       },
     ];
   }
