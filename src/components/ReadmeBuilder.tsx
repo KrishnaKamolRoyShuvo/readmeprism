@@ -4,7 +4,6 @@ import {
   Briefcase,
   CheckCircle2,
   Code2,
-  FileText,
   FolderGit2,
   Link2,
   Loader2,
@@ -12,7 +11,6 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   User,
@@ -25,15 +23,16 @@ import {
   SINGLE_ACCENTS,
   SKILL_GROUPS,
   STATUS_OPTIONS,
-  resolveDropdownValue,
   type ColorMode,
+  type JourneyItem,
   type ProfileData,
   type ProjectItem,
 } from '../lib/types';
 import { fetchGitHubProfile } from '../lib/github';
 import { parseCVFile } from '../lib/cvParser';
+import ReadmePreview from './ReadmePreview';
 
-type BuilderTab = 'identity' | 'links' | 'stack' | 'projects' | 'theme';
+type BuilderTab = 'identity' | 'links' | 'stack' | 'work' | 'theme';
 
 interface DropdownFieldProps {
   label: string;
@@ -90,6 +89,7 @@ export default function ReadmeBuilder() {
   const [profile, setProfile] = useState<ProfileData>(DEFAULT_PROFILE);
   const [usernameInput, setUsernameInput] = useState('');
   const [activeTab, setActiveTab] = useState<BuilderTab>('identity');
+  const [workSubTab, setWorkSubTab] = useState<'projects' | 'journey'>('projects');
   const [customSkill, setCustomSkill] = useState('');
 
   const [loadingGh, setLoadingGh] = useState(false);
@@ -112,7 +112,6 @@ export default function ReadmeBuilder() {
       return {
         ...prev,
         ...patch,
-        // Keep user's existing values if the incoming source left them blank
         name: patch.name || prev.name,
         username: patch.username || prev.username,
         bio: patch.bio || prev.bio,
@@ -166,7 +165,6 @@ export default function ReadmeBuilder() {
       const { patch, extractedSummary } = await parseCVFile(file);
       mergeProfile(patch);
 
-      // Bonus: if the CV contained a GitHub username and we haven't fetched repos yet, offer instant sync
       if (patch.username && !usernameInput) {
         setUsernameInput(patch.username);
       }
@@ -234,6 +232,31 @@ export default function ReadmeBuilder() {
     );
   };
 
+  const addEmptyJourney = () => {
+    const newItem: JourneyItem = {
+      id: `jrn-${Date.now()}`,
+      title: '',
+      organization: '',
+      period: '',
+      detail: '',
+    };
+    updateField('journey', [...profile.journey, newItem]);
+  };
+
+  const updateJourney = (id: string, key: keyof JourneyItem, val: string) => {
+    updateField(
+      'journey',
+      profile.journey.map((j) => (j.id === id ? { ...j, [key]: val } : j))
+    );
+  };
+
+  const removeJourney = (id: string) => {
+    updateField(
+      'journey',
+      profile.journey.filter((j) => j.id !== id)
+    );
+  };
+
   const setColorMode = (mode: ColorMode) => {
     setProfile((prev) => ({
       ...prev,
@@ -271,15 +294,11 @@ export default function ReadmeBuilder() {
     }));
   };
 
-  const resolvedRole = resolveDropdownValue(profile.rolePreset, profile.roleCustom);
-  const resolvedStatus = resolveDropdownValue(profile.statusPreset, profile.statusCustom);
-  const resolvedEducation = resolveDropdownValue(profile.educationPreset, profile.educationCustom);
-
   const tabs: Array<{ id: BuilderTab; label: string; icon: React.ReactNode }> = [
     { id: 'identity', label: 'Identity', icon: <User className="w-3.5 h-3.5" /> },
     { id: 'links', label: 'Links', icon: <Link2 className="w-3.5 h-3.5" /> },
     { id: 'stack', label: 'Stack', icon: <Code2 className="w-3.5 h-3.5" /> },
-    { id: 'projects', label: 'Projects', icon: <FolderGit2 className="w-3.5 h-3.5" /> },
+    { id: 'work', label: 'Work', icon: <FolderGit2 className="w-3.5 h-3.5" /> },
     { id: 'theme', label: 'Colors', icon: <Palette className="w-3.5 h-3.5" /> },
   ];
 
@@ -387,7 +406,7 @@ export default function ReadmeBuilder() {
         )}
       </div>
 
-      {/* 2. GUIDED WORKSPACE: LEFT BUILDER + RIGHT LIVE BLUEPRINT */}
+      {/* 2. GUIDED WORKSPACE: LEFT STUDIO + RIGHT LIVE SVG PREVIEW & ZIP EXPORT */}
       <div
         id="builder"
         ref={builderSectionRef}
@@ -646,82 +665,163 @@ export default function ReadmeBuilder() {
             </div>
           )}
 
-          {/* TAB 4: PROJECTS */}
-          {activeTab === 'projects' && (
+          {/* TAB 4: WORK (PROJECTS + JOURNEY SUB-TOGGLE) */}
+          {activeTab === 'work' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-[#656D76] dark:text-[#8B949E]">
-                  Showcase up to 4 flagship projects (auto-filled from GitHub import).
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex p-0.5 rounded-lg bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
+                  <button
+                    type="button"
+                    onClick={() => setWorkSubTab('projects')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-mono text-xs font-semibold transition-colors ${
+                      workSubTab === 'projects'
+                        ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                        : 'text-[#656D76] dark:text-[#8B949E]'
+                    }`}
+                  >
+                    <FolderGit2 className="w-3.5 h-3.5" />
+                    <span>Projects ({profile.projects.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWorkSubTab('journey')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-mono text-xs font-semibold transition-colors ${
+                      workSubTab === 'journey'
+                        ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                        : 'text-[#656D76] dark:text-[#8B949E]'
+                    }`}
+                  >
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span>Journey ({profile.journey.length})</span>
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  onClick={addEmptyProject}
+                  onClick={workSubTab === 'projects' ? addEmptyProject : addEmptyJourney}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8]"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Project</span>
+                  <span>{workSubTab === 'projects' ? 'Add Project' : 'Add Milestone'}</span>
                 </button>
               </div>
 
-              {profile.projects.length === 0 ? (
+              {workSubTab === 'projects' ? (
+                profile.projects.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#D0D7DE] dark:border-[#30363D] p-6 text-center text-xs text-[#656D76] dark:text-[#8B949E]">
+                    Import a GitHub username above to auto-load your top repositories, or click{' '}
+                    <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">Add Project</span>.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {profile.projects.map((proj) => (
+                      <div
+                        key={proj.id}
+                        className="p-3.5 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2.5"
+                      >
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={proj.name}
+                            onChange={(e) => updateProject(proj.id, 'name', e.target.value)}
+                            placeholder="Project name"
+                            className="flex-1 px-3 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          />
+                          <input
+                            type="text"
+                            value={proj.stack}
+                            onChange={(e) => updateProject(proj.id, 'stack', e.target.value)}
+                            placeholder="Tech stack"
+                            className="w-36 px-3 py-1.5 rounded-lg font-mono text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeProject(proj.id)}
+                            aria-label="Remove project"
+                            className="p-1.5 rounded-lg text-[#656D76] hover:text-rose-500 transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={proj.description}
+                          onChange={(e) => updateProject(proj.id, 'description', e.target.value)}
+                          placeholder="One-line outcome or description..."
+                          className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <input
+                            type="url"
+                            value={proj.url}
+                            onChange={(e) => updateProject(proj.id, 'url', e.target.value)}
+                            placeholder="Repository URL"
+                            className="px-3 py-1.5 rounded-lg font-mono text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          />
+                          <input
+                            type="url"
+                            value={proj.demoUrl}
+                            onChange={(e) => updateProject(proj.id, 'demoUrl', e.target.value)}
+                            placeholder="Live Demo URL (optional)"
+                            className="px-3 py-1.5 rounded-lg font-mono text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : profile.journey.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#D0D7DE] dark:border-[#30363D] p-6 text-center text-xs text-[#656D76] dark:text-[#8B949E]">
-                  Import a GitHub username above to auto-load your top repositories, or click{' '}
-                  <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">Add Project</span>.
+                  Add internships, freelance work, or research milestones for your frosted{' '}
+                  <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">Journey</span> card.
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {profile.projects.map((proj) => (
+                  {profile.journey.map((item) => (
                     <div
-                      key={proj.id}
+                      key={item.id}
                       className="p-3.5 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2.5"
                     >
                       <div className="flex items-center gap-2">
                         <input
                           type="text"
-                          value={proj.name}
-                          onChange={(e) => updateProject(proj.id, 'name', e.target.value)}
-                          placeholder="Project name"
+                          value={item.title}
+                          onChange={(e) => updateJourney(item.id, 'title', e.target.value)}
+                          placeholder="Role (e.g. Software Engineer Intern)"
                           className="flex-1 px-3 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
-                        />
-                        <input
-                          type="text"
-                          value={proj.stack}
-                          onChange={(e) => updateProject(proj.id, 'stack', e.target.value)}
-                          placeholder="Tech stack"
-                          className="w-36 px-3 py-1.5 rounded-lg font-mono text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
                         />
                         <button
                           type="button"
-                          onClick={() => removeProject(proj.id)}
-                          aria-label="Remove project"
+                          onClick={() => removeJourney(item.id)}
+                          aria-label="Remove milestone"
                           className="p-1.5 rounded-lg text-[#656D76] hover:text-rose-500 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      <input
-                        type="text"
-                        value={proj.description}
-                        onChange={(e) => updateProject(proj.id, 'description', e.target.value)}
-                        placeholder="One-line outcome or description..."
-                        className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
-                      />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
-                          type="url"
-                          value={proj.url}
-                          onChange={(e) => updateProject(proj.id, 'url', e.target.value)}
-                          placeholder="Repository URL"
-                          className="px-3 py-1.5 rounded-lg font-mono text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          type="text"
+                          value={item.organization}
+                          onChange={(e) => updateJourney(item.id, 'organization', e.target.value)}
+                          placeholder="Company or University"
+                          className="px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
                         />
                         <input
-                          type="url"
-                          value={proj.demoUrl}
-                          onChange={(e) => updateProject(proj.id, 'demoUrl', e.target.value)}
-                          placeholder="Live Demo URL (optional)"
+                          type="text"
+                          value={item.period}
+                          onChange={(e) => updateJourney(item.id, 'period', e.target.value)}
+                          placeholder="Period (e.g. 2025 – Present)"
                           className="px-3 py-1.5 rounded-lg font-mono text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
                         />
                       </div>
+                      <input
+                        type="text"
+                        value={item.detail}
+                        onChange={(e) => updateJourney(item.id, 'detail', e.target.value)}
+                        placeholder="Short highlight (e.g. Built a full-stack job portal with ASP.NET Core & SQL Server)"
+                        className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
                     </div>
                   ))}
                 </div>
@@ -738,7 +838,6 @@ export default function ReadmeBuilder() {
                     Exported SVG Color Palette
                   </span>
 
-                  {/* Compact Segmented Mode Switch: Presets | Single | Custom */}
                   <div className="inline-flex p-0.5 rounded-lg bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
                     {(['preset', 'single', 'custom'] as const).map((m) => (
                       <button
@@ -757,7 +856,6 @@ export default function ReadmeBuilder() {
                   </div>
                 </div>
 
-                {/* Mode A: Curated Dual-Tone Groups */}
                 {profile.theme.mode === 'preset' && (
                   <div className="grid grid-cols-2 gap-3">
                     {COLOR_PRESETS.map((preset) => {
@@ -793,7 +891,6 @@ export default function ReadmeBuilder() {
                   </div>
                 )}
 
-                {/* Mode B: Minimalist Single Accent Dots */}
                 {profile.theme.mode === 'single' && (
                   <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
                     {SINGLE_ACCENTS.map((item) => {
@@ -820,7 +917,6 @@ export default function ReadmeBuilder() {
                   </div>
                 )}
 
-                {/* Mode C: Custom Hex Pickers */}
                 {profile.theme.mode === 'custom' && (
                   <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
                     <label className="flex items-center justify-between gap-2 text-xs font-mono text-[#1F2328] dark:text-[#E6EDF3]">
@@ -883,129 +979,8 @@ export default function ReadmeBuilder() {
           )}
         </div>
 
-        {/* Right: Live Profile Blueprint Summary (Ready for Step 7 SVG & ZIP Engine) */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24 prism-card rounded-2xl p-5 sm:p-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#10B981] dark:text-[#34D399]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>LIVE PROFILE BLUEPRINT</span>
-            </span>
-            <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#656D76] dark:text-[#8B949E]">
-              No Watermark
-            </span>
-          </div>
-
-          {/* Mini Banner Preview reacting live to chosen SVG theme colors */}
-          <div
-            className="rounded-xl p-5 border relative overflow-hidden"
-            style={{
-              backgroundColor: profile.theme.bannerBg,
-              borderColor: `${profile.theme.primary}44`,
-            }}
-          >
-            <div
-              className="absolute -top-10 -right-10 w-36 h-36 rounded-full blur-2xl opacity-35 pointer-events-none"
-              style={{ backgroundColor: profile.theme.primary }}
-            />
-            <div
-              className="absolute -bottom-10 -left-8 w-32 h-32 rounded-full blur-2xl opacity-25 pointer-events-none"
-              style={{ backgroundColor: profile.theme.accent }}
-            />
-
-            <div className="relative z-10 flex items-center gap-3.5">
-              {profile.avatarUrl ? (
-                <img
-                  src={profile.avatarUrl}
-                  alt={profile.name || 'Developer avatar'}
-                  className="w-12 h-12 rounded-full border-2 object-cover shrink-0"
-                  style={{ borderColor: profile.theme.primary }}
-                />
-              ) : (
-                <div
-                  className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm shrink-0 text-[#0D1117]"
-                  style={{
-                    background: `linear-gradient(135deg, ${profile.theme.primary}, ${profile.theme.accent})`,
-                  }}
-                >
-                  {(profile.name || 'RP').slice(0, 2).toUpperCase()}
-                </div>
-              )}
-
-              <div className="min-w-0">
-                <h3 className="text-base font-bold text-white truncate">
-                  {profile.name || 'Your Name Here'}
-                </h3>
-                <p className="text-xs font-medium truncate" style={{ color: profile.theme.primary }}>
-                  {resolvedRole || 'Developer'}
-                </p>
-              </div>
-            </div>
-
-            {resolvedStatus && (
-              <div className="relative z-10 mt-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-white/10 text-white/90 border border-white/15">
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: profile.theme.accent }}
-                />
-                <span>{resolvedStatus}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Live Extracted Facts */}
-          <div className="space-y-2.5 text-xs">
-            <div className="flex items-center justify-between text-[#656D76] dark:text-[#8B949E]">
-              <span className="inline-flex items-center gap-1.5">
-                <Briefcase className="w-3.5 h-3.5" /> Education
-              </span>
-              <span className="font-medium text-[#1F2328] dark:text-[#E6EDF3] truncate max-w-[62%]">
-                {resolvedEducation || '—'}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-[#656D76] dark:text-[#8B949E]">
-              <span className="inline-flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5" /> Stack &amp; Projects
-              </span>
-              <span className="font-mono font-semibold text-[#1F2328] dark:text-[#E6EDF3]">
-                {profile.skills.length} skills · {profile.projects.length} repos
-              </span>
-            </div>
-          </div>
-
-          {profile.bio && (
-            <p className="text-xs text-[#656D76] dark:text-[#8B949E] leading-relaxed p-3 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
-              {profile.bio}
-            </p>
-          )}
-
-          {/* Selected Skills Preview */}
-          {profile.skills.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {profile.skills.slice(0, 12).map((s) => (
-                <span
-                  key={s}
-                  className="px-2 py-0.5 rounded-md font-mono text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
-                >
-                  {s}
-                </span>
-              ))}
-              {profile.skills.length > 12 && (
-                <span className="px-2 py-0.5 font-mono text-[11px] text-[#656D76] dark:text-[#8B949E]">
-                  +{profile.skills.length - 12} more
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Next Step Indicator */}
-          <div className="pt-3 border-t border-[#D0D7DE] dark:border-[#30363D] flex items-center justify-between gap-2 text-xs text-[#656D76] dark:text-[#8B949E]">
-            <span>SVG Asset Pack + 1-Click ZIP Export</span>
-            <span className="font-mono font-semibold text-[#6366F1] dark:text-[#818CF8]">
-              Next: Step 7
-            </span>
-          </div>
-        </div>
+        {/* Right: Live GitHub Light/Dark SVG Preview & 1-Click ZIP Export */}
+        <ReadmePreview profile={profile} />
       </div>
     </div>
   );

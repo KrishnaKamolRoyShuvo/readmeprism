@@ -1,0 +1,361 @@
+import { useMemo, useState } from 'react';
+import {
+  Check,
+  Code2,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  Loader2,
+  Moon,
+  Sparkles,
+  Star,
+  Sun,
+  X,
+} from 'lucide-react';
+import type { ProfileData } from '../lib/types';
+import { generateReadmeBundle } from '../lib/svgEngine';
+import { downloadReadmeZip } from '../lib/zipExport';
+
+interface ReadmePreviewProps {
+  profile: ProfileData;
+}
+
+function svgToDataUri(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+export default function ReadmePreview({ profile }: ReadmePreviewProps) {
+  const [viewMode, setViewMode] = useState<'preview' | 'markdown'>('preview');
+  const [ghCanvas, setGhCanvas] = useState<'dark' | 'light'>('dark');
+  const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [downloadedFile, setDownloadedFile] = useState('');
+
+  const bundle = useMemo(() => generateReadmeBundle(profile), [profile]);
+  const assetCount = Object.keys(bundle.assets).length;
+
+  const pillEntries = useMemo(
+    () =>
+      Object.entries(bundle.assets).filter(([path]) => path.startsWith('assets/btn-')),
+    [bundle.assets]
+  );
+
+  const projectEntries = useMemo(
+    () =>
+      Object.entries(bundle.assets).filter(([path]) => path.startsWith('assets/project-')),
+    [bundle.assets]
+  );
+
+  const handleCopyMarkdown = async () => {
+    try {
+      await navigator.clipboard.writeText(bundle.readmeMarkdown);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const handleDownloadZip = async () => {
+    setDownloading(true);
+    try {
+      const filename = await downloadReadmeZip(bundle, profile.username || profile.name);
+      setDownloadedFile(filename);
+      setShowShareModal(true);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="lg:col-span-5 lg:sticky lg:top-24 prism-card rounded-2xl p-4 sm:p-5 space-y-4">
+        {/* Top Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D0D7DE] dark:border-[#30363D]">
+          <div className="inline-flex p-0.5 rounded-lg bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
+            <button
+              type="button"
+              onClick={() => setViewMode('preview')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-xs font-semibold transition-colors ${
+                viewMode === 'preview'
+                  ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                  : 'text-[#656D76] dark:text-[#8B949E]'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Preview</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('markdown')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-xs font-semibold transition-colors ${
+                viewMode === 'markdown'
+                  ? 'bg-[#6366F1] dark:bg-[#818CF8] text-white dark:text-[#0D1117]'
+                  : 'text-[#656D76] dark:text-[#8B949E]'
+              }`}
+            >
+              <Code2 className="w-3.5 h-3.5" />
+              <span>README.md</span>
+            </button>
+          </div>
+
+          {viewMode === 'preview' ? (
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
+                GitHub:
+              </span>
+              <button
+                type="button"
+                onClick={() => setGhCanvas((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg font-mono text-[11px] font-semibold bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+              >
+                {ghCanvas === 'dark' ? (
+                  <>
+                    <Moon className="w-3 h-3 text-[#818CF8]" />
+                    <span>Dark</span>
+                  </>
+                ) : (
+                  <>
+                    <Sun className="w-3 h-3 text-[#10B981]" />
+                    <span>Light</span>
+                  </>
+                )}
+              </button>
+            </div>
+          ) : (
+            <span className="font-mono text-[11px] text-[#656D76] dark:text-[#8B949E]">
+              {assetCount} SVGs bundled
+            </span>
+          )}
+        </div>
+
+        {/* Rendered Preview OR Raw Markdown Code */}
+        {viewMode === 'preview' ? (
+          <div
+            className={`rounded-xl border p-3.5 sm:p-4 space-y-3 max-h-[540px] overflow-y-auto transition-colors ${
+              ghCanvas === 'dark'
+                ? 'bg-[#0D1117] border-[#30363D] text-[#E6EDF3]'
+                : 'bg-[#FFFFFF] border-[#D0D7DE] text-[#1F2328]'
+            }`}
+          >
+            {/* Fake GitHub Repo Header */}
+            <div
+              className={`flex items-center justify-between pb-2 border-b font-mono text-[11px] ${
+                ghCanvas === 'dark'
+                  ? 'border-[#30363D] text-[#8B949E]'
+                  : 'border-[#D0D7DE] text-[#656D76]'
+              }`}
+            >
+              <span>
+                {profile.username.trim() || 'username'} /{' '}
+                <strong className={ghCanvas === 'dark' ? 'text-[#E6EDF3]' : 'text-[#1F2328]'}>
+                  README.md
+                </strong>
+              </span>
+              <span className="text-[#10B981] dark:text-[#34D399]">● live SVG</span>
+            </div>
+
+            {bundle.assets['assets/banner.svg'] && (
+              <img
+                src={svgToDataUri(bundle.assets['assets/banner.svg'])}
+                alt="Hero Banner Preview"
+                className="w-full h-auto rounded-lg"
+              />
+            )}
+
+            {pillEntries.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2 py-0.5">
+                {pillEntries.map(([path, svg]) => (
+                  <img
+                    key={path}
+                    src={svgToDataUri(svg)}
+                    alt={path}
+                    className="h-[30px] w-auto"
+                  />
+                ))}
+              </div>
+            )}
+
+            {bundle.assets['assets/facts.svg'] && (
+              <img
+                src={svgToDataUri(bundle.assets['assets/facts.svg'])}
+                alt="Quick Facts Preview"
+                className="w-full h-auto"
+              />
+            )}
+
+            {bundle.assets['assets/about.svg'] && (
+              <img
+                src={svgToDataUri(bundle.assets['assets/about.svg'])}
+                alt="About Preview"
+                className="w-full h-auto"
+              />
+            )}
+
+            {bundle.assets['assets/stats.svg'] && (
+              <img
+                src={svgToDataUri(bundle.assets['assets/stats.svg'])}
+                alt="Stats Preview"
+                className="w-full h-auto"
+              />
+            )}
+
+            {projectEntries.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <div
+                  className={`text-xs font-bold ${
+                    ghCanvas === 'dark' ? 'text-[#E6EDF3]' : 'text-[#1F2328]'
+                  }`}
+                >
+                  Featured Projects
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {projectEntries.map(([path, svg]) => (
+                    <img
+                      key={path}
+                      src={svgToDataUri(svg)}
+                      alt={path}
+                      className="w-full h-auto rounded-lg"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {bundle.assets['assets/tech-stack.svg'] && (
+              <img
+                src={svgToDataUri(bundle.assets['assets/tech-stack.svg'])}
+                alt="Tech Stack Preview"
+                className="w-full h-auto"
+              />
+            )}
+
+            {bundle.assets['assets/journey.svg'] && (
+              <img
+                src={svgToDataUri(bundle.assets['assets/journey.svg'])}
+                alt="Experience and Journey Preview"
+                className="w-full h-auto"
+              />
+            )}
+          </div>
+        ) : (
+          <pre className="rounded-xl bg-[#0D1117] border border-[#30363D] p-3.5 font-mono text-[11.5px] leading-relaxed text-[#E6EDF3] max-h-[540px] overflow-auto whitespace-pre-wrap break-all">
+            {bundle.readmeMarkdown}
+          </pre>
+        )}
+
+        {/* Export Action Bar */}
+        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={handleCopyMarkdown}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#10B981] dark:hover:border-[#34D399] transition-colors"
+          >
+            {copied ? (
+              <>
+                <Check className="w-4 h-4 text-[#10B981] dark:text-[#34D399]" />
+                <span className="text-[#10B981] dark:text-[#34D399]">Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4" />
+                <span>Copy README.md</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={handleDownloadZip}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity shadow-sm disabled:opacity-60"
+          >
+            {downloading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4" />
+            )}
+            <span>{downloading ? 'Bundling...' : `Download ZIP (${assetCount + 1})`}</span>
+          </button>
+        </div>
+
+        <p className="text-center font-mono text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
+          Includes README.md + {assetCount} custom SVGs + upload guide · Zero watermarks
+        </p>
+      </div>
+
+      {/* Voluntary Post-Download Star / Share Modal */}
+      {showShareModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="download-complete-title"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#F6F8FA]/70 dark:bg-[#0D1117]/75 backdrop-blur-md"
+        >
+          <div className="w-full max-w-md p-[1.5px] rounded-3xl bg-gradient-to-br from-[#6366F1] via-[#818CF8]/70 to-[#10B981] shadow-2xl">
+            <div className="relative rounded-[22.5px] bg-white dark:bg-[#161B22] p-6 sm:p-7 text-center">
+              <button
+                type="button"
+                onClick={() => setShowShareModal(false)}
+                aria-label="Close download modal"
+                className="absolute top-4 right-4 p-1.5 rounded-lg text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-[#10B981]/15 dark:bg-[#34D399]/15 text-[#10B981] dark:text-[#34D399] flex items-center justify-center">
+                <Sparkles className="w-6 h-6" />
+              </div>
+
+              <h3
+                id="download-complete-title"
+                className="text-xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3] mb-2"
+              >
+                Your README pack is ready!
+              </h3>
+
+              <p className="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed mb-4">
+                Downloaded{' '}
+                <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]">
+                  {downloadedFile}
+                </code>
+                . Unzip it and push <code className="font-mono text-xs">README.md</code> +{' '}
+                <code className="font-mono text-xs">assets/</code> to your{' '}
+                <code className="font-mono text-xs">username/username</code> repo.
+              </p>
+
+              <div className="rounded-xl p-3.5 mb-5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-xs text-[#656D76] dark:text-[#8B949E]">
+                ReadmePrism keeps your profile 100% watermark-free. If it saved you time, a GitHub star helps other developers find it!
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <a
+                  href="https://github.com/KrishnaKamolRoyShuvo/readmeprism"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity"
+                >
+                  <Star className="w-4 h-4" />
+                  <span>Star on GitHub</span>
+                </a>
+                <a
+                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
+                    'https://krishnakamolroyshuvo.github.io/readmeprism/'
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#10B981] dark:hover:border-[#34D399] transition-colors"
+                >
+                  <span>Share on LinkedIn</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
