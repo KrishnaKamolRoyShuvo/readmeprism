@@ -19,7 +19,7 @@ const ALLOWED_ORIGINS = new Set([
 // Separate per-isolate rate limiters so GitHub lookups never drain AI quota
 const aiIpBuckets = new Map();
 const ghIpBuckets = new Map();
-const MAX_AI_REQ_PER_HOUR = 20;
+const MAX_AI_REQ_PER_HOUR = 25;
 const MAX_GH_REQ_PER_HOUR = 120;
 const WINDOW_MS = 60 * 60 * 1000;
 
@@ -167,7 +167,7 @@ async function handleGitHubProfile(url, env, ctx, origin) {
         language: r.language,
         stargazers_count: r.stargazers_count,
         fork: r.fork,
-        topics: Array.isArray(r.topics) ? r.topics.slice(0, 3) : [],
+        topics: Array.isArray(r.topics) ? r.topics.slice(0, 6) : [],
         updated_at: r.updated_at,
       }))
     : [];
@@ -303,39 +303,50 @@ async function callGemini(apiKey, parts, temperature = 0.2) {
     apiKey
   )}`;
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: {
-        temperature,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          temperature,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    const err = new Error(`Gemini API error (${res.status}): ${errText.slice(0, 180)}`);
-    err.status = res.status;
-    throw err;
+    if (res.status === 503 && attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      continue;
+    }
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      const err = new Error(`Gemini API error (${res.status}): ${errText.slice(0, 180)}`);
+      err.status = res.status;
+      lastErr = err;
+      break;
+    }
+
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) {
+      throw new Error('Gemini returned an empty response.');
+    }
+
+    const cleaned = rawText
+      .trim()
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```$/i, '')
+      .trim();
+
+    return JSON.parse(cleaned);
   }
 
-  const data = await res.json();
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) {
-    throw new Error('Gemini returned an empty response.');
-  }
-
-  const cleaned = rawText
-    .trim()
-    .replace(/^```json\s*/i, '')
-    .replace(/^```\s*/i, '')
-    .replace(/```$/i, '')
-    .trim();
-
-  return JSON.parse(cleaned);
+  throw lastErr || new Error('Gemini API request failed.');
 }
 
 export default {
@@ -419,9 +430,9 @@ Return ONLY valid JSON with this exact schema (use "" or [] if not found, never 
   "focusArea": "Top 2-3 core specializations (e.g. .NET, Node, Full-Stack)",
   "bio": "2-3 crisp first-person recruiter-ready sentences summarizing their background and strengths.",
   "email": "email@domain.com",
-  "portfolio": "[https://example.com](https://example.com)",
-  "linkedin": "[https://linkedin.com/in/username](https://linkedin.com/in/username)",
-  "twitter": "[https://x.com/username](https://x.com/username)",
+  "portfolio": "full portfolio URL if present",
+  "linkedin": "full linkedin profile URL if present",
+  "twitter": "full x or twitter URL if present",
   "skills": ["Up to 20 clean standardized tech names like TypeScript, React, ASP.NET Core, Python, Docker"],
   "projects": [
     {
@@ -462,17 +473,52 @@ ${text}`;
           return jsonResponse({ error: 'Invalid or oversized image (max ~2.5MB).' }, 400, origin);
         }
 
-        const prompt = `You are a GitHub Profile README reverse-engineering engine.
-Carefully inspect the uploaded screenshot's EXACT visual structure, section order, typography, badges, tables, stat cards, and colors so our renderer can recreate this layout populated with another developer's real profile data.
+        const prompt = `You are a precision GitHub Profile README reverse-engineering engine.
+Inspect the README content area of the screenshot (ignore GitHub's left sidebar if visible) and extract its EXACT visual architecture so our renderer faithfully reproduces the layout, alignment, badge color palette, tech grid style, and stats visualization using another developer's real data.
 
-Rules:
-- In "blueprint.sectionOrder", include ONLY sections actually visible in the screenshot, in top-to-bottom order. Valid section keys: "header", "socials", "about", "skills", "projects", "journey", "stats", "footer".
-- Distinguish carefully between:
-  1. "markdown-shields" (GitHub Markdown text greeting, Shields.io colored badges, emoji headings, categorized tech badges, Markdown tables, GitHub stats/streak/languages cards)
-  2. "svg-cards" (Custom hero banner graphic, custom SVG section bars, icon tiles, KPI boxes, wave footer)
-  3. "hybrid-editorial" (Clean typography/banner + minimal badges + clean lists or cards)
-  4. "terminal-minimal" (Monospace/CLI prompts, code-block style headers, compact links)
-- Extract real hex colors observed in the screenshot.
+CRITICAL MATCHING RULES:
+1. "blueprint.sectionOrder": Include ONLY sections visibly present in the README, in exact top-to-bottom order. Valid keys: "header", "socials", "about", "skills", "projects", "journey", "stats", "footer".
+   - If the socials/contacts appear near the bottom (above a footer banner), place "socials" near the end of sectionOrder and set socials.placement = "bottom".
+   - If a language radar/bar chart is shown as the main languages/stats section, include "stats" with stats.style = "radar-and-bars".
+2. "header.style":
+   - "artistic-monochrome": Black/white/grayscale artistic banner or monochrome landscape/scenic header.
+   - "artistic-cyber": Dark moody/gothic/anime/neon/cyber visual hero banner with glowing or dramatic art.
+   - "svg-banner": Clean graphical gradient/accent banner card.
+   - "terminal-box": Monospace/CLI terminal window header.
+   - "text-greeting": Plain Markdown heading like "Hi, I'm Name".
+   - "minimal-title": Minimal plain title without banner art.
+3. "headings.align": Look carefully! If section titles ("About Me", "Technologies", "Statistics", "Contacts") are centered horizontally across the README, set "headings.align": "center". Otherwise "left".
+4. "socials.colorMode" and "skills.colorMode":
+   - "monochrome-dark": All badges are black/dark-gray with white icons/text (like monochrome B&W profiles).
+   - "monochrome-light": All badges are white/light-gray with dark icons/text.
+   - "accent-uniform": All badges share ONE uniform accent color (e.g. all teal, all cyan, all purple).
+   - "brand-colored": Each badge uses its own colorful brand color (blue, orange, green, etc.).
+5. "skills.style":
+   - "icon-tiles": Square dark/light app-icon tiles arranged in a neat centered grid (like skillicons.dev).
+   - "shields-centered": Centered rows of Shields.io badges without category headers.
+   - "shields-categorized": Shields.io badges grouped under Backend/Frontend/Database headers.
+   - "shields-inline": Left-aligned inline Shields.io badges.
+   - "icon-grid": Card container with categorized skill pills.
+   - "minimal-pills": Inline text/code pills.
+6. "about.style":
+   - "split-visual": Two-column about section (text/bullets on left, graphic/mascot/visual card on right).
+   - "bullet-highlights": Intro sentence + bullet points.
+   - "paragraph": Paragraph text only.
+   - "quote-card": Blockquote card.
+   - "terminal-lines": Code block key-value pairs.
+7. "stats.style":
+   - "radar-and-bars": Language radar/spider chart on left + horizontal language percentage bars on right + 4-column metric bar underneath.
+   - "side-by-side-graph": GitHub Stats card + Streak card placed SIDE-BY-SIDE in one row, with a Contribution Activity line graph underneath.
+   - "classic-cards": Vertically stacked Streak / Stats / Top Languages cards.
+   - "kpi-grid": 4 clean KPI number boxes.
+   - "compact-badges": Counter badges only.
+   - "none": No stats section visible.
+8. "footer.style":
+   - "cyber-banner": Wide dark glowing/artistic visual banner at the bottom.
+   - "wave-svg": Accent wave footer.
+   - "counter-badges": Shields counter badges at bottom.
+   - "simple-text": Text/back-to-top footer.
+   - "none": No footer.
 
 Return ONLY valid JSON with this exact schema:
 {
@@ -484,50 +530,53 @@ Return ONLY valid JSON with this exact schema:
   "headerAlign": "left or center",
   "borderStyle": "subtle, gradient, brutalist, or none",
   "theme": {
-    "primary": "#HEX primary accent",
-    "accent": "#HEX secondary accent",
+    "primary": "#HEX primary accent observed in screenshot",
+    "accent": "#HEX secondary accent observed in screenshot",
     "surface": "#HEX card background",
     "bannerBg": "#HEX canvas background"
   },
   "styleSummary": "Short 6-10 word description of the cloned layout style",
   "blueprint": {
-    "name": "Short 2-4 word layout title (e.g. Shields Full-Stack Profile)",
+    "name": "Short 2-4 word layout title",
     "layoutKind": "markdown-shields | svg-cards | hybrid-editorial | terminal-minimal",
     "surfaceMode": "dark | light",
     "alignment": "center | left",
-    "sectionOrder": ["header", "socials", "about", "skills", "projects", "stats", "footer"],
+    "sectionOrder": ["header", "socials", "about", "skills", "stats", "footer"],
     "header": {
-      "style": "text-greeting | svg-banner | minimal-title | terminal-box",
-      "greetingPrefix": "Exact greeting prefix before the name if text-greeting (e.g. Hey, I'm )",
-      "greetingEmoji": "Trailing emoji if visible (e.g. 👋) or empty string",
+      "style": "text-greeting | svg-banner | minimal-title | terminal-box | artistic-monochrome | artistic-cyber",
+      "greetingPrefix": "Greeting text before name if text-greeting (e.g. Hi, I'm)",
+      "greetingEmoji": "Trailing emoji if visible or empty string",
       "showSubtitle": true,
       "showWaveDivider": false
     },
     "socials": {
       "style": "shields-for-the-badge | shields-flat-square | svg-pills | text-links | none",
-      "placement": "under-header | bottom | both"
+      "placement": "under-header | bottom | both",
+      "colorMode": "monochrome-dark | monochrome-light | accent-uniform | brand-colored"
     },
     "headings": {
       "style": "emoji-markdown | svg-bar | clean-markdown | terminal-comment",
+      "align": "center | left",
       "showDivider": true,
       "emojis": {
-        "about": "🙋",
-        "skills": "🛠️",
-        "projects": "🚀",
-        "journey": "💼",
-        "stats": "📊",
-        "connect": "📫"
+        "about": "",
+        "skills": "",
+        "projects": "",
+        "journey": "",
+        "stats": "",
+        "connect": ""
       }
     },
     "about": {
-      "style": "bullet-highlights | paragraph | quote-card | terminal-lines",
+      "style": "bullet-highlights | paragraph | quote-card | terminal-lines | split-visual",
       "useEmojiBullets": true,
       "italicizeIntro": false
     },
     "skills": {
-      "style": "shields-categorized | shields-inline | icon-grid | minimal-pills",
+      "style": "shields-categorized | shields-inline | shields-centered | icon-tiles | icon-grid | minimal-pills",
       "badgeStyle": "for-the-badge | flat-square | flat | plastic",
-      "showCategoryHeaders": true
+      "colorMode": "monochrome-dark | monochrome-light | accent-uniform | brand-colored",
+      "showCategoryHeaders": false
     },
     "projects": {
       "style": "featured-table | cards-2col | markdown-table | compact-list",
@@ -535,14 +584,15 @@ Return ONLY valid JSON with this exact schema:
       "maxProjects": 2
     },
     "stats": {
-      "style": "classic-cards | kpi-grid | compact-badges | none",
+      "style": "classic-cards | side-by-side-graph | radar-and-bars | kpi-grid | compact-badges | none",
       "showStreak": true,
       "showStatsCard": true,
-      "showTopLangs": true,
-      "showBottomCounters": true
+      "showTopLangs": false,
+      "showContributionGraph": true,
+      "showBottomCounters": false
     },
     "footer": {
-      "style": "counter-badges | wave-svg | simple-text | none"
+      "style": "counter-badges | wave-svg | cyber-banner | simple-text | none"
     },
     "palette": {
       "canvasBg": "#0D1117",
@@ -550,9 +600,9 @@ Return ONLY valid JSON with this exact schema:
       "border": "#30363D",
       "text": "#E6EDF3",
       "muted": "#8B949E",
-      "primary": "#2F81F7",
-      "accent": "#F59E0B",
-      "badgeLabelBg": "#555555"
+      "primary": "#14B8A6",
+      "accent": "#38BDF8",
+      "badgeLabelBg": "#0D1117"
     }
   }
 }`;
@@ -560,7 +610,7 @@ Return ONLY valid JSON with this exact schema:
         const parsed = await callGemini(
           env.GEMINI_API_KEY,
           [{ text: prompt }, { inlineData: { mimeType, data: imageBase64 } }],
-          0.15
+          0.12
         );
         return jsonResponse({ ok: true, data: parsed }, 200, origin);
       }
