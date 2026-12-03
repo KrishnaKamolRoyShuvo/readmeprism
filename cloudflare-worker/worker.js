@@ -3,7 +3,7 @@
  *
  * POST / (Gemini 3.5 Flash-Lite):
  *  - "parse-cv"           -> Extracts structured ProfileData from CV text + PDF hyperlinks
- *  - "analyze-screenshot" -> Extracts template, font, layout & hex palette from screenshot
+ *  - "analyze-screenshot" -> Extracts full Layout Blueprint + design tokens from any screenshot
  *  - "polish-profile"     -> Rewrites raw GitHub bio & repo descriptions into recruiter copy
  *
  * GET /github/profile?username=<user>   -> Authenticated, trimmed GitHub user + repos (15m edge cache)
@@ -23,7 +23,6 @@ const MAX_AI_REQ_PER_HOUR = 20;
 const MAX_GH_REQ_PER_HOUR = 120;
 const WINDOW_MS = 60 * 60 * 1000;
 
-// Bumped to v2 so Cloudflare immediately replaces older 135KB cached entries
 const GH_CACHE_NAME = 'readmeprism-gh-v2';
 const PROFILE_TTL_SEC = 900; // 15 minutes
 const SEARCH_TTL_SEC = 300; // 5 minutes
@@ -143,7 +142,6 @@ async function handleGitHubProfile(url, env, ctx, origin) {
   const rawUser = await userRes.json();
   const rawRepos = reposRes.ok ? await reposRes.json() : [];
 
-  // Keep only the exact fields consumed by src/lib/github.ts (cuts ~135KB -> ~4KB)
   const user = {
     login: rawUser.login,
     name: rawUser.name,
@@ -235,7 +233,6 @@ async function handleGitHubSearch(url, env, ctx, origin) {
   const userQuery = slashParts[0] || q;
   const repoQuery = slashParts.length >= 2 ? `${slashParts[1]} user:${slashParts[0]}` : q;
 
-  // Query users first; only search repos when explicitly requested (contains "/") or if 0 users match
   const usersRes = await fetch(
     `https://api.github.com/search/users?q=${encodeURIComponent(userQuery)}&per_page=4`,
     { headers }
@@ -422,9 +419,9 @@ Return ONLY valid JSON with this exact schema (use "" or [] if not found, never 
   "focusArea": "Top 2-3 core specializations (e.g. .NET, Node, Full-Stack)",
   "bio": "2-3 crisp first-person recruiter-ready sentences summarizing their background and strengths.",
   "email": "email@domain.com",
-  "portfolio": "https://...",
-  "linkedin": "[https://linkedin.com/in/](https://linkedin.com/in/)...",
-  "twitter": "[https://x.com/](https://x.com/)...",
+  "portfolio": "[https://example.com](https://example.com)",
+  "linkedin": "[https://linkedin.com/in/username](https://linkedin.com/in/username)",
+  "twitter": "[https://x.com/username](https://x.com/username)",
   "skills": ["Up to 20 clean standardized tech names like TypeScript, React, ASP.NET Core, Python, Docker"],
   "projects": [
     {
@@ -465,10 +462,21 @@ ${text}`;
           return jsonResponse({ error: 'Invalid or oversized image (max ~2.5MB).' }, 400, origin);
         }
 
-        const prompt = `Analyze this UI/GitHub profile screenshot and map its visual design into ReadmePrism design tokens.
+        const prompt = `You are a GitHub Profile README reverse-engineering engine.
+Carefully inspect the uploaded screenshot's EXACT visual structure, section order, typography, badges, tables, stat cards, and colors so our renderer can recreate this layout populated with another developer's real profile data.
+
+Rules:
+- In "blueprint.sectionOrder", include ONLY sections actually visible in the screenshot, in top-to-bottom order. Valid section keys: "header", "socials", "about", "skills", "projects", "journey", "stats", "footer".
+- Distinguish carefully between:
+  1. "markdown-shields" (GitHub Markdown text greeting, Shields.io colored badges, emoji headings, categorized tech badges, Markdown tables, GitHub stats/streak/languages cards)
+  2. "svg-cards" (Custom hero banner graphic, custom SVG section bars, icon tiles, KPI boxes, wave footer)
+  3. "hybrid-editorial" (Clean typography/banner + minimal badges + clean lists or cards)
+  4. "terminal-minimal" (Monospace/CLI prompts, code-block style headers, compact links)
+- Extract real hex colors observed in the screenshot.
+
 Return ONLY valid JSON with this exact schema:
 {
-  "templateId": "One of: krishna-template, signature-prism, prism-indigo, terminal-hacker, cyberpunk-neon, bento-studio, minimal-daylight, neo-brutalist, cad-blueprint, editorial-serif, aurora-daylight",
+  "templateId": "Closest fallback from: krishna-template, signature-prism, prism-indigo, terminal-hacker, cyberpunk-neon, bento-studio, minimal-daylight, neo-brutalist, cad-blueprint, editorial-serif, aurora-daylight",
   "fontId": "One of: modern-sans, humanist-ui, developer-mono, editorial-serif, classic-book, geometric-display, technical-grotesk",
   "surfaceMode": "dark or light",
   "radius": "sharp, rounded, or pill",
@@ -476,18 +484,83 @@ Return ONLY valid JSON with this exact schema:
   "headerAlign": "left or center",
   "borderStyle": "subtle, gradient, brutalist, or none",
   "theme": {
-    "primary": "#HEX primary accent with strong contrast",
+    "primary": "#HEX primary accent",
     "accent": "#HEX secondary accent",
     "surface": "#HEX card background",
     "bannerBg": "#HEX canvas background"
   },
-  "styleSummary": "Short 6-10 word description of the matched visual vibe"
+  "styleSummary": "Short 6-10 word description of the cloned layout style",
+  "blueprint": {
+    "name": "Short 2-4 word layout title (e.g. Shields Full-Stack Profile)",
+    "layoutKind": "markdown-shields | svg-cards | hybrid-editorial | terminal-minimal",
+    "surfaceMode": "dark | light",
+    "alignment": "center | left",
+    "sectionOrder": ["header", "socials", "about", "skills", "projects", "stats", "footer"],
+    "header": {
+      "style": "text-greeting | svg-banner | minimal-title | terminal-box",
+      "greetingPrefix": "Exact greeting prefix before the name if text-greeting (e.g. Hey, I'm )",
+      "greetingEmoji": "Trailing emoji if visible (e.g. 👋) or empty string",
+      "showSubtitle": true,
+      "showWaveDivider": false
+    },
+    "socials": {
+      "style": "shields-for-the-badge | shields-flat-square | svg-pills | text-links | none",
+      "placement": "under-header | bottom | both"
+    },
+    "headings": {
+      "style": "emoji-markdown | svg-bar | clean-markdown | terminal-comment",
+      "showDivider": true,
+      "emojis": {
+        "about": "🙋",
+        "skills": "🛠️",
+        "projects": "🚀",
+        "journey": "💼",
+        "stats": "📊",
+        "connect": "📫"
+      }
+    },
+    "about": {
+      "style": "bullet-highlights | paragraph | quote-card | terminal-lines",
+      "useEmojiBullets": true,
+      "italicizeIntro": false
+    },
+    "skills": {
+      "style": "shields-categorized | shields-inline | icon-grid | minimal-pills",
+      "badgeStyle": "for-the-badge | flat-square | flat | plastic",
+      "showCategoryHeaders": true
+    },
+    "projects": {
+      "style": "featured-table | cards-2col | markdown-table | compact-list",
+      "showRepoBadges": true,
+      "maxProjects": 2
+    },
+    "stats": {
+      "style": "classic-cards | kpi-grid | compact-badges | none",
+      "showStreak": true,
+      "showStatsCard": true,
+      "showTopLangs": true,
+      "showBottomCounters": true
+    },
+    "footer": {
+      "style": "counter-badges | wave-svg | simple-text | none"
+    },
+    "palette": {
+      "canvasBg": "#0D1117",
+      "cardBg": "#161B22",
+      "border": "#30363D",
+      "text": "#E6EDF3",
+      "muted": "#8B949E",
+      "primary": "#2F81F7",
+      "accent": "#F59E0B",
+      "badgeLabelBg": "#555555"
+    }
+  }
 }`;
 
         const parsed = await callGemini(
           env.GEMINI_API_KEY,
           [{ text: prompt }, { inlineData: { mimeType, data: imageBase64 } }],
-          0.2
+          0.15
         );
         return jsonResponse({ ok: true, data: parsed }, 200, origin);
       }
