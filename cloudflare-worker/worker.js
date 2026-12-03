@@ -6,7 +6,7 @@
  *  - "analyze-screenshot" -> Extracts template, font, layout & hex palette from screenshot
  *  - "polish-profile"     -> Rewrites raw GitHub bio & repo descriptions into recruiter copy
  *
- * GET /github/profile?username=<user>   -> Authenticated GitHub user + repos (15m edge cache)
+ * GET /github/profile?username=<user>   -> Authenticated, trimmed GitHub user + repos (15m edge cache)
  * GET /github/search?q=<query>&repos=0  -> Authenticated GitHub search (5m edge cache)
  */
 
@@ -23,7 +23,8 @@ const MAX_AI_REQ_PER_HOUR = 20;
 const MAX_GH_REQ_PER_HOUR = 120;
 const WINDOW_MS = 60 * 60 * 1000;
 
-const GH_CACHE_NAME = 'readmeprism-gh-v1';
+// Bumped to v2 so Cloudflare immediately replaces older 135KB cached entries
+const GH_CACHE_NAME = 'readmeprism-gh-v2';
 const PROFILE_TTL_SEC = 900; // 15 minutes
 const SEARCH_TTL_SEC = 300; // 5 minutes
 
@@ -81,8 +82,8 @@ function parseResetEpoch(res) {
 }
 
 async function handleGitHubProfile(url, env, ctx, origin) {
-  const rawUser = (url.searchParams.get('username') || '').trim();
-  const username = rawUser.replace(/^@/, '').replace(/[^a-zA-Z0-9-]/g, '');
+  const rawUserParam = (url.searchParams.get('username') || '').trim();
+  const username = rawUserParam.replace(/^@/, '').replace(/[^a-zA-Z0-9-]/g, '');
 
   if (!username || username.length > 39) {
     return jsonResponse({ error: 'Invalid GitHub username.' }, 400, origin);
@@ -139,8 +140,39 @@ async function handleGitHubProfile(url, env, ctx, origin) {
     );
   }
 
-  const user = await userRes.json();
-  const repos = reposRes.ok ? await reposRes.json() : [];
+  const rawUser = await userRes.json();
+  const rawRepos = reposRes.ok ? await reposRes.json() : [];
+
+  // Keep only the exact fields consumed by src/lib/github.ts (cuts ~135KB -> ~4KB)
+  const user = {
+    login: rawUser.login,
+    name: rawUser.name,
+    avatar_url: rawUser.avatar_url,
+    bio: rawUser.bio,
+    location: rawUser.location,
+    blog: rawUser.blog,
+    email: rawUser.email,
+    twitter_username: rawUser.twitter_username,
+    public_repos: rawUser.public_repos,
+    followers: rawUser.followers,
+    company: rawUser.company,
+  };
+
+  const repos = Array.isArray(rawRepos)
+    ? rawRepos.map((r) => ({
+        id: r.id,
+        name: r.name,
+        description:
+          typeof r.description === 'string' ? r.description.slice(0, 240) : null,
+        html_url: r.html_url,
+        homepage: r.homepage,
+        language: r.language,
+        stargazers_count: r.stargazers_count,
+        fork: r.fork,
+        topics: Array.isArray(r.topics) ? r.topics.slice(0, 3) : [],
+        updated_at: r.updated_at,
+      }))
+    : [];
 
   const payload = JSON.stringify({
     ok: true,
@@ -203,7 +235,7 @@ async function handleGitHubSearch(url, env, ctx, origin) {
   const userQuery = slashParts[0] || q;
   const repoQuery = slashParts.length >= 2 ? `${slashParts[1]} user:${slashParts[0]}` : q;
 
-  // Query users first; only search repos when explicitly requested (e.g. contains "/") or if 0 users match
+  // Query users first; only search repos when explicitly requested (contains "/") or if 0 users match
   const usersRes = await fetch(
     `https://api.github.com/search/users?q=${encodeURIComponent(userQuery)}&per_page=4`,
     { headers }
