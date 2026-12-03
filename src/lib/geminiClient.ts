@@ -2,6 +2,7 @@ import {
   FONT_PRESETS,
   TEMPLATE_PRESETS,
   resolveDropdownValue,
+  type BadgeColorMode,
   type BlueprintLayoutKind,
   type BlueprintSectionKey,
   type BorderStyle,
@@ -52,6 +53,12 @@ const VALID_SECTIONS = new Set<string>([
   'stats',
   'footer',
 ]);
+const VALID_COLOR_MODES = [
+  'monochrome-dark',
+  'monochrome-light',
+  'accent-uniform',
+  'brand-colored',
+] as const;
 
 function pickOne<T extends string>(val: unknown, allowed: readonly T[], fallback: T): T {
   return typeof val === 'string' && (allowed as readonly string[]).includes(val)
@@ -83,7 +90,7 @@ function cleanUrl(val: unknown): string {
 async function postWorker<T>(
   action: 'parse-cv' | 'analyze-screenshot' | 'polish-profile',
   payload: Record<string, unknown>,
-  timeoutMs = 20000
+  timeoutMs = 24000
 ): Promise<T> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -113,7 +120,7 @@ async function postWorker<T>(
 }
 
 /**
- * Downscales large screenshots (e.g. Mac Retina PNGs) to JPEG <= 1024px so uploads stay fast & compact.
+ * Downscales large screenshots (e.g. Mac Retina PNGs) to JPEG <= 1200px so uploads stay fast & legible.
  */
 async function compressImageToBase64(
   file: File
@@ -127,7 +134,7 @@ async function compressImageToBase64(
       el.src = objectUrl;
     });
 
-    const maxEdge = 1024;
+    const maxEdge = 1200;
     const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
     const w = Math.max(16, Math.round(img.width * scale));
     const h = Math.max(16, Math.round(img.height * scale));
@@ -139,7 +146,7 @@ async function compressImageToBase64(
     if (!ctx) throw new Error('Canvas unavailable.');
 
     ctx.drawImage(img, 0, 0, w, h);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
     const commaIdx = dataUrl.indexOf(',');
     if (commaIdx === -1) throw new Error('Failed to encode screenshot.');
 
@@ -339,9 +346,11 @@ interface RawAIBlueprint {
   socials?: {
     style?: unknown;
     placement?: unknown;
+    colorMode?: unknown;
   };
   headings?: {
     style?: unknown;
+    align?: unknown;
     showDivider?: unknown;
     emojis?: {
       about?: unknown;
@@ -360,6 +369,7 @@ interface RawAIBlueprint {
   skills?: {
     style?: unknown;
     badgeStyle?: unknown;
+    colorMode?: unknown;
     showCategoryHeaders?: unknown;
   };
   projects?: {
@@ -372,6 +382,7 @@ interface RawAIBlueprint {
     showStreak?: unknown;
     showStatsCard?: unknown;
     showTopLangs?: unknown;
+    showContributionGraph?: unknown;
     showBottomCounters?: unknown;
   };
   footer?: {
@@ -446,6 +457,10 @@ function sanitizeBlueprint(
     ? Math.max(1, Math.min(4, Math.round(maxProjectsRaw)))
     : 2;
 
+  const defaultBadgeColorMode: BadgeColorMode = isLight
+    ? 'brand-colored'
+    : 'brand-colored';
+
   return {
     name: cleanStr(raw.name, 48) || 'Cloned Screenshot Layout',
     layoutKind,
@@ -455,10 +470,17 @@ function sanitizeBlueprint(
     header: {
       style: pickOne(
         raw.header?.style,
-        ['text-greeting', 'svg-banner', 'minimal-title', 'terminal-box'] as const,
+        [
+          'text-greeting',
+          'svg-banner',
+          'minimal-title',
+          'terminal-box',
+          'artistic-monochrome',
+          'artistic-cyber',
+        ] as const,
         layoutKind === 'svg-cards' ? 'svg-banner' : 'text-greeting'
       ),
-      greetingPrefix: cleanStr(raw.header?.greetingPrefix, 32) || "Hey, I'm ",
+      greetingPrefix: cleanStr(raw.header?.greetingPrefix, 32) || "Hey, I'm",
       greetingEmoji: cleanStr(raw.header?.greetingEmoji, 8),
       showSubtitle: raw.header?.showSubtitle !== false,
       showWaveDivider: Boolean(raw.header?.showWaveDivider),
@@ -474,6 +496,7 @@ function sanitizeBlueprint(
         ['under-header', 'bottom', 'both'] as const,
         'under-header'
       ),
+      colorMode: pickOne(raw.socials?.colorMode, VALID_COLOR_MODES, defaultBadgeColorMode),
     },
     headings: {
       style: pickOne(
@@ -481,6 +504,7 @@ function sanitizeBlueprint(
         ['emoji-markdown', 'svg-bar', 'clean-markdown', 'terminal-comment'] as const,
         layoutKind === 'svg-cards' ? 'svg-bar' : 'emoji-markdown'
       ),
+      align: pickOne(raw.headings?.align, ['center', 'left'] as const, alignment),
       showDivider: raw.headings?.showDivider !== false,
       emojis: {
         about: cleanStr(raw.headings?.emojis?.about, 6) || '🙋',
@@ -494,7 +518,7 @@ function sanitizeBlueprint(
     about: {
       style: pickOne(
         raw.about?.style,
-        ['bullet-highlights', 'paragraph', 'quote-card', 'terminal-lines'] as const,
+        ['bullet-highlights', 'paragraph', 'quote-card', 'terminal-lines', 'split-visual'] as const,
         'bullet-highlights'
       ),
       useEmojiBullets: raw.about?.useEmojiBullets !== false,
@@ -503,14 +527,22 @@ function sanitizeBlueprint(
     skills: {
       style: pickOne(
         raw.skills?.style,
-        ['shields-categorized', 'shields-inline', 'icon-grid', 'minimal-pills'] as const,
-        layoutKind === 'svg-cards' ? 'icon-grid' : 'shields-categorized'
+        [
+          'shields-categorized',
+          'shields-inline',
+          'shields-centered',
+          'icon-tiles',
+          'icon-grid',
+          'minimal-pills',
+        ] as const,
+        layoutKind === 'svg-cards' ? 'icon-tiles' : 'shields-categorized'
       ),
       badgeStyle: pickOne(
         raw.skills?.badgeStyle,
         ['for-the-badge', 'flat-square', 'flat', 'plastic'] as const,
         'flat-square'
       ),
+      colorMode: pickOne(raw.skills?.colorMode, VALID_COLOR_MODES, defaultBadgeColorMode),
       showCategoryHeaders: raw.skills?.showCategoryHeaders !== false,
     },
     projects: {
@@ -525,18 +557,26 @@ function sanitizeBlueprint(
     stats: {
       style: pickOne(
         raw.stats?.style,
-        ['classic-cards', 'kpi-grid', 'compact-badges', 'none'] as const,
-        layoutKind === 'markdown-shields' ? 'classic-cards' : 'kpi-grid'
+        [
+          'classic-cards',
+          'side-by-side-graph',
+          'radar-and-bars',
+          'kpi-grid',
+          'compact-badges',
+          'none',
+        ] as const,
+        layoutKind === 'markdown-shields' ? 'classic-cards' : 'side-by-side-graph'
       ),
       showStreak: raw.stats?.showStreak !== false,
       showStatsCard: raw.stats?.showStatsCard !== false,
       showTopLangs: raw.stats?.showTopLangs !== false,
+      showContributionGraph: Boolean(raw.stats?.showContributionGraph),
       showBottomCounters: raw.stats?.showBottomCounters !== false,
     },
     footer: {
       style: pickOne(
         raw.footer?.style,
-        ['counter-badges', 'wave-svg', 'simple-text', 'none'] as const,
+        ['counter-badges', 'wave-svg', 'cyber-banner', 'simple-text', 'none'] as const,
         layoutKind === 'markdown-shields' ? 'counter-badges' : 'wave-svg'
       ),
     },
@@ -565,7 +605,7 @@ export async function analyzeScreenshotWithAI(
     const data = await postWorker<RawAIScreenshotResponse>(
       'analyze-screenshot',
       { imageBase64, mimeType },
-      24000
+      28000
     );
 
     const surfaceMode: SurfaceMode = VALID_SURFACES.has(String(data.surfaceMode))

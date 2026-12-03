@@ -85,6 +85,12 @@ export interface SectionToggles {
   journey: boolean;
 }
 
+export interface LanguageStatItem {
+  name: string;
+  count: number;
+  percent: number;
+}
+
 export type BlueprintSectionKey =
   | 'header'
   | 'socials'
@@ -101,6 +107,12 @@ export type BlueprintLayoutKind =
   | 'hybrid-editorial'
   | 'terminal-minimal';
 
+export type BadgeColorMode =
+  | 'monochrome-dark'
+  | 'monochrome-light'
+  | 'accent-uniform'
+  | 'brand-colored';
+
 export interface ClonedBlueprint {
   name: string;
   layoutKind: BlueprintLayoutKind;
@@ -108,18 +120,31 @@ export interface ClonedBlueprint {
   alignment: HeaderAlign;
   sectionOrder: BlueprintSectionKey[];
   header: {
-    style: 'text-greeting' | 'svg-banner' | 'minimal-title' | 'terminal-box';
+    style:
+      | 'text-greeting'
+      | 'svg-banner'
+      | 'minimal-title'
+      | 'terminal-box'
+      | 'artistic-monochrome'
+      | 'artistic-cyber';
     greetingPrefix: string;
     greetingEmoji: string;
     showSubtitle: boolean;
     showWaveDivider: boolean;
   };
   socials: {
-    style: 'shields-for-the-badge' | 'shields-flat-square' | 'svg-pills' | 'text-links' | 'none';
+    style:
+      | 'shields-for-the-badge'
+      | 'shields-flat-square'
+      | 'svg-pills'
+      | 'text-links'
+      | 'none';
     placement: 'under-header' | 'bottom' | 'both';
+    colorMode: BadgeColorMode;
   };
   headings: {
     style: 'emoji-markdown' | 'svg-bar' | 'clean-markdown' | 'terminal-comment';
+    align: HeaderAlign;
     showDivider: boolean;
     emojis: {
       about: string;
@@ -131,13 +156,25 @@ export interface ClonedBlueprint {
     };
   };
   about: {
-    style: 'bullet-highlights' | 'paragraph' | 'quote-card' | 'terminal-lines';
+    style:
+      | 'bullet-highlights'
+      | 'paragraph'
+      | 'quote-card'
+      | 'terminal-lines'
+      | 'split-visual';
     useEmojiBullets: boolean;
     italicizeIntro: boolean;
   };
   skills: {
-    style: 'shields-categorized' | 'shields-inline' | 'icon-grid' | 'minimal-pills';
+    style:
+      | 'shields-categorized'
+      | 'shields-inline'
+      | 'shields-centered'
+      | 'icon-tiles'
+      | 'icon-grid'
+      | 'minimal-pills';
     badgeStyle: 'for-the-badge' | 'flat-square' | 'flat' | 'plastic';
+    colorMode: BadgeColorMode;
     showCategoryHeaders: boolean;
   };
   projects: {
@@ -146,14 +183,21 @@ export interface ClonedBlueprint {
     maxProjects: number;
   };
   stats: {
-    style: 'classic-cards' | 'kpi-grid' | 'compact-badges' | 'none';
+    style:
+      | 'classic-cards'
+      | 'side-by-side-graph'
+      | 'radar-and-bars'
+      | 'kpi-grid'
+      | 'compact-badges'
+      | 'none';
     showStreak: boolean;
     showStatsCard: boolean;
     showTopLangs: boolean;
+    showContributionGraph: boolean;
     showBottomCounters: boolean;
   };
   footer: {
-    style: 'counter-badges' | 'wave-svg' | 'simple-text' | 'none';
+    style: 'counter-badges' | 'wave-svg' | 'cyber-banner' | 'simple-text' | 'none';
   };
   palette: {
     canvasBg: string;
@@ -192,6 +236,7 @@ export interface ProfileData {
   followers: number;
   totalStars: number;
   customStats: StatMetricItem[];
+  languageStats?: LanguageStatItem[];
   theme: ThemeConfig;
   design: DesignConfig;
   sections: SectionToggles;
