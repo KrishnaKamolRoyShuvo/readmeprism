@@ -121,7 +121,7 @@ export default function ReadmePreview({
   const handleDownloadZip = async () => {
     setDownloading(true);
     try {
-      const filename = await downloadReadmeZip(bundle, profile.username || profile.name);
+      const filename = await downloadReadmeZip(bundle, profile.username, profile.name);
       setDownloadedFile(filename);
       setShowShareModal(true);
     } finally {
