@@ -2,7 +2,10 @@ import {
   FONT_PRESETS,
   TEMPLATE_PRESETS,
   resolveDropdownValue,
+  type BlueprintLayoutKind,
+  type BlueprintSectionKey,
   type BorderStyle,
+  type ClonedBlueprint,
   type CornerRadiusStyle,
   type FontPresetId,
   type HeaderAlign,
@@ -33,8 +36,35 @@ const VALID_TEXTURES = new Set<string>(['none', 'grid', 'dots', 'orbs', 'scanlin
 const VALID_ALIGNS = new Set<string>(['left', 'center']);
 const VALID_BORDERS = new Set<string>(['subtle', 'gradient', 'brutalist', 'none']);
 
+const VALID_LAYOUT_KINDS = new Set<string>([
+  'markdown-shields',
+  'svg-cards',
+  'hybrid-editorial',
+  'terminal-minimal',
+]);
+const VALID_SECTIONS = new Set<string>([
+  'header',
+  'socials',
+  'about',
+  'skills',
+  'projects',
+  'journey',
+  'stats',
+  'footer',
+]);
+
+function pickOne<T extends string>(val: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof val === 'string' && (allowed as readonly string[]).includes(val)
+    ? (val as T)
+    : fallback;
+}
+
 function isValidHex(val: unknown): val is string {
   return typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim());
+}
+
+function pickHex(val: unknown, fallback: string): string {
+  return isValidHex(val) ? val.trim().toUpperCase() : fallback;
 }
 
 function cleanStr(val: unknown, maxLen = 400): string {
@@ -290,8 +320,74 @@ export async function parseCVWithAI(
 }
 
 /* ============================================================================
-   2. AI VISION SCREENSHOT-TO-DESIGN (WITH AUTOMATIC LOCAL FALLBACK)
+   2. AI VISION SCREENSHOT-TO-BLUEPRINT (WITH AUTOMATIC LOCAL FALLBACK)
    ============================================================================ */
+
+interface RawAIBlueprint {
+  name?: unknown;
+  layoutKind?: unknown;
+  surfaceMode?: unknown;
+  alignment?: unknown;
+  sectionOrder?: unknown;
+  header?: {
+    style?: unknown;
+    greetingPrefix?: unknown;
+    greetingEmoji?: unknown;
+    showSubtitle?: unknown;
+    showWaveDivider?: unknown;
+  };
+  socials?: {
+    style?: unknown;
+    placement?: unknown;
+  };
+  headings?: {
+    style?: unknown;
+    showDivider?: unknown;
+    emojis?: {
+      about?: unknown;
+      skills?: unknown;
+      projects?: unknown;
+      journey?: unknown;
+      stats?: unknown;
+      connect?: unknown;
+    };
+  };
+  about?: {
+    style?: unknown;
+    useEmojiBullets?: unknown;
+    italicizeIntro?: unknown;
+  };
+  skills?: {
+    style?: unknown;
+    badgeStyle?: unknown;
+    showCategoryHeaders?: unknown;
+  };
+  projects?: {
+    style?: unknown;
+    showRepoBadges?: unknown;
+    maxProjects?: unknown;
+  };
+  stats?: {
+    style?: unknown;
+    showStreak?: unknown;
+    showStatsCard?: unknown;
+    showTopLangs?: unknown;
+    showBottomCounters?: unknown;
+  };
+  footer?: {
+    style?: unknown;
+  };
+  palette?: {
+    canvasBg?: unknown;
+    cardBg?: unknown;
+    border?: unknown;
+    text?: unknown;
+    muted?: unknown;
+    primary?: unknown;
+    accent?: unknown;
+    badgeLabelBg?: unknown;
+  };
+}
 
 interface RawAIScreenshotResponse {
   templateId?: string;
@@ -308,6 +404,153 @@ interface RawAIScreenshotResponse {
     bannerBg?: string;
   };
   styleSummary?: string;
+  blueprint?: RawAIBlueprint;
+}
+
+function sanitizeBlueprint(
+  raw: RawAIBlueprint | undefined,
+  fallbackSurface: SurfaceMode,
+  fallbackAlign: HeaderAlign,
+  fallbackTheme: { primary: string; accent: string; surface: string; bannerBg: string }
+): ClonedBlueprint | null {
+  if (!raw || typeof raw !== 'object') return null;
+
+  const surfaceMode: SurfaceMode = VALID_SURFACES.has(String(raw.surfaceMode))
+    ? (raw.surfaceMode as SurfaceMode)
+    : fallbackSurface;
+
+  const isLight = surfaceMode === 'light';
+  const layoutKind: BlueprintLayoutKind = VALID_LAYOUT_KINDS.has(String(raw.layoutKind))
+    ? (raw.layoutKind as BlueprintLayoutKind)
+    : 'markdown-shields';
+
+  const alignment: HeaderAlign = VALID_ALIGNS.has(String(raw.alignment))
+    ? (raw.alignment as HeaderAlign)
+    : fallbackAlign;
+
+  const rawSections = Array.isArray(raw.sectionOrder) ? raw.sectionOrder : [];
+  const filteredSections = Array.from(
+    new Set(
+      rawSections
+        .map((s) => String(s))
+        .filter((s): s is BlueprintSectionKey => VALID_SECTIONS.has(s))
+    )
+  );
+  const sectionOrder: BlueprintSectionKey[] =
+    filteredSections.length > 0
+      ? filteredSections
+      : ['header', 'socials', 'about', 'skills', 'projects', 'stats', 'footer'];
+
+  const maxProjectsRaw = Number(raw.projects?.maxProjects);
+  const maxProjects = Number.isFinite(maxProjectsRaw)
+    ? Math.max(1, Math.min(4, Math.round(maxProjectsRaw)))
+    : 2;
+
+  return {
+    name: cleanStr(raw.name, 48) || 'Cloned Screenshot Layout',
+    layoutKind,
+    surfaceMode,
+    alignment,
+    sectionOrder,
+    header: {
+      style: pickOne(
+        raw.header?.style,
+        ['text-greeting', 'svg-banner', 'minimal-title', 'terminal-box'] as const,
+        layoutKind === 'svg-cards' ? 'svg-banner' : 'text-greeting'
+      ),
+      greetingPrefix: cleanStr(raw.header?.greetingPrefix, 32) || "Hey, I'm ",
+      greetingEmoji: cleanStr(raw.header?.greetingEmoji, 8),
+      showSubtitle: raw.header?.showSubtitle !== false,
+      showWaveDivider: Boolean(raw.header?.showWaveDivider),
+    },
+    socials: {
+      style: pickOne(
+        raw.socials?.style,
+        ['shields-for-the-badge', 'shields-flat-square', 'svg-pills', 'text-links', 'none'] as const,
+        layoutKind === 'markdown-shields' ? 'shields-for-the-badge' : 'svg-pills'
+      ),
+      placement: pickOne(
+        raw.socials?.placement,
+        ['under-header', 'bottom', 'both'] as const,
+        'under-header'
+      ),
+    },
+    headings: {
+      style: pickOne(
+        raw.headings?.style,
+        ['emoji-markdown', 'svg-bar', 'clean-markdown', 'terminal-comment'] as const,
+        layoutKind === 'svg-cards' ? 'svg-bar' : 'emoji-markdown'
+      ),
+      showDivider: raw.headings?.showDivider !== false,
+      emojis: {
+        about: cleanStr(raw.headings?.emojis?.about, 6) || '🙋',
+        skills: cleanStr(raw.headings?.emojis?.skills, 6) || '🛠️',
+        projects: cleanStr(raw.headings?.emojis?.projects, 6) || '🚀',
+        journey: cleanStr(raw.headings?.emojis?.journey, 6) || '💼',
+        stats: cleanStr(raw.headings?.emojis?.stats, 6) || '📊',
+        connect: cleanStr(raw.headings?.emojis?.connect, 6) || '📫',
+      },
+    },
+    about: {
+      style: pickOne(
+        raw.about?.style,
+        ['bullet-highlights', 'paragraph', 'quote-card', 'terminal-lines'] as const,
+        'bullet-highlights'
+      ),
+      useEmojiBullets: raw.about?.useEmojiBullets !== false,
+      italicizeIntro: Boolean(raw.about?.italicizeIntro),
+    },
+    skills: {
+      style: pickOne(
+        raw.skills?.style,
+        ['shields-categorized', 'shields-inline', 'icon-grid', 'minimal-pills'] as const,
+        layoutKind === 'svg-cards' ? 'icon-grid' : 'shields-categorized'
+      ),
+      badgeStyle: pickOne(
+        raw.skills?.badgeStyle,
+        ['for-the-badge', 'flat-square', 'flat', 'plastic'] as const,
+        'flat-square'
+      ),
+      showCategoryHeaders: raw.skills?.showCategoryHeaders !== false,
+    },
+    projects: {
+      style: pickOne(
+        raw.projects?.style,
+        ['featured-table', 'cards-2col', 'markdown-table', 'compact-list'] as const,
+        layoutKind === 'markdown-shields' ? 'featured-table' : 'cards-2col'
+      ),
+      showRepoBadges: raw.projects?.showRepoBadges !== false,
+      maxProjects,
+    },
+    stats: {
+      style: pickOne(
+        raw.stats?.style,
+        ['classic-cards', 'kpi-grid', 'compact-badges', 'none'] as const,
+        layoutKind === 'markdown-shields' ? 'classic-cards' : 'kpi-grid'
+      ),
+      showStreak: raw.stats?.showStreak !== false,
+      showStatsCard: raw.stats?.showStatsCard !== false,
+      showTopLangs: raw.stats?.showTopLangs !== false,
+      showBottomCounters: raw.stats?.showBottomCounters !== false,
+    },
+    footer: {
+      style: pickOne(
+        raw.footer?.style,
+        ['counter-badges', 'wave-svg', 'simple-text', 'none'] as const,
+        layoutKind === 'markdown-shields' ? 'counter-badges' : 'wave-svg'
+      ),
+    },
+    palette: {
+      canvasBg: pickHex(raw.palette?.canvasBg, fallbackTheme.bannerBg),
+      cardBg: pickHex(raw.palette?.cardBg, fallbackTheme.surface),
+      border: pickHex(raw.palette?.border, isLight ? '#D0D7DE' : '#30363D'),
+      text: pickHex(raw.palette?.text, isLight ? '#1F2328' : '#E6EDF3'),
+      muted: pickHex(raw.palette?.muted, isLight ? '#656D76' : '#8B949E'),
+      primary: pickHex(raw.palette?.primary, fallbackTheme.primary),
+      accent: pickHex(raw.palette?.accent, fallbackTheme.accent),
+      badgeLabelBg: pickHex(raw.palette?.badgeLabelBg, isLight ? '#57606A' : '#555555'),
+    },
+  };
 }
 
 export async function analyzeScreenshotWithAI(
@@ -322,7 +565,7 @@ export async function analyzeScreenshotWithAI(
     const data = await postWorker<RawAIScreenshotResponse>(
       'analyze-screenshot',
       { imageBase64, mimeType },
-      22000
+      24000
     );
 
     const surfaceMode: SurfaceMode = VALID_SURFACES.has(String(data.surfaceMode))
@@ -357,58 +600,71 @@ export async function analyzeScreenshotWithAI(
       ? (data.borderStyle as BorderStyle)
       : 'gradient';
 
-    const primary = isValidHex(data.theme?.primary)
-      ? data.theme.primary.toUpperCase()
-      : surfaceMode === 'light'
-        ? '#0284C7'
-        : '#38BDF8';
+    const primary = pickHex(
+      data.theme?.primary,
+      surfaceMode === 'light' ? '#0284C7' : '#38BDF8'
+    );
+    const accent = pickHex(
+      data.theme?.accent,
+      surfaceMode === 'light' ? '#0D9488' : '#2DD4BF'
+    );
+    const surface = pickHex(
+      data.theme?.surface,
+      surfaceMode === 'light' ? '#FFFFFF' : '#0F172A'
+    );
+    const bannerBg = pickHex(
+      data.theme?.bannerBg,
+      surfaceMode === 'light' ? '#F6F8FA' : '#090D16'
+    );
 
-    const accent = isValidHex(data.theme?.accent)
-      ? data.theme.accent.toUpperCase()
-      : surfaceMode === 'light'
-        ? '#0D9488'
-        : '#2DD4BF';
+    const blueprint = sanitizeBlueprint(data.blueprint, surfaceMode, headerAlign, {
+      primary,
+      accent,
+      surface,
+      bannerBg,
+    });
 
-    const surface = isValidHex(data.theme?.surface)
-      ? data.theme.surface.toUpperCase()
-      : surfaceMode === 'light'
-        ? '#FFFFFF'
-        : '#0F172A';
+    const effectiveSurface = blueprint?.surfaceMode ?? surfaceMode;
+    const effectivePrimary = blueprint?.palette.primary ?? primary;
+    const effectiveAccent = blueprint?.palette.accent ?? accent;
+    const effectiveCard = blueprint?.palette.cardBg ?? surface;
+    const effectiveCanvas = blueprint?.palette.canvasBg ?? bannerBg;
 
-    const bannerBg = isValidHex(data.theme?.bannerBg)
-      ? data.theme.bannerBg.toUpperCase()
-      : surfaceMode === 'light'
-        ? '#F6F8FA'
-        : '#090D16';
+    const vibe =
+      cleanStr(data.styleSummary, 90) ||
+      `${effectiveSurface} palette (${effectivePrimary} & ${effectiveAccent})`;
 
-    const vibe = cleanStr(data.styleSummary, 90) || `${surfaceMode} palette (${primary} & ${accent})`;
+    const summary = blueprint
+      ? `AI cloned "${blueprint.name}" layout (${vibe}) from "${file.name}".`
+      : `AI Vision matched "${vibe}" from "${file.name}".`;
 
     return {
       theme: {
         mode: 'custom',
         presetId: 'ai-screenshot-match',
-        primary,
-        accent,
-        surface,
-        bannerBg,
+        primary: effectivePrimary,
+        accent: effectiveAccent,
+        surface: effectiveCard,
+        bannerBg: effectiveCanvas,
       },
       designPatch: {
         templateId,
         fontId,
-        surfaceMode,
+        surfaceMode: effectiveSurface,
         radius,
         texture,
-        headerAlign,
+        headerAlign: blueprint?.alignment ?? headerAlign,
         borderStyle,
       },
-      summary: `AI Vision matched "${vibe}" from "${file.name}".`,
+      blueprint,
+      summary,
       source: 'ai',
     };
   } catch {
-    // Seamless offline / rate-limit fallback
     const localResult = await analyzeScreenshotLocally(file);
     return {
       ...localResult,
+      blueprint: null,
       summary: `${localResult.summary} (local instant fallback)`,
     };
   }

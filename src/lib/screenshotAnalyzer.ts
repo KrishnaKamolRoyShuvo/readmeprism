@@ -1,5 +1,6 @@
 import type {
   BorderStyle,
+  ClonedBlueprint,
   CornerRadiusStyle,
   DesignConfig,
   SurfaceMode,
@@ -11,10 +12,10 @@ import type {
 export interface ScreenshotDesignResult {
   theme: ThemeConfig;
   designPatch: Partial<DesignConfig>;
+  blueprint?: ClonedBlueprint | null;
   summary: string;
   source: 'local' | 'ai';
 }
-
 interface RGB {
   r: number;
   g: number;
