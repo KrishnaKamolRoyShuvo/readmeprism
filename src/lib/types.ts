@@ -85,6 +85,88 @@ export interface SectionToggles {
   journey: boolean;
 }
 
+export type BlueprintSectionKey =
+  | 'header'
+  | 'socials'
+  | 'about'
+  | 'skills'
+  | 'projects'
+  | 'journey'
+  | 'stats'
+  | 'footer';
+
+export type BlueprintLayoutKind =
+  | 'markdown-shields'
+  | 'svg-cards'
+  | 'hybrid-editorial'
+  | 'terminal-minimal';
+
+export interface ClonedBlueprint {
+  name: string;
+  layoutKind: BlueprintLayoutKind;
+  surfaceMode: SurfaceMode;
+  alignment: HeaderAlign;
+  sectionOrder: BlueprintSectionKey[];
+  header: {
+    style: 'text-greeting' | 'svg-banner' | 'minimal-title' | 'terminal-box';
+    greetingPrefix: string;
+    greetingEmoji: string;
+    showSubtitle: boolean;
+    showWaveDivider: boolean;
+  };
+  socials: {
+    style: 'shields-for-the-badge' | 'shields-flat-square' | 'svg-pills' | 'text-links' | 'none';
+    placement: 'under-header' | 'bottom' | 'both';
+  };
+  headings: {
+    style: 'emoji-markdown' | 'svg-bar' | 'clean-markdown' | 'terminal-comment';
+    showDivider: boolean;
+    emojis: {
+      about: string;
+      skills: string;
+      projects: string;
+      journey: string;
+      stats: string;
+      connect: string;
+    };
+  };
+  about: {
+    style: 'bullet-highlights' | 'paragraph' | 'quote-card' | 'terminal-lines';
+    useEmojiBullets: boolean;
+    italicizeIntro: boolean;
+  };
+  skills: {
+    style: 'shields-categorized' | 'shields-inline' | 'icon-grid' | 'minimal-pills';
+    badgeStyle: 'for-the-badge' | 'flat-square' | 'flat' | 'plastic';
+    showCategoryHeaders: boolean;
+  };
+  projects: {
+    style: 'featured-table' | 'cards-2col' | 'markdown-table' | 'compact-list';
+    showRepoBadges: boolean;
+    maxProjects: number;
+  };
+  stats: {
+    style: 'classic-cards' | 'kpi-grid' | 'compact-badges' | 'none';
+    showStreak: boolean;
+    showStatsCard: boolean;
+    showTopLangs: boolean;
+    showBottomCounters: boolean;
+  };
+  footer: {
+    style: 'counter-badges' | 'wave-svg' | 'simple-text' | 'none';
+  };
+  palette: {
+    canvasBg: string;
+    cardBg: string;
+    border: string;
+    text: string;
+    muted: string;
+    primary: string;
+    accent: string;
+    badgeLabelBg: string;
+  };
+}
+
 export interface ProfileData {
   name: string;
   username: string;
@@ -113,6 +195,7 @@ export interface ProfileData {
   theme: ThemeConfig;
   design: DesignConfig;
   sections: SectionToggles;
+  clonedBlueprint?: ClonedBlueprint | null;
 }
 
 export interface FontPreset {
