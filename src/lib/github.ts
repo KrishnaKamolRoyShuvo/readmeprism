@@ -1,4 +1,4 @@
-import type { ProfileData, ProjectItem } from './types';
+import type { LanguageStatItem, ProfileData, ProjectItem } from './types';
 
 interface GitHubUserResponse {
   login: string;
@@ -57,7 +57,7 @@ export interface SearchSuggestionsResult {
 class GitHubUserFacingError extends Error {}
 
 const DEFAULT_WORKER_ORIGIN = 'https://readmeprism-ai.kk-roy-shuvo.workers.dev';
-const PROFILE_STORAGE_PREFIX = 'readmeprism:gh:profile:v1:';
+const PROFILE_STORAGE_PREFIX = 'readmeprism:gh:profile:v2:';
 const PROFILE_CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -138,6 +138,207 @@ function writeCachedProfile(username: string, data: GitHubImportResult): void {
   }
 }
 
+const TOPIC_TECH_ALIASES: Record<string, string> = {
+  react: 'React',
+  reactjs: 'React',
+  'react-js': 'React',
+  nextjs: 'Next.js',
+  'next-js': 'Next.js',
+  typescript: 'TypeScript',
+  javascript: 'JavaScript',
+  nodejs: 'Node.js',
+  'node-js': 'Node.js',
+  node: 'Node.js',
+  express: 'Express',
+  expressjs: 'Express',
+  mongodb: 'MongoDB',
+  mongoose: 'MongoDB',
+  postgresql: 'PostgreSQL',
+  postgres: 'PostgreSQL',
+  mysql: 'MySQL',
+  sqlite: 'SQLite',
+  mssql: 'SQL Server',
+  sqlserver: 'SQL Server',
+  redis: 'Redis',
+  prisma: 'Prisma',
+  supabase: 'Supabase',
+  firebase: 'Firebase',
+  dotnet: '.NET',
+  csharp: 'C#',
+  'asp-net': 'ASP.NET Core',
+  aspnetcore: 'ASP.NET Core',
+  'aspnet-core': 'ASP.NET Core',
+  'entity-framework': 'Entity Framework',
+  astro: 'Astro',
+  tailwindcss: 'Tailwind CSS',
+  tailwind: 'Tailwind CSS',
+  bootstrap: 'Bootstrap',
+  vue: 'Vue.js',
+  vuejs: 'Vue.js',
+  angular: 'Angular',
+  svelte: 'Svelte',
+  vite: 'Vite',
+  flutter: 'Flutter',
+  dart: 'Dart',
+  android: 'Android',
+  kotlin: 'Kotlin',
+  swift: 'Swift',
+  python: 'Python',
+  django: 'Django',
+  fastapi: 'FastAPI',
+  flask: 'Flask',
+  pytorch: 'PyTorch',
+  tensorflow: 'TensorFlow',
+  opencv: 'OpenCV',
+  mediapipe: 'MediaPipe',
+  'scikit-learn': 'Scikit-learn',
+  pandas: 'Pandas',
+  java: 'Java',
+  springboot: 'Spring Boot',
+  'spring-boot': 'Spring Boot',
+  cpp: 'C++',
+  cplusplus: 'C++',
+  golang: 'Go',
+  rust: 'Rust',
+  php: 'PHP',
+  laravel: 'Laravel',
+  wordpress: 'WordPress',
+  woocommerce: 'WooCommerce',
+  elementor: 'Elementor',
+  webflow: 'Webflow',
+  docker: 'Docker',
+  kubernetes: 'Kubernetes',
+  aws: 'AWS',
+  azure: 'Azure',
+  cloudflare: 'Cloudflare',
+  vercel: 'Vercel',
+  linux: 'Linux',
+  nginx: 'Nginx',
+  graphql: 'GraphQL',
+  git: 'Git',
+  'github-actions': 'GitHub Actions',
+  jest: 'Jest',
+  selenium: 'Selenium',
+  html: 'HTML',
+  html5: 'HTML',
+  css: 'CSS',
+  css3: 'CSS',
+};
+
+const TEXT_TECH_MATCHERS: Array<{ name: string; pattern: RegExp }> = [
+  { name: 'ASP.NET Core', pattern: /\basp\.?net(?:\s*core)?\b/i },
+  { name: '.NET', pattern: /(?:^|[\s/,·(|])\.net\b/i },
+  { name: 'C#', pattern: /(?:^|[\s/,·(|])c#(?=$|[\s/,·)|.])/i },
+  { name: 'C++', pattern: /(?:^|[\s/,·(|])c\+\+(?=$|[\s/,·)|.])/i },
+  { name: 'TypeScript', pattern: /\btypescript\b/i },
+  { name: 'JavaScript', pattern: /\bjavascript\b/i },
+  { name: 'React Native', pattern: /\breact[\s-]?native\b/i },
+  { name: 'React', pattern: /\breact(?:\.?js)?\b/i },
+  { name: 'Next.js', pattern: /\bnext\.?js\b/i },
+  { name: 'Node.js', pattern: /\bnode\.?js\b/i },
+  { name: 'Express', pattern: /\bexpress\.?js\b/i },
+  { name: 'Astro', pattern: /\bastro\b/i },
+  { name: 'Tailwind CSS', pattern: /\btailwind(?:\s*css)?\b/i },
+  { name: 'Bootstrap', pattern: /\bbootstrap\b/i },
+  { name: 'Vue.js', pattern: /\bvue\.?js\b/i },
+  { name: 'Angular', pattern: /\bangular\b/i },
+  { name: 'Svelte', pattern: /\bsvelte\b/i },
+  { name: 'MongoDB', pattern: /\bmongodb\b/i },
+  { name: 'PostgreSQL', pattern: /\bpostgres(?:ql)?\b/i },
+  { name: 'MySQL', pattern: /\bmysql\b/i },
+  { name: 'SQL Server', pattern: /\b(?:sql\s*server|mssql)\b/i },
+  { name: 'Redis', pattern: /\bredis\b/i },
+  { name: 'Supabase', pattern: /\bsupabase\b/i },
+  { name: 'Firebase', pattern: /\bfirebase\b/i },
+  { name: 'Prisma', pattern: /\bprisma\b/i },
+  { name: 'Flutter', pattern: /\bflutter\b/i },
+  { name: 'Android', pattern: /\bandroid\b/i },
+  { name: 'Python', pattern: /\bpython\b/i },
+  { name: 'Django', pattern: /\bdjango\b/i },
+  { name: 'FastAPI', pattern: /\bfastapi\b/i },
+  { name: 'Flask', pattern: /\bflask\b/i },
+  { name: 'PyTorch', pattern: /\bpytorch\b/i },
+  { name: 'TensorFlow', pattern: /\btensorflow\b/i },
+  { name: 'OpenCV', pattern: /\bopencv\b/i },
+  { name: 'MediaPipe', pattern: /\bmediapipe\b/i },
+  { name: 'Spring Boot', pattern: /\bspring\s*boot\b/i },
+  { name: 'Laravel', pattern: /\blaravel\b/i },
+  { name: 'WordPress', pattern: /\bwordpress\b/i },
+  { name: 'WooCommerce', pattern: /\bwoocommerce\b/i },
+  { name: 'Docker', pattern: /\bdocker\b/i },
+  { name: 'Kubernetes', pattern: /\bkubernetes\b/i },
+  { name: 'Cloudflare', pattern: /\bcloudflare\b/i },
+  { name: 'GraphQL', pattern: /\bgraphql\b/i },
+  { name: 'Entity Framework', pattern: /\bentity\s*framework\b/i },
+];
+
+function extractRealTechFromGitHub(
+  user: GitHubUserResponse,
+  ownRepos: GitHubRepoResponse[]
+): { skills: string[]; languageStats: LanguageStatItem[] } {
+  const langCounts = new Map<string, number>();
+  const skillScore = new Map<string, number>();
+
+  const bumpSkill = (name: string, weight: number) => {
+    const clean = name.trim();
+    if (!clean) return;
+    skillScore.set(clean, (skillScore.get(clean) || 0) + weight);
+  };
+
+  for (const repo of ownRepos) {
+    if (repo.language) {
+      langCounts.set(repo.language, (langCounts.get(repo.language) || 0) + 1);
+      bumpSkill(repo.language, 4);
+    }
+
+    if (Array.isArray(repo.topics)) {
+      for (const rawTopic of repo.topics) {
+        const mapped = TOPIC_TECH_ALIASES[rawTopic.toLowerCase().trim()];
+        if (mapped) bumpSkill(mapped, 3);
+      }
+    }
+
+    const repoText = `${repo.name.replace(/[-_]+/g, ' ')} ${repo.description || ''}`;
+    for (const matcher of TEXT_TECH_MATCHERS) {
+      if (matcher.pattern.test(repoText)) {
+        bumpSkill(matcher.name, 2);
+      }
+    }
+  }
+
+  if (user.bio) {
+    for (const matcher of TEXT_TECH_MATCHERS) {
+      if (matcher.pattern.test(user.bio)) {
+        bumpSkill(matcher.name, 3);
+      }
+    }
+    if (/\bmern\b/i.test(user.bio)) {
+      bumpSkill('MongoDB', 2);
+      bumpSkill('Express', 2);
+      bumpSkill('React', 2);
+      bumpSkill('Node.js', 2);
+    }
+  }
+
+  const totalLangRepos = [...langCounts.values()].reduce((a, b) => a + b, 0);
+  const languageStats: LanguageStatItem[] = [...langCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([name, count]) => ({
+      name,
+      count,
+      percent:
+        totalLangRepos > 0 ? Math.round((count / totalLangRepos) * 1000) / 10 : 0,
+    }));
+
+  const skills = [...skillScore.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([name]) => name)
+    .slice(0, 18);
+
+  return { skills, languageStats };
+}
+
 function buildImportResult(
   user: GitHubUserResponse,
   repos: GitHubRepoResponse[]
@@ -180,17 +381,7 @@ function buildImportResult(
     };
   });
 
-  const langCounts = new Map<string, number>();
-  for (const repo of ownRepos) {
-    if (repo.language) {
-      langCounts.set(repo.language, (langCounts.get(repo.language) || 0) + 1);
-    }
-  }
-
-  const detectedLangs = [...langCounts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([lang]) => lang)
-    .slice(0, 12);
+  const { skills, languageStats } = extractRealTechFromGitHub(user, ownRepos);
 
   const patch: Partial<ProfileData> = {
     username: user.login,
@@ -204,16 +395,11 @@ function buildImportResult(
     publicRepos: user.public_repos,
     followers: user.followers,
     totalStars,
+    skills,
+    languageStats,
+    focusArea: skills.slice(0, 3).join(', '),
+    projects,
   };
-
-  if (detectedLangs.length > 0) {
-    patch.skills = detectedLangs;
-    patch.focusArea = detectedLangs.slice(0, 3).join(', ');
-  }
-
-  if (projects.length > 0) {
-    patch.projects = projects;
-  }
 
   if (user.company) {
     patch.journey = [
@@ -230,7 +416,7 @@ function buildImportResult(
   return {
     patch,
     repoCount: ownRepos.length,
-    languageCount: detectedLangs.length,
+    languageCount: skills.length,
   };
 }
 
