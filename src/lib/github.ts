@@ -54,7 +54,9 @@ export interface SearchSuggestionsResult {
   repos: GitHubRepoSuggestion[];
 }
 
-const DEFAULT_WORKER_ORIGIN = '[https://readmeprism-ai.kk-roy-shuvo.workers.dev](https://readmeprism-ai.kk-roy-shuvo.workers.dev)';
+class GitHubUserFacingError extends Error {}
+
+const DEFAULT_WORKER_ORIGIN = 'https://readmeprism-ai.kk-roy-shuvo.workers.dev';
 const PROFILE_STORAGE_PREFIX = 'readmeprism:gh:profile:v1:';
 const PROFILE_CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -198,7 +200,7 @@ function buildImportResult(
     bio: (user.bio || '').replace(/\s+/g, ' ').trim(),
     portfolio: normalizeUrl(user.blog),
     email: user.email || '',
-    twitter: user.twitter_username ? `[https://x.com/$](https://x.com/$){user.twitter_username}` : '',
+    twitter: user.twitter_username ? `https://x.com/${user.twitter_username}` : '',
     publicRepos: user.public_repos,
     followers: user.followers,
     totalStars,
@@ -292,7 +294,7 @@ export async function searchGitHubSuggestions(
     slashParts.length >= 2 ? `${slashParts[1]} user:${slashParts[0]}` : effectiveQuery;
 
   const usersRes = await fetch(
-    `[https://api.github.com/search/users?q=$](https://api.github.com/search/users?q=$){encodeURIComponent(userQuery)}&per_page=4`,
+    `https://api.github.com/search/users?q=${encodeURIComponent(userQuery)}&per_page=4`,
     { headers, signal }
   );
 
@@ -311,7 +313,7 @@ export async function searchGitHubSuggestions(
   let repos: GitHubRepoSuggestion[] = [];
   if (includeRepos || users.length === 0) {
     const reposRes = await fetch(
-      `[https://api.github.com/search/repositories?q=$](https://api.github.com/search/repositories?q=$){encodeURIComponent(repoQuery)}&per_page=4`,
+      `https://api.github.com/search/repositories?q=${encodeURIComponent(repoQuery)}&per_page=4`,
       { headers, signal }
     );
     if (reposRes.ok) {
@@ -363,13 +365,16 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
       `${getWorkerOrigin()}/github/profile?username=${encodeURIComponent(username)}`
     );
 
-    const json = (await workerRes.json().catch(() => ({}))) as {
-      ok?: boolean;
-      user?: GitHubUserResponse;
-      repos?: GitHubRepoResponse[];
-      error?: string;
-      resetAt?: number | null;
-    };
+    const contentType = workerRes.headers.get('content-type') || '';
+    const json = contentType.includes('application/json')
+      ? ((await workerRes.json().catch(() => ({}))) as {
+          ok?: boolean;
+          user?: GitHubUserResponse;
+          repos?: GitHubRepoResponse[];
+          error?: string;
+          resetAt?: number | null;
+        })
+      : {};
 
     if (workerRes.ok && json.ok && json.user) {
       const result = buildImportResult(json.user, json.repos ?? []);
@@ -380,19 +385,24 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
       return result;
     }
 
-    if (workerRes.status === 404) {
-      throw new Error(
+    // Only treat 404 as "user not found" when the Worker itself returned a JSON error
+    if (
+      workerRes.status === 404 &&
+      typeof json.error === 'string' &&
+      json.error.toLowerCase().includes('not found')
+    ) {
+      throw new GitHubUserFacingError(
         `GitHub user "@${username}" was not found. Try picking a matching profile from the search dropdown.`
       );
     }
 
     if (workerRes.status === 429) {
-      throw new Error(formatRateLimitMessage(json.resetAt ?? null));
+      throw new GitHubUserFacingError(formatRateLimitMessage(json.resetAt ?? null));
     }
 
     workerUnavailable = true;
   } catch (err) {
-    if (err instanceof Error && (err.message.includes('not found') || err.message.includes('rate limit'))) {
+    if (err instanceof GitHubUserFacingError) {
       throw err;
     }
     workerUnavailable = true;
@@ -405,9 +415,9 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
 
   const headers: HeadersInit = { Accept: 'application/vnd.github+json' };
   const [userRes, reposRes] = await Promise.all([
-    fetch(`[https://api.github.com/users/$](https://api.github.com/users/$){encodeURIComponent(username)}`, { headers }),
+    fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, { headers }),
     fetch(
-      `[https://api.github.com/users/$](https://api.github.com/users/$){encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
+      `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
       { headers }
     ),
   ]);
