@@ -1,9 +1,13 @@
 /**
- * ReadmePrism Free AI Worker (Cloudflare Workers + Gemini 2.5 Flash)
- * Actions:
- *  - "parse-cv"            -> Extracts full structured ProfileData from CV text + PDF hyperlinks
- *  - "analyze-screenshot"  -> Extracts template, font, layout & hex palette from a UI screenshot
- *  - "polish-profile"      -> Rewrites raw GitHub bio & repo descriptions into crisp recruiter copy
+ * ReadmePrism Free AI & GitHub Proxy Worker
+ *
+ * POST / (Gemini 3.5 Flash-Lite):
+ *  - "parse-cv"           -> Extracts structured ProfileData from CV text + PDF hyperlinks
+ *  - "analyze-screenshot" -> Extracts template, font, layout & hex palette from screenshot
+ *  - "polish-profile"     -> Rewrites raw GitHub bio & repo descriptions into recruiter copy
+ *
+ * GET /github/profile?username=<user>   -> Authenticated GitHub user + repos (15m edge cache)
+ * GET /github/search?q=<query>&repos=0  -> Authenticated GitHub search (5m edge cache)
  */
 
 const ALLOWED_ORIGINS = new Set([
@@ -12,10 +16,16 @@ const ALLOWED_ORIGINS = new Set([
   'http://127.0.0.1:4321',
 ]);
 
-// Lightweight per-isolate rate limiter (blocks rapid script spam)
-const ipBuckets = new Map();
-const MAX_REQ_PER_HOUR = 20;
+// Separate per-isolate rate limiters so GitHub lookups never drain AI quota
+const aiIpBuckets = new Map();
+const ghIpBuckets = new Map();
+const MAX_AI_REQ_PER_HOUR = 20;
+const MAX_GH_REQ_PER_HOUR = 120;
 const WINDOW_MS = 60 * 60 * 1000;
+
+const GH_CACHE_NAME = 'readmeprism-gh-v1';
+const PROFILE_TTL_SEC = 900; // 15 minutes
+const SEARCH_TTL_SEC = 300; // 5 minutes
 
 function corsHeaders(origin) {
   const allowed = ALLOWED_ORIGINS.has(origin)
@@ -23,38 +33,246 @@ function corsHeaders(origin) {
     : 'https://krishnakamolroyshuvo.github.io';
   return {
     'Access-Control-Allow-Origin': allowed,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Vary': 'Origin',
+    Vary: 'Origin',
   };
 }
 
-function jsonResponse(body, status, origin) {
+function jsonResponse(body, status, origin, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json',
       ...corsHeaders(origin),
+      ...extraHeaders,
     },
   });
 }
 
-function checkRateLimit(ip) {
+function checkRateLimit(bucketMap, ip, maxReq) {
   const now = Date.now();
-  const entry = ipBuckets.get(ip);
+  const entry = bucketMap.get(ip);
   if (!entry || now > entry.resetAt) {
-    ipBuckets.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    bucketMap.set(ip, { count: 1, resetAt: now + WINDOW_MS });
     return true;
   }
-  if (entry.count >= MAX_REQ_PER_HOUR) return false;
+  if (entry.count >= maxReq) return false;
   entry.count += 1;
   return true;
 }
 
+function buildGitHubHeaders(env) {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'ReadmePrism-Worker',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
+  }
+  return headers;
+}
+
+function parseResetEpoch(res) {
+  const raw = res.headers.get('x-ratelimit-reset');
+  const parsed = raw ? Number.parseInt(raw, 10) : NaN;
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+async function handleGitHubProfile(url, env, ctx, origin) {
+  const rawUser = (url.searchParams.get('username') || '').trim();
+  const username = rawUser.replace(/^@/, '').replace(/[^a-zA-Z0-9-]/g, '');
+
+  if (!username || username.length > 39) {
+    return jsonResponse({ error: 'Invalid GitHub username.' }, 400, origin);
+  }
+
+  const cache = await caches.open(GH_CACHE_NAME);
+  const cacheKey = new Request(
+    `https://readmeprism-edge-cache.internal/gh/profile/${username.toLowerCase()}`
+  );
+
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    const cachedBody = await cached.text();
+    return new Response(cachedBody, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': `public, max-age=${PROFILE_TTL_SEC}`,
+        'X-Cache': 'HIT',
+        ...corsHeaders(origin),
+      },
+    });
+  }
+
+  const headers = buildGitHubHeaders(env);
+  const [userRes, reposRes] = await Promise.all([
+    fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, { headers }),
+    fetch(
+      `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
+      { headers }
+    ),
+  ]);
+
+  if (userRes.status === 404) {
+    return jsonResponse({ error: `GitHub user "@${username}" was not found.` }, 404, origin);
+  }
+
+  if (userRes.status === 403 || userRes.status === 429) {
+    return jsonResponse(
+      {
+        error: 'GitHub API rate limit reached.',
+        resetAt: parseResetEpoch(userRes),
+      },
+      429,
+      origin
+    );
+  }
+
+  if (!userRes.ok) {
+    return jsonResponse(
+      { error: `GitHub API returned status ${userRes.status}.` },
+      502,
+      origin
+    );
+  }
+
+  const user = await userRes.json();
+  const repos = reposRes.ok ? await reposRes.json() : [];
+
+  const payload = JSON.stringify({
+    ok: true,
+    authenticated: Boolean(env.GITHUB_TOKEN),
+    user,
+    repos,
+  });
+
+  const responseToCache = new Response(payload, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': `public, max-age=${PROFILE_TTL_SEC}`,
+    },
+  });
+  ctx.waitUntil(cache.put(cacheKey, responseToCache));
+
+  return new Response(payload, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': `public, max-age=${PROFILE_TTL_SEC}`,
+      'X-Cache': 'MISS',
+      ...corsHeaders(origin),
+    },
+  });
+}
+
+async function handleGitHubSearch(url, env, ctx, origin) {
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
+  const wantRepos = url.searchParams.get('repos') === '1';
+
+  if (q.length < 2) {
+    return jsonResponse({ ok: true, users: [], repos: [] }, 200, origin);
+  }
+
+  const cache = await caches.open(GH_CACHE_NAME);
+  const cacheKey = new Request(
+    `https://readmeprism-edge-cache.internal/gh/search?q=${encodeURIComponent(
+      q.toLowerCase()
+    )}&repos=${wantRepos ? '1' : '0'}`
+  );
+
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    const cachedBody = await cached.text();
+    return new Response(cachedBody, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': `public, max-age=${SEARCH_TTL_SEC}`,
+        'X-Cache': 'HIT',
+        ...corsHeaders(origin),
+      },
+    });
+  }
+
+  const headers = buildGitHubHeaders(env);
+  const slashParts = q.split('/').filter(Boolean);
+  const userQuery = slashParts[0] || q;
+  const repoQuery = slashParts.length >= 2 ? `${slashParts[1]} user:${slashParts[0]}` : q;
+
+  // Query users first; only search repos when explicitly requested (e.g. contains "/") or if 0 users match
+  const usersRes = await fetch(
+    `https://api.github.com/search/users?q=${encodeURIComponent(userQuery)}&per_page=4`,
+    { headers }
+  );
+
+  if (usersRes.status === 403 || usersRes.status === 429) {
+    return jsonResponse(
+      { error: 'GitHub search rate limit reached.', resetAt: parseResetEpoch(usersRes) },
+      429,
+      origin
+    );
+  }
+
+  let users = [];
+  if (usersRes.ok) {
+    const data = await usersRes.json();
+    users = (data.items || []).map((u) => ({
+      login: u.login,
+      avatarUrl: u.avatar_url,
+      type: u.type,
+    }));
+  }
+
+  let repos = [];
+  if (wantRepos || users.length === 0) {
+    const reposRes = await fetch(
+      `https://api.github.com/search/repositories?q=${encodeURIComponent(repoQuery)}&per_page=4`,
+      { headers }
+    );
+    if (reposRes.ok) {
+      const data = await reposRes.json();
+      repos = (data.items || []).map((r) => ({
+        id: r.id,
+        name: r.name,
+        ownerLogin: r.owner?.login || '',
+        ownerAvatar: r.owner?.avatar_url || '',
+        description: r.description || '',
+        stars: r.stargazers_count || 0,
+        language: r.language || '',
+      }));
+    }
+  }
+
+  const payload = JSON.stringify({ ok: true, users, repos });
+
+  const responseToCache = new Response(payload, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': `public, max-age=${SEARCH_TTL_SEC}`,
+    },
+  });
+  ctx.waitUntil(cache.put(cacheKey, responseToCache));
+
+  return new Response(payload, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': `public, max-age=${SEARCH_TTL_SEC}`,
+      'X-Cache': 'MISS',
+      ...corsHeaders(origin),
+    },
+  });
+}
+
 async function callGemini(apiKey, parts, temperature = 0.2) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
-  apiKey
-)}`;
+    apiKey
+  )}`;
 
   const res = await fetch(endpoint, {
     method: 'POST',
@@ -81,7 +299,6 @@ async function callGemini(apiKey, parts, temperature = 0.2) {
     throw new Error('Gemini returned an empty response.');
   }
 
-  // Strip accidental markdown fences if present
   const cleaned = rawText
     .trim()
     .replace(/^```json\s*/i, '')
@@ -93,27 +310,48 @@ async function callGemini(apiKey, parts, temperature = 0.2) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin') || '';
+    const url = new URL(request.url);
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
-    }
-
-    if (request.method !== 'POST') {
-      return jsonResponse({ error: 'Method not allowed' }, 405, origin);
     }
 
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
       return jsonResponse({ error: 'Origin not allowed' }, 403, origin);
     }
 
+    const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
+
+    // GET routes: GitHub Proxy + Cloudflare Edge Cache
+    if (request.method === 'GET') {
+      if (url.pathname === '/github/profile') {
+        if (!checkRateLimit(ghIpBuckets, clientIp, MAX_GH_REQ_PER_HOUR)) {
+          return jsonResponse({ error: 'Too many profile lookups. Try again shortly.' }, 429, origin);
+        }
+        return handleGitHubProfile(url, env, ctx, origin);
+      }
+
+      if (url.pathname === '/github/search') {
+        if (!checkRateLimit(ghIpBuckets, clientIp, MAX_GH_REQ_PER_HOUR)) {
+          return jsonResponse({ error: 'Too many searches. Try again shortly.' }, 429, origin);
+        }
+        return handleGitHubSearch(url, env, ctx, origin);
+      }
+
+      return jsonResponse({ error: 'Method not allowed' }, 405, origin);
+    }
+
+    if (request.method !== 'POST') {
+      return jsonResponse({ error: 'Method not allowed' }, 405, origin);
+    }
+
     if (!env.GEMINI_API_KEY) {
       return jsonResponse({ error: 'Worker missing GEMINI_API_KEY secret' }, 500, origin);
     }
 
-    const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (!checkRateLimit(clientIp)) {
+    if (!checkRateLimit(aiIpBuckets, clientIp, MAX_AI_REQ_PER_HOUR)) {
       return jsonResponse(
         { error: 'Hourly AI limit reached. Falling back to local mode.' },
         429,
@@ -131,7 +369,6 @@ export default {
     const { action, payload } = body || {};
 
     try {
-      // 1. AI CV / RESUME PARSER
       if (action === 'parse-cv') {
         const text = String(payload?.text || '').slice(0, 24000);
         const links = Array.isArray(payload?.links) ? payload.links.slice(0, 30) : [];
@@ -188,7 +425,6 @@ ${text}`;
         return jsonResponse({ ok: true, data: parsed }, 200, origin);
       }
 
-      // 2. AI VISION SCREENSHOT-TO-DESIGN
       if (action === 'analyze-screenshot') {
         const imageBase64 = String(payload?.imageBase64 || '');
         const mimeType = String(payload?.mimeType || 'image/png');
@@ -218,16 +454,12 @@ Return ONLY valid JSON with this exact schema:
 
         const parsed = await callGemini(
           env.GEMINI_API_KEY,
-          [
-            { text: prompt },
-            { inlineData: { mimeType, data: imageBase64 } },
-          ],
+          [{ text: prompt }, { inlineData: { mimeType, data: imageBase64 } }],
           0.2
         );
         return jsonResponse({ ok: true, data: parsed }, 200, origin);
       }
 
-      // 3. AI BIO & PROJECT COPY POLISH
       if (action === 'polish-profile') {
         const prompt = `Polish this GitHub developer profile so it reads cleanly to engineering recruiters.
 Keep every fact 100% faithful (do NOT invent companies, metrics, or technologies).
