@@ -54,7 +54,18 @@ export interface SearchSuggestionsResult {
   repos: GitHubRepoSuggestion[];
 }
 
-const searchCache = new Map<string, SearchSuggestionsResult>();
+const DEFAULT_WORKER_ORIGIN = '[https://readmeprism-ai.kk-roy-shuvo.workers.dev](https://readmeprism-ai.kk-roy-shuvo.workers.dev)';
+const PROFILE_STORAGE_PREFIX = 'readmeprism:gh:profile:v1:';
+const PROFILE_CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+const searchCache = new Map<string, { expiresAt: number; data: SearchSuggestionsResult }>();
+
+function getWorkerOrigin(): string {
+  const fromEnv = (import.meta.env.PUBLIC_AI_WORKER_URL as string | undefined)?.trim();
+  const base = fromEnv || DEFAULT_WORKER_ORIGIN;
+  return base.replace(/\/+$/, '');
+}
 
 export function cleanGitHubUsername(raw: string): string {
   return raw
@@ -89,124 +100,46 @@ function humanizeRepoName(name: string): string {
     .trim();
 }
 
-export async function searchGitHubSuggestions(
-  rawQuery: string,
-  signal?: AbortSignal
-): Promise<SearchSuggestionsResult> {
-  const trimmed = rawQuery.trim().replace(/^@/, '');
-  if (trimmed.length < 2) {
-    return { users: [], repos: [] };
+function formatRateLimitMessage(resetEpochSec: number | null): string {
+  if (resetEpochSec && Number.isFinite(resetEpochSec)) {
+    const minsLeft = Math.max(1, Math.ceil((resetEpochSec * 1000 - Date.now()) / 60000));
+    return `GitHub API rate limit reached — resets in ~${minsLeft} min. You can still upload your CV locally.`;
   }
-
-  const urlMatch = trimmed.match(/github\.com\/([a-zA-Z0-9-]+)(?:\/([a-zA-Z0-9._-]+))?/i);
-  const effectiveQuery = urlMatch
-    ? urlMatch[2]
-      ? `${urlMatch[1]}/${urlMatch[2]}`
-      : urlMatch[1]
-    : trimmed;
-
-  const cacheKey = effectiveQuery.toLowerCase();
-  const cached = searchCache.get(cacheKey);
-  if (cached) return cached;
-
-  const headers: HeadersInit = {
-    Accept: 'application/vnd.github+json',
-  };
-
-  const userQuery = urlMatch ? urlMatch[1] : effectiveQuery;
-  const repoQuery = urlMatch && urlMatch[2] ? `${urlMatch[2]} user:${urlMatch[1]}` : effectiveQuery;
-
-  const [usersRes, reposRes] = await Promise.all([
-    fetch(
-      `https://api.github.com/search/users?q=${encodeURIComponent(userQuery)}&per_page=4`,
-      { headers, signal }
-    ),
-    fetch(
-      `https://api.github.com/search/repositories?q=${encodeURIComponent(repoQuery)}&per_page=4`,
-      { headers, signal }
-    ),
-  ]);
-
-  let users: GitHubUserSuggestion[] = [];
-  let repos: GitHubRepoSuggestion[] = [];
-
-  if (usersRes.ok) {
-    const data = (await usersRes.json()) as {
-      items?: Array<{ login: string; avatar_url: string; type: string }>;
-    };
-    users = (data.items ?? []).map((u) => ({
-      login: u.login,
-      avatarUrl: u.avatar_url,
-      type: u.type,
-    }));
-  }
-
-  if (reposRes.ok) {
-    const data = (await reposRes.json()) as {
-      items?: Array<{
-        id: number;
-        name: string;
-        description: string | null;
-        stargazers_count: number;
-        language: string | null;
-        owner: { login: string; avatar_url: string };
-      }>;
-    };
-    repos = (data.items ?? []).map((r) => ({
-      id: r.id,
-      name: r.name,
-      ownerLogin: r.owner.login,
-      ownerAvatar: r.owner.avatar_url,
-      description: r.description || '',
-      stars: r.stargazers_count || 0,
-      language: r.language || '',
-    }));
-  }
-
-  const result = { users, repos };
-  if (usersRes.ok || reposRes.ok) {
-    searchCache.set(cacheKey, result);
-  }
-  return result;
+  return 'GitHub API rate limit reached. Try again in a few minutes or upload your CV locally.';
 }
 
-export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImportResult> {
-  const username = cleanGitHubUsername(rawInput);
-  if (!username) {
-    throw new Error('Please enter a valid GitHub username.');
+function readCachedProfile(username: string): GitHubImportResult | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(`${PROFILE_STORAGE_PREFIX}${username.toLowerCase()}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { expiresAt: number; data: GitHubImportResult };
+    if (!parsed || Date.now() > parsed.expiresAt) {
+      window.localStorage.removeItem(`${PROFILE_STORAGE_PREFIX}${username.toLowerCase()}`);
+      return null;
+    }
+    return parsed.data;
+  } catch {
+    return null;
   }
+}
 
-  const headers: HeadersInit = {
-    Accept: 'application/vnd.github+json',
-  };
-
-  const [userRes, reposRes] = await Promise.all([
-    fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, { headers }),
-    fetch(
-      `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
-      { headers }
-    ),
-  ]);
-
-  if (userRes.status === 404) {
-    throw new Error(
-      `GitHub user "@${username}" was not found. Try picking a matching profile or repository from the search dropdown.`
+function writeCachedProfile(username: string, data: GitHubImportResult): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      `${PROFILE_STORAGE_PREFIX}${username.toLowerCase()}`,
+      JSON.stringify({ expiresAt: Date.now() + PROFILE_CACHE_TTL_MS, data })
     );
+  } catch {
+    // Ignore storage quota / private-mode errors
   }
-  if (userRes.status === 403) {
-    throw new Error(
-      'GitHub public API rate limit reached for this IP. Try again shortly or upload your CV locally.'
-    );
-  }
-  if (!userRes.ok) {
-    throw new Error(`GitHub API returned status ${userRes.status}. Please try again.`);
-  }
+}
 
-  const user = (await userRes.json()) as GitHubUserResponse;
-  const repos: GitHubRepoResponse[] = reposRes.ok
-    ? ((await reposRes.json()) as GitHubRepoResponse[])
-    : [];
-
+function buildImportResult(
+  user: GitHubUserResponse,
+  repos: GitHubRepoResponse[]
+): GitHubImportResult {
   const totalStars = repos.reduce((sum, r) => sum + (r.stargazers_count || 0), 0);
 
   const ownRepos = repos.filter(
@@ -265,7 +198,7 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
     bio: (user.bio || '').replace(/\s+/g, ' ').trim(),
     portfolio: normalizeUrl(user.blog),
     email: user.email || '',
-    twitter: user.twitter_username ? `https://x.com/${user.twitter_username}` : '',
+    twitter: user.twitter_username ? `[https://x.com/$](https://x.com/$){user.twitter_username}` : '',
     publicRepos: user.public_repos,
     followers: user.followers,
     totalStars,
@@ -297,4 +230,208 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
     repoCount: ownRepos.length,
     languageCount: detectedLangs.length,
   };
+}
+
+export async function searchGitHubSuggestions(
+  rawQuery: string,
+  signal?: AbortSignal
+): Promise<SearchSuggestionsResult> {
+  const trimmed = rawQuery.trim().replace(/^@/, '');
+  if (trimmed.length < 3) {
+    return { users: [], repos: [] };
+  }
+
+  const urlMatch = trimmed.match(/github\.com\/([a-zA-Z0-9-]+)(?:\/([a-zA-Z0-9._-]+))?/i);
+  const effectiveQuery = urlMatch
+    ? urlMatch[2]
+      ? `${urlMatch[1]}/${urlMatch[2]}`
+      : urlMatch[1]
+    : trimmed;
+
+  const includeRepos = effectiveQuery.includes('/');
+  const cacheKey = `${effectiveQuery.toLowerCase()}::${includeRepos ? '1' : '0'}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data;
+  }
+
+  // Primary path: Authenticated Cloudflare Worker Proxy + Edge Cache
+  try {
+    const workerUrl = `${getWorkerOrigin()}/github/search?q=${encodeURIComponent(
+      effectiveQuery
+    )}&repos=${includeRepos ? '1' : '0'}`;
+    const res = await fetch(workerUrl, { signal });
+    if (res.ok) {
+      const json = (await res.json()) as {
+        ok?: boolean;
+        users?: GitHubUserSuggestion[];
+        repos?: GitHubRepoSuggestion[];
+      };
+      if (json.ok) {
+        const result: SearchSuggestionsResult = {
+          users: json.users ?? [],
+          repos: json.repos ?? [],
+        };
+        searchCache.set(cacheKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, data: result });
+        return result;
+      }
+    }
+    if (res.status === 429) {
+      return { users: [], repos: [] };
+    }
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    // Fall through to direct GitHub search only on network error
+  }
+
+  // Fallback path: Direct users-only search (repos only if query has "/" or 0 users found)
+  const headers: HeadersInit = { Accept: 'application/vnd.github+json' };
+  const slashParts = effectiveQuery.split('/').filter(Boolean);
+  const userQuery = slashParts[0] || effectiveQuery;
+  const repoQuery =
+    slashParts.length >= 2 ? `${slashParts[1]} user:${slashParts[0]}` : effectiveQuery;
+
+  const usersRes = await fetch(
+    `[https://api.github.com/search/users?q=$](https://api.github.com/search/users?q=$){encodeURIComponent(userQuery)}&per_page=4`,
+    { headers, signal }
+  );
+
+  let users: GitHubUserSuggestion[] = [];
+  if (usersRes.ok) {
+    const data = (await usersRes.json()) as {
+      items?: Array<{ login: string; avatar_url: string; type: string }>;
+    };
+    users = (data.items ?? []).map((u) => ({
+      login: u.login,
+      avatarUrl: u.avatar_url,
+      type: u.type,
+    }));
+  }
+
+  let repos: GitHubRepoSuggestion[] = [];
+  if (includeRepos || users.length === 0) {
+    const reposRes = await fetch(
+      `[https://api.github.com/search/repositories?q=$](https://api.github.com/search/repositories?q=$){encodeURIComponent(repoQuery)}&per_page=4`,
+      { headers, signal }
+    );
+    if (reposRes.ok) {
+      const data = (await reposRes.json()) as {
+        items?: Array<{
+          id: number;
+          name: string;
+          description: string | null;
+          stargazers_count: number;
+          language: string | null;
+          owner: { login: string; avatar_url: string };
+        }>;
+      };
+      repos = (data.items ?? []).map((r) => ({
+        id: r.id,
+        name: r.name,
+        ownerLogin: r.owner.login,
+        ownerAvatar: r.owner.avatar_url,
+        description: r.description || '',
+        stars: r.stargazers_count || 0,
+        language: r.language || '',
+      }));
+    }
+  }
+
+  const result = { users, repos };
+  if (usersRes.ok) {
+    searchCache.set(cacheKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, data: result });
+  }
+  return result;
+}
+
+export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImportResult> {
+  const username = cleanGitHubUsername(rawInput);
+  if (!username) {
+    throw new Error('Please enter a valid GitHub username.');
+  }
+
+  // 1. Instant browser localStorage hit (0 network calls)
+  const localHit = readCachedProfile(username);
+  if (localHit) {
+    return localHit;
+  }
+
+  // 2. Primary path: Authenticated Cloudflare Worker Proxy + Edge Cache (5,000 req/hr)
+  let workerUnavailable = false;
+  try {
+    const workerRes = await fetch(
+      `${getWorkerOrigin()}/github/profile?username=${encodeURIComponent(username)}`
+    );
+
+    const json = (await workerRes.json().catch(() => ({}))) as {
+      ok?: boolean;
+      user?: GitHubUserResponse;
+      repos?: GitHubRepoResponse[];
+      error?: string;
+      resetAt?: number | null;
+    };
+
+    if (workerRes.ok && json.ok && json.user) {
+      const result = buildImportResult(json.user, json.repos ?? []);
+      writeCachedProfile(username, result);
+      if (result.patch.username) {
+        writeCachedProfile(result.patch.username, result);
+      }
+      return result;
+    }
+
+    if (workerRes.status === 404) {
+      throw new Error(
+        `GitHub user "@${username}" was not found. Try picking a matching profile from the search dropdown.`
+      );
+    }
+
+    if (workerRes.status === 429) {
+      throw new Error(formatRateLimitMessage(json.resetAt ?? null));
+    }
+
+    workerUnavailable = true;
+  } catch (err) {
+    if (err instanceof Error && (err.message.includes('not found') || err.message.includes('rate limit'))) {
+      throw err;
+    }
+    workerUnavailable = true;
+  }
+
+  // 3. Fallback path: Direct GitHub public API (only if Worker cannot be reached)
+  if (!workerUnavailable) {
+    throw new Error('Could not fetch GitHub profile. Please try again.');
+  }
+
+  const headers: HeadersInit = { Accept: 'application/vnd.github+json' };
+  const [userRes, reposRes] = await Promise.all([
+    fetch(`[https://api.github.com/users/$](https://api.github.com/users/$){encodeURIComponent(username)}`, { headers }),
+    fetch(
+      `[https://api.github.com/users/$](https://api.github.com/users/$){encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
+      { headers }
+    ),
+  ]);
+
+  if (userRes.status === 404) {
+    throw new Error(
+      `GitHub user "@${username}" was not found. Try picking a matching profile from the search dropdown.`
+    );
+  }
+  if (userRes.status === 403 || userRes.status === 429) {
+    const resetHeader = userRes.headers.get('x-ratelimit-reset');
+    const resetEpoch = resetHeader ? Number.parseInt(resetHeader, 10) : null;
+    throw new Error(formatRateLimitMessage(resetEpoch));
+  }
+  if (!userRes.ok) {
+    throw new Error(`GitHub API returned status ${userRes.status}. Please try again.`);
+  }
+
+  const user = (await userRes.json()) as GitHubUserResponse;
+  const repos: GitHubRepoResponse[] = reposRes.ok
+    ? ((await reposRes.json()) as GitHubRepoResponse[])
+    : [];
+
+  const result = buildImportResult(user, repos);
+  writeCachedProfile(username, result);
+  return result;
 }
