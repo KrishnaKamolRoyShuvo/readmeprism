@@ -191,7 +191,7 @@ export default function ReadmeBuilder() {
     }
 
     const q = usernameInput.trim();
-    if (q.length < 2) {
+    if (q.length < 3) {
       setUserSuggestions([]);
       setRepoSuggestions([]);
       setDropdownOpen(false);
@@ -217,7 +217,7 @@ export default function ReadmeBuilder() {
           setSearchingSuggestions(false);
         }
       }
-    }, 520);
+    }, 750);
 
     return () => {
       controller.abort();
@@ -236,11 +236,13 @@ export default function ReadmeBuilder() {
     }));
   };
 
+
   const applyTemplate = (templateId: TemplateId) => {
     const tpl = TEMPLATE_PRESETS.find((t) => t.id === templateId);
     if (!tpl) return;
     setProfile((prev) => ({
       ...prev,
+      clonedBlueprint: null,
       theme: { ...tpl.theme },
       design: {
         ...tpl.design,
@@ -261,16 +263,33 @@ export default function ReadmeBuilder() {
               bannerBg: modeTheme.bannerBg,
             };
 
+      const nextBlueprint = prev.clonedBlueprint
+        ? {
+            ...prev.clonedBlueprint,
+            surfaceMode: mode,
+            palette: {
+              ...prev.clonedBlueprint.palette,
+              canvasBg: mode === 'light' ? '#FFFFFF' : '#0D1117',
+              cardBg: mode === 'light' ? '#F6F8FA' : '#161B22',
+              border: mode === 'light' ? '#D0D7DE' : '#30363D',
+              text: mode === 'light' ? '#1F2328' : '#E6EDF3',
+              muted: mode === 'light' ? '#656D76' : '#8B949E',
+              badgeLabelBg: mode === 'light' ? '#57606A' : '#555555',
+            },
+          }
+        : prev.clonedBlueprint;
+
       return {
         ...prev,
         theme: nextTheme,
         design: { ...prev.design, surfaceMode: mode },
+        clonedBlueprint: nextBlueprint,
       };
     });
   };
 
   const loadKrishnaDemo = () => {
-    setProfile({ ...KRISHNA_SHOWCASE_PROFILE });
+    setProfile({ ...KRISHNA_SHOWCASE_PROFILE, clonedBlueprint: null });
     skipNextSearchRef.current = true;
     setUsernameInput(KRISHNA_SHOWCASE_PROFILE.username);
     setNotice({
@@ -411,6 +430,7 @@ export default function ReadmeBuilder() {
         ...prev,
         theme: { ...result.theme },
         design: { ...prev.design, ...result.designPatch },
+        clonedBlueprint: result.blueprint ?? null,
       }));
       setActiveTab('theme');
       setNotice({ type: 'success', text: result.summary });
@@ -1329,6 +1349,28 @@ export default function ReadmeBuilder() {
                 </button>
               </div>
 
+              {profile.clonedBlueprint && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#10B981]/40 bg-[#10B981]/10 px-3.5 py-2.5">
+                  <div className="space-y-0.5">
+                    <div className="font-mono text-xs font-bold text-[#059669] dark:text-[#34D399]">
+                      ● Cloned Blueprint Active: {profile.clonedBlueprint.name}
+                    </div>
+                    <p className="text-[11px] text-[#656D76] dark:text-[#8B949E]">
+                      Layout mode: <span className="font-mono">{profile.clonedBlueprint.layoutKind}</span> · Populated with your live profile data. Pick any template below to exit clone mode.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setProfile((prev) => ({ ...prev, clonedBlueprint: null }))
+                    }
+                    className="shrink-0 px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] bg-[#FFFFFF] dark:bg-[#0D1117] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1] dark:hover:border-[#818CF8] transition-colors"
+                  >
+                    Exit Clone Mode
+                  </button>
+                </div>
+              )}
+
               {/* 1. Curated Templates */}
               <div>
                 <div className="flex items-center justify-between mb-2.5">
@@ -1342,7 +1384,7 @@ export default function ReadmeBuilder() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
                   {TEMPLATE_PRESETS.map((tpl) => {
-                    const active = profile.design.templateId === tpl.id;
+                    const active = !profile.clonedBlueprint && profile.design.templateId === tpl.id;
                     const isCreator = tpl.id === 'krishna-template';
                     return (
                       <button
