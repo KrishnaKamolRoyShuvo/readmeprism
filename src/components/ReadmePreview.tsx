@@ -17,6 +17,8 @@ import { resolveDropdownValue, type ProfileData, type SurfaceMode } from '../lib
 import { generateReadmeBundle } from '../lib/svgEngine';
 import { downloadReadmeZip } from '../lib/zipExport';
 import { getGreetingFirstName } from '../lib/brandIcons';
+import { generateClonedReadmeBundle } from '../lib/blueprintEngine';
+import ClonedBlueprintPreview from './ClonedBlueprintPreview';
 
 interface ReadmePreviewProps {
   profile: ProfileData;
@@ -38,8 +40,11 @@ export default function ReadmePreview({
   const [downloadedFile, setDownloadedFile] = useState('');
   const [lofiGifDataUri, setLofiGifDataUri] = useState<string | undefined>(undefined);
 
-  // Synced directly with the active template's Day/Night palette
-  const ghCanvas: SurfaceMode = profile.design.surfaceMode;
+
+  const clonedBlueprint = profile.clonedBlueprint ?? null;
+  // Synced directly with the active blueprint or template's Day/Night palette
+  const ghCanvas: SurfaceMode =
+    clonedBlueprint?.surfaceMode ?? profile.design.surfaceMode;
 
   useEffect(() => {
     let active = true;
