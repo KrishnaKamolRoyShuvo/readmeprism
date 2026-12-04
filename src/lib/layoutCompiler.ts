@@ -1,0 +1,371 @@
+import type { ProfileData, SurfaceMode } from './types';
+import {
+  ROW_HTML_PERCENTAGES,
+  ROW_SLOT_SIZES,
+  type LayoutDocument,
+  type LayoutRow,
+  type SlotSizeKey,
+  type WidgetNode,
+} from './layoutTypes';
+import {
+  buildAssetZipPath,
+  dataUrlToUint8Array,
+  type StoredMediaRecord,
+} from './mediaStore';
+import {
+  getSlotWidth,
+  makeSvgUid,
+  renderWidget,
+  resolveSurfacePalette,
+  type WidgetRenderOutput,
+} from './widgets';
+import type { GeneratedBundle } from './svgEngine';
+
+export interface CompiledSlotPreview {
+  widget: WidgetNode;
+  slotSize: SlotSizeKey;
+  widthPercent: number;
+  kind: 'svg' | 'markdown';
+  altText: string;
+  assetPath?: string;
+  darkAssetPath?: string;
+  lightAssetPath?: string;
+  /** Active surfaceMode SVG markup for instant in-browser live preview */
+  svg?: string;
+  markdown?: string;
+  href?: string;
+  usedMediaIds: string[];
+}
+
+export interface CompiledRowPreview {
+  row: LayoutRow;
+  slots: CompiledSlotPreview[];
+}
+
+export interface CompiledLayoutBundle extends GeneratedBundle {
+  /** Uploaded binary media (PNG/JPG/WEBP/GIF/SVG) mapped to relative ZIP paths */
+  binaryAssets: Record<string, Uint8Array>;
+  /** Structured rows for 1:1 Studio live preview & Drag-and-Drop canvas */
+  renderedRows: CompiledRowPreview[];
+  /** Pre-export GitHub compatibility diagnostics */
+  warnings: string[];
+  stats: {
+    rowCount: number;
+    widgetCount: number;
+    svgCount: number;
+    mediaCount: number;
+  };
+}
+
+const SILENT_ATTRIBUTION =
+  'Crafted with ReadmePrism (https://' + 'krishnakamolroyshuvo.github.io/readmeprism/)';
+
+function escapeAttr(input: string): string {
+  return String(input || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function sanitizeAssetSlug(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase() || 'widget';
+}
+
+function buildImgTag(
+  src: string,
+  alt: string,
+  href?: string,
+  indent = ''
+): string {
+  const img = `<img src="./${src}" alt="${escapeAttr(alt)}" width="100%" />`;
+  if (href && href.trim()) {
+    return `${indent}<a href="${escapeAttr(href.trim())}" target="_blank" rel="noopener noreferrer">${img}</a>`;
+  }
+  return `${indent}${img}`;
+}
+
+function buildPictureBlock(
+  darkPath: string,
+  lightPath: string,
+  fallbackPath: string,
+  alt: string,
+  href?: string,
+  indent = ''
+): string {
+  const inner = [
+    `${indent}<picture>`,
+    `${indent}  <source media="(prefers-color-scheme: dark)" srcset="./${darkPath}" />`,
+    `${indent}  <source media="(prefers-color-scheme: light)" srcset="./${lightPath}" />`,
+    `${indent}  <img src="./${fallbackPath}" alt="${escapeAttr(alt)}" width="100%" />`,
+    `${indent}</picture>`,
+  ].join('\n');
+
+  if (href && href.trim()) {
+    return `${indent}<a href="${escapeAttr(href.trim())}" target="_blank" rel="noopener noreferrer">\n${inner}\n${indent}</a>`;
+  }
+  return inner;
+}
+
+/**
+ * Returns every IndexedDB media ID referenced anywhere inside a LayoutDocument.
+ */
+export function collectDocumentMediaIds(doc: LayoutDocument): string[] {
+  const ids = new Set<string>();
+  if (doc.heroMediaId) ids.add(doc.heroMediaId);
+  if (doc.avatarMediaId) ids.add(doc.avatarMediaId);
+  for (const row of doc.rows) {
+    for (const widget of row.slots) {
+      if (widget.mediaAssetId) ids.add(widget.mediaAssetId);
+    }
+  }
+  return [...ids];
+}
+
+function renderSlotForSurface(
+  profile: ProfileData,
+  doc: LayoutDocument,
+  widget: WidgetNode,
+  slotSize: SlotSizeKey,
+  targetSurface: SurfaceMode,
+  mediaMap: Record<string, StoredMediaRecord>,
+  indexSeed: string
+): WidgetRenderOutput {
+  const palette = resolveSurfacePalette(doc.palette, doc.surfaceMode, targetSurface);
+  return renderWidget({
+    profile,
+    doc,
+    widget,
+    slotSize,
+    width: getSlotWidth(slotSize),
+    surfaceMode: targetSurface,
+    palette,
+    mediaMap,
+    uid: makeSvgUid(widget.type, `${widget.id}-${indexSeed}`, targetSurface),
+  });
+}
+
+/**
+ * Compiles any LayoutDocument + ProfileData + local IndexedDB media map
+ * into a complete, GitHub-safe README bundle ready for live preview or ZIP export.
+ */
+export function compileLayoutDocument(
+  profile: ProfileData,
+  doc: LayoutDocument,
+  mediaMap: Record<string, StoredMediaRecord> = {}
+): CompiledLayoutBundle {
+  const assets: Record<string, string> = {};
+  const binaryAssets: Record<string, Uint8Array> = {};
+  const renderedRows: CompiledRowPreview[] = [];
+  const warnings: string[] = [];
+  const markdownBlocks: string[] = [`<!-- ${SILENT_ATTRIBUTION} -->`];
+  const referencedMediaIds = new Set<string>();
+
+  let totalWidgets = 0;
+
+  doc.rows.forEach((row, rowIdx) => {
+    const activeSlots = row.slots.slice(0, row.layout === 'full' ? 1 : 2);
+    if (activeSlots.length === 0) return;
+
+    const effectiveLayout = activeSlots.length === 1 ? 'full' : row.layout;
+    const slotSizes = ROW_SLOT_SIZES[effectiveLayout];
+    const widthPercents = ROW_HTML_PERCENTAGES[effectiveLayout];
+    const compiledSlots: CompiledSlotPreview[] = [];
+    const cellHtmlFragments: string[] = [];
+
+    activeSlots.forEach((widget, slotIdx) => {
+      totalWidgets += 1;
+      const slotSize = slotSizes[slotIdx] ?? 'full';
+      const widthPercent = widthPercents[slotIdx] ?? 100;
+      const seed = `r${rowIdx + 1}c${slotIdx + 1}`;
+
+      const primaryOut = renderSlotForSurface(
+        profile,
+        doc,
+        widget,
+        slotSize,
+        doc.surfaceMode,
+        mediaMap,
+        seed
+      );
+
+      const usedMediaIds = primaryOut.usedMediaIds ?? [];
+      for (const id of usedMediaIds) referencedMediaIds.add(id);
+
+      if (widget.mediaAssetId && !mediaMap[widget.mediaAssetId]) {
+        warnings.push(
+          `Uploaded media for "${widget.title || widget.type}" was not found in local storage — re-upload it before exporting.`
+        );
+      }
+
+      if (primaryOut.kind === 'markdown') {
+        const md = (primaryOut.markdown || '').trim();
+        compiledSlots.push({
+          widget,
+          slotSize,
+          widthPercent,
+          kind: 'markdown',
+          altText: primaryOut.altText,
+          markdown: md,
+          href: primaryOut.href,
+          usedMediaIds,
+        });
+        if (md) {
+          cellHtmlFragments.push(md);
+        }
+        return;
+      }
+
+      // Self-hosted animated SVG widget
+      const slug = sanitizeAssetSlug(`${rowIdx + 1}-${slotIdx + 1}-${widget.type}`);
+
+      if (doc.exportDualTheme) {
+        const darkOut =
+          doc.surfaceMode === 'dark'
+            ? primaryOut
+            : renderSlotForSurface(profile, doc, widget, slotSize, 'dark', mediaMap, seed);
+        const lightOut =
+          doc.surfaceMode === 'light'
+            ? primaryOut
+            : renderSlotForSurface(profile, doc, widget, slotSize, 'light', mediaMap, seed);
+
+        const darkPath = `assets/${slug}-dark.svg`;
+        const lightPath = `assets/${slug}-light.svg`;
+        if (darkOut.svg) assets[darkPath] = darkOut.svg;
+        if (lightOut.svg) assets[lightPath] = lightOut.svg;
+
+        const fallbackPath = doc.surfaceMode === 'dark' ? darkPath : lightPath;
+        compiledSlots.push({
+          widget,
+          slotSize,
+          widthPercent,
+          kind: 'svg',
+          altText: primaryOut.altText,
+          assetPath: fallbackPath,
+          darkAssetPath: darkPath,
+          lightAssetPath: lightPath,
+          svg: primaryOut.svg,
+          href: primaryOut.href,
+          usedMediaIds,
+        });
+
+        cellHtmlFragments.push(
+          buildPictureBlock(
+            darkPath,
+            lightPath,
+            fallbackPath,
+            primaryOut.altText,
+            primaryOut.href,
+            effectiveLayout === 'full' ? '  ' : '      '
+          )
+        );
+      } else {
+        const assetPath = `assets/${slug}.svg`;
+        if (primaryOut.svg) {
+          assets[assetPath] = primaryOut.svg;
+        }
+        compiledSlots.push({
+          widget,
+          slotSize,
+          widthPercent,
+          kind: 'svg',
+          altText: primaryOut.altText,
+          assetPath,
+          svg: primaryOut.svg,
+          href: primaryOut.href,
+          usedMediaIds,
+        });
+
+        cellHtmlFragments.push(
+          buildImgTag(
+            assetPath,
+            primaryOut.altText,
+            primaryOut.href,
+            effectiveLayout === 'full' ? '  ' : '      '
+          )
+        );
+      }
+    });
+
+    if (compiledSlots.length === 0) return;
+    renderedRows.push({ row, slots: compiledSlots });
+
+    if (effectiveLayout === 'full') {
+      const slot = compiledSlots[0];
+      const fragment = cellHtmlFragments[0];
+      if (!fragment) return;
+
+      if (slot.kind === 'markdown') {
+        markdownBlocks.push(fragment);
+      } else {
+        const alignAttr = (slot.widget.align ?? doc.alignment) === 'center' ? 'center' : 'left';
+        markdownBlocks.push(`<p align="${alignAttr}">\n${fragment}\n</p>`);
+      }
+    } else {
+      // Split 2-column GitHub-safe HTML table (50/50, 60/40, or 40/60)
+      const tds = compiledSlots.map((slot, idx) => {
+        const pct = slot.widthPercent;
+        const fragment = cellHtmlFragments[idx] || '';
+        if (!fragment) {
+          return `    <td width="${pct}%" valign="top"></td>`;
+        }
+        if (slot.kind === 'markdown') {
+          return `    <td width="${pct}%" valign="top">\n\n${fragment}\n\n    </td>`;
+        }
+        return `    <td width="${pct}%" valign="top" align="center">\n${fragment}\n    </td>`;
+      });
+
+      markdownBlocks.push(`<table>\n  <tr>\n${tds.join('\n')}\n  </tr>\n</table>`);
+    }
+  });
+
+  // Bundle all referenced user media from IndexedDB into binaryAssets
+  for (const mediaId of referencedMediaIds) {
+    const rec = mediaMap[mediaId];
+    if (!rec) continue;
+    const zipPath = buildAssetZipPath(rec.ref);
+    const bytes = dataUrlToUint8Array(rec.dataUrl);
+    if (bytes.byteLength > 0) {
+      binaryAssets[zipPath] = bytes;
+    }
+    if (rec.ref.mimeType === 'image/gif' && rec.ref.sizeBytes > 4.5 * 1024 * 1024) {
+      warnings.push(
+        `GIF "${rec.ref.filename}" is ${(rec.ref.sizeBytes / (1024 * 1024)).toFixed(1)} MB — close to GitHub Camo's 5 MB display limit.`
+      );
+    }
+  }
+
+  // Quick URL sanity warning on user links
+  const urlChecks: Array<[string, string]> = [
+    ['Portfolio', profile.portfolio],
+    ['LinkedIn', profile.linkedin],
+    ['X / Twitter', profile.twitter],
+  ];
+  for (const [label, rawUrl] of urlChecks) {
+    const trimmed = rawUrl.trim();
+    if (trimmed && !/^https?:\/\//i.test(trimmed)) {
+      warnings.push(`${label} URL ("${trimmed}") should start with https:// so GitHub links work properly.`);
+    }
+  }
+
+  const readmeMarkdown =
+    markdownBlocks
+      .filter((b) => b.trim().length > 0)
+      .join('\n\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim() + '\n';
+
+  return {
+    readmeMarkdown,
+    assets,
+    binaryAssets,
+    renderedRows,
+    warnings,
+    stats: {
+      rowCount: renderedRows.length,
+      widgetCount: totalWidgets,
+      svgCount: Object.keys(assets).length,
+      mediaCount: Object.keys(binaryAssets).length,
+    },
+  };
+}
