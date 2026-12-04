@@ -1,0 +1,764 @@
+import type { ProfileData } from '../types';
+import type { LanguageBreakdownItem } from '../layoutTypes';
+import {
+  buildTextSpacingAttrs,
+  escapeXml,
+  getFontStack,
+  scaledFont,
+  truncateText,
+  wrapAnimatedSvgCard,
+  type WidgetRenderContext,
+  type WidgetRenderOutput,
+} from './svgPrimitives';
+
+interface ResolvedLanguageMetric {
+  name: string;
+  percent: number;
+  bytes?: number;
+  color: string;
+}
+
+const FALLBACK_LANG_COLORS = [
+  '#6366F1',
+  '#10B981',
+  '#38BDF8',
+  '#F59E0B',
+  '#EC4899',
+  '#A855F7',
+  '#EF4444',
+  '#14B8A6',
+];
+
+function formatCompactBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '';
+  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} KB`;
+  return `${bytes} B`;
+}
+
+function formatCompactNumber(num: number): string {
+  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
+  if (num >= 10_000) return `${(num / 1_000).toFixed(1)}k`;
+  return num.toLocaleString('en-US');
+}
+
+function resolveWeightedLanguages(
+  profile: ProfileData,
+  primaryColor: string,
+  accentColor: string
+): ResolvedLanguageMetric[] {
+  const paletteCycle = [primaryColor, accentColor, ...FALLBACK_LANG_COLORS];
+
+  const breakdown: LanguageBreakdownItem[] = Array.isArray(profile.languageBreakdown)
+    ? profile.languageBreakdown
+    : [];
+  if (breakdown.length > 0) {
+    return breakdown.slice(0, 6).map((item, idx) => ({
+      name: item.name,
+      percent: item.percent,
+      bytes: item.bytes,
+      color: item.color || paletteCycle[idx % paletteCycle.length],
+    }));
+  }
+
+  if (Array.isArray(profile.languageStats) && profile.languageStats.length > 0) {
+    return profile.languageStats.slice(0, 6).map((item, idx) => ({
+      name: item.name,
+      percent: item.percent,
+      bytes: item.bytes,
+      color: item.color || paletteCycle[idx % paletteCycle.length],
+    }));
+  }
+
+  // Fallback only to the user's own listed skills (never dummy languages)
+  const ownSkills = profile.skills.map((s) => s.trim()).filter(Boolean).slice(0, 5);
+  if (ownSkills.length === 0) return [];
+  const equalPct = Math.round((100 / ownSkills.length) * 10) / 10;
+  return ownSkills.map((name, idx) => ({
+    name,
+    percent: equalPct,
+    color: paletteCycle[idx % paletteCycle.length],
+  }));
+}
+
+function computeDeveloperRank(profile: ProfileData): { grade: string; fillRatio: number } {
+  const contrib = profile.contributions;
+  const score =
+    (contrib?.totalContributions ?? 0) * 1.2 +
+    (contrib?.totalPRs ?? 0) * 10 +
+    profile.totalStars * 8 +
+    profile.publicRepos * 4 +
+    profile.followers * 3;
+
+  if (score >= 1200) return { grade: 'S', fillRatio: 0.94 };
+  if (score >= 550) return { grade: 'A+', fillRatio: 0.86 };
+  if (score >= 220) return { grade: 'A', fillRatio: 0.78 };
+  if (score >= 80) return { grade: 'B+', fillRatio: 0.68 };
+  return { grade: 'B', fillRatio: 0.56 };
+}
+
+/* ============================================================================
+   1. GITHUB STATS CARD WIDGET (REAL GRAPHQL COMMITS / PRS / STARS / RANK)
+   ============================================================================ */
+
+export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
+  const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const spacingAttrs = buildTextSpacingAttrs(doc.typography);
+  const contrib = profile.contributions;
+  const displayName = truncateText(
+    profile.name.trim() || profile.username.trim() || 'Developer',
+    width >= 480 ? 28 : 20
+  );
+  const heading = widget.title?.trim() || `${displayName}'s GitHub Stats`;
+
+  /* --- Variant: kpi-strip (4 horizontal tiles on wider slots) --- */
+  if (widget.variant === 'kpi-strip' && width >= 500) {
+    const height = 114;
+    const padX = 16;
+    const gap = 12;
+    const tileW = Math.floor((width - padX * 2 - gap * 3) / 4);
+    const items = contrib
+      ? [
+          { val: formatCompactNumber(contrib.totalContributions), lbl: 'Contributions (1y)', color: palette.primary },
+          { val: formatCompactNumber(contrib.totalCommits), lbl: 'Total Commits', color: palette.accent },
+          { val: formatCompactNumber(profile.publicRepos), lbl: 'Repositories', color: palette.primary },
+          { val: `${contrib.currentStreak}d`, lbl: 'Active Streak', color: palette.accent },
+        ]
+      : [
+          { val: formatCompactNumber(profile.publicRepos), lbl: 'Public Repos', color: palette.primary },
+          { val: formatCompactNumber(profile.skills.length), lbl: 'Core Skills', color: palette.accent },
+          { val: formatCompactNumber(profile.totalStars), lbl: 'Stars Earned', color: palette.primary },
+          { val: formatCompactNumber(profile.followers), lbl: 'Followers', color: palette.accent },
+        ];
+
+    const tiles = items
+      .map((item, idx) => {
+        const x = padX + idx * (tileW + gap);
+        return `
+    <rect x="${x}" y="16" width="${tileW}" height="82" rx="10" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
+    <text x="${x + Math.round(tileW / 2)}" y="56" text-anchor="middle" fill="${item.color}" font-family="${fonts.mono}" font-size="${scaledFont(23, doc.typography)}" font-weight="800">${escapeXml(item.val)}</text>
+    <text x="${x + Math.round(tileW / 2)}" y="80" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="11.5">${escapeXml(item.lbl)}</text>`;
+      })
+      .join('');
+
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        body: tiles,
+      }),
+    };
+  }
+
+  /* --- Default Variant: telemetry-card (responsive for 850 / 510 / 415 / 330) --- */
+  const height = 202;
+  const isCompact = width < 460;
+  const padX = isCompact ? 18 : 26;
+  const ringR = isCompact ? 30 : 40;
+  const ringCx = width - (isCompact ? 52 : 76);
+  const ringCy = 118;
+  const valueX = ringCx - ringR - (isCompact ? 18 : 30);
+
+  const rows: Array<[string, string]> = contrib
+    ? [
+        ['Total Contributions (1y):', formatCompactNumber(contrib.totalContributions)],
+        ['Commits (Past Year):', formatCompactNumber(contrib.totalCommits)],
+        ['Pull Requests & Issues:', `${contrib.totalPRs} PRs · ${contrib.totalIssues} Issues`],
+        ['Public Repositories:', formatCompactNumber(profile.publicRepos)],
+        ['Stars & Followers:', `${profile.totalStars} ★ · ${profile.followers} fans`],
+      ]
+    : [
+        ['Public Repositories:', formatCompactNumber(profile.publicRepos)],
+        ['Total Stars Earned:', formatCompactNumber(profile.totalStars)],
+        ['GitHub Followers:', formatCompactNumber(profile.followers)],
+        ['Featured Projects:', String(profile.projects.length)],
+        ['Core Tech Stack:', `${profile.skills.length} skills`],
+      ];
+
+  const { grade, fillRatio } = computeDeveloperRank(profile);
+  const circumference = Math.round(2 * Math.PI * ringR);
+  const targetOffset = Math.round(circumference * (1 - fillRatio));
+  const ringCss = doc.animation.enabled
+    ? `@keyframes ${uid}-ring { from { stroke-dashoffset: ${circumference}; } to { stroke-dashoffset: ${targetOffset}; } } .${uid}-arc { animation: ${uid}-ring 1.3s ease-out forwards; }`
+    : '';
+
+  const rowFont = scaledFont(isCompact ? 11.5 : 13, doc.typography);
+  const rowsSvg = rows
+    .map(([label, val], idx) => {
+      const y = 76 + idx * 24;
+      const maxLabelChars = isCompact ? 20 : 28;
+      return `
+  <circle cx="${padX + 4}" cy="${y - 4}" r="2.5" fill="${idx % 2 === 0 ? palette.primary : palette.accent}"/>
+  <text x="${padX + 14}" y="${y}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${rowFont}" font-weight="600">${escapeXml(truncateText(label, maxLabelChars))}</text>
+  <text x="${valueX}" y="${y}" text-anchor="end" fill="${palette.text}" font-family="${fonts.mono}" font-size="${rowFont}" font-weight="700">${escapeXml(val)}</text>`;
+    })
+    .join('');
+
+  const body = `
+  <text x="${padX}" y="38" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(isCompact ? 14.5 : 16.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>
+  <line x1="${padX}" y1="50" x2="${width - padX}" y2="50" stroke="${palette.border}"/>
+  ${rowsSvg}
+  <circle cx="${ringCx}" cy="${ringCy}" r="${ringR}" fill="none" stroke="${palette.border}" stroke-width="5.5"/>
+  <circle class="${uid}-arc" cx="${ringCx}" cy="${ringCy}" r="${ringR}" fill="none" stroke="url(#${uid}-grad)" stroke-width="5.5" stroke-dasharray="${circumference}" stroke-dashoffset="${targetOffset}" stroke-linecap="round" transform="rotate(-90 ${ringCx} ${ringCy})"/>
+  <text x="${ringCx}" y="${ringCy + (isCompact ? 7 : 9)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(isCompact ? 20 : 24, doc.typography)}" font-weight="800">${grade}</text>
+  <text x="${ringCx}" y="${ringCy + ringR + 18}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="9.5">RANK</text>`;
+
+  return {
+    kind: 'svg',
+    altText: heading,
+    svg: wrapAnimatedSvgCard({
+      uid,
+      width,
+      height,
+      ariaLabel: heading,
+      palette,
+      typography: doc.typography,
+      animation: doc.animation,
+      surfaceMode,
+      extraStyles: ringCss,
+      body,
+    }),
+  };
+}
+
+/* ============================================================================
+   2. STREAK COUNTER WIDGET (REAL GRAPHQL TOTAL / CURRENT / LONGEST STREAK)
+   ============================================================================ */
+
+export function renderStreakWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
+  const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const contrib = profile.contributions;
+  const heading = widget.title?.trim() || 'Contribution Streak';
+
+  const height = 202;
+  const isNarrow = width < 380;
+  const colW = width / 3;
+  const cx1 = Math.round(colW * 0.5);
+  const cx2 = Math.round(colW * 1.5);
+  const cx3 = Math.round(colW * 2.5);
+  const div1 = Math.round(colW);
+  const div2 = Math.round(colW * 2);
+
+  const ringR = isNarrow ? 25 : width >= 500 ? 36 : 31;
+  const bigNumSize = scaledFont(isNarrow ? 22 : width >= 500 ? 30 : 26, doc.typography);
+  const centerNumSize = scaledFont(isNarrow ? 19 : width >= 500 ? 25 : 22, doc.typography);
+  const lblSize = scaledFont(isNarrow ? 10.5 : 12, doc.typography);
+  const subSize = isNarrow ? 9.5 : 10.5;
+
+  const leftVal = contrib
+    ? formatCompactNumber(contrib.totalContributions)
+    : formatCompactNumber(profile.publicRepos);
+  const leftLabel = contrib ? 'Total Contribs' : 'Public Repos';
+  const leftSub = contrib ? 'Past 12 Months' : 'Active Portfolio';
+
+  const midVal = contrib ? String(contrib.currentStreak) : String(profile.skills.length);
+  const midLabel = contrib ? 'Current Streak' : 'Core Skills';
+  const midSub = contrib ? (contrib.currentStreak === 1 ? '1 active day' : `${contrib.currentStreak} days`) : 'Tracked Stack';
+
+  const rightVal = contrib
+    ? String(contrib.longestStreak)
+    : formatCompactNumber(profile.totalStars + profile.followers);
+  const rightLabel = contrib ? 'Longest Streak' : 'Stars & Fans';
+  const rightSub = contrib ? '1-Year Best' : 'GitHub Reach';
+
+  const glowCss = doc.animation.enabled
+    ? `@keyframes ${uid}-flame { 0%,100% { stroke-opacity: 0.72; } 50% { stroke-opacity: 1; } } .${uid}-streak-ring { animation: ${uid}-flame 2.8s ease-in-out infinite; }`
+    : '';
+
+  const body = `
+  <line x1="${div1}" y1="30" x2="${div1}" y2="${height - 30}" stroke="${palette.border}" stroke-width="1"/>
+  <line x1="${div2}" y1="30" x2="${div2}" y2="${height - 30}" stroke="${palette.border}" stroke-width="1"/>
+
+  <text x="${cx1}" y="94" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${bigNumSize}" font-weight="800">${escapeXml(leftVal)}</text>
+  <text x="${cx1}" y="128" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${lblSize}" font-weight="600">${escapeXml(leftLabel)}</text>
+  <text x="${cx1}" y="148" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${subSize}">${escapeXml(leftSub)}</text>
+
+  <circle cx="${cx2}" cy="82" r="${ringR}" fill="none" stroke="${palette.border}" stroke-width="4.5"/>
+  <circle class="${uid}-streak-ring" cx="${cx2}" cy="82" r="${ringR}" fill="none" stroke="url(#${uid}-grad)" stroke-width="4.5"/>
+  <circle cx="${cx2}" cy="${82 - ringR}" r="4.5" fill="${palette.accent}"/>
+  <text x="${cx2}" y="${82 + Math.round(centerNumSize * 0.34)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${centerNumSize}" font-weight="800">${escapeXml(midVal)}</text>
+  <text x="${cx2}" y="136" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.body}" font-size="${lblSize}" font-weight="700">${escapeXml(midLabel)}</text>
+  <text x="${cx2}" y="156" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${subSize}">${escapeXml(midSub)}</text>
+
+  <text x="${cx3}" y="94" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${bigNumSize}" font-weight="800">${escapeXml(rightVal)}</text>
+  <text x="${cx3}" y="128" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${lblSize}" font-weight="600">${escapeXml(rightLabel)}</text>
+  <text x="${cx3}" y="148" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${subSize}">${escapeXml(rightSub)}</text>`;
+
+  return {
+    kind: 'svg',
+    altText: heading,
+    svg: wrapAnimatedSvgCard({
+      uid,
+      width,
+      height,
+      ariaLabel: heading,
+      palette,
+      typography: doc.typography,
+      animation: doc.animation,
+      surfaceMode,
+      extraStyles: glowCss,
+      body,
+    }),
+  };
+}
+
+/* ============================================================================
+   3. CONTRIBUTION ACTIVITY LINE GRAPH (REAL 30-DAY DAILY COMMIT CURVE)
+   ============================================================================ */
+
+export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
+  const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const spacingAttrs = buildTextSpacingAttrs(doc.typography);
+  const displayName = truncateText(
+    profile.name.trim() || profile.username.trim() || 'Developer',
+    24
+  );
+  const heading = widget.title?.trim() || `${displayName}'s 30-Day Contribution Graph`;
+  const recent = profile.contributions?.recentDays ?? [];
+
+  const height = 220;
+  const padL = width >= 480 ? 48 : 34;
+  const padR = 24;
+  const topY = 66;
+  const baseY = 170;
+  const plotW = Math.max(120, width - padL - padR);
+  const plotH = baseY - topY;
+
+  if (recent.length < 2) {
+    const body = `
+    <text x="${Math.round(width / 2)}" y="38" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+    <line x1="${padL}" y1="${baseY}" x2="${width - padR}" y2="${baseY}" stroke="${palette.border}" stroke-dasharray="4 4"/>
+    <text x="${Math.round(width / 2)}" y="118" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12.5">Import your GitHub profile to load your real 30-day commit curve.</text>
+    <text x="${Math.round(width / 2)}" y="142" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11">${profile.publicRepos} repositories · ${profile.totalStars} stars</text>`;
+
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        body,
+      }),
+    };
+  }
+
+  const maxCount = Math.max(...recent.map((d) => d.count), 1);
+  const total30 = recent.reduce((sum, d) => sum + d.count, 0);
+  const stepX = plotW / (recent.length - 1);
+
+  const coords = recent.map((d, i) => ({
+    x: padL + i * stepX,
+    y: baseY - (d.count / maxCount) * plotH,
+    count: d.count,
+    date: d.date,
+  }));
+
+  const linePath = coords
+    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+    .join(' ');
+  const areaPath = `${linePath} L ${(padL + plotW).toFixed(1)} ${baseY} L ${padL} ${baseY} Z`;
+
+  const gridLines = [0, 0.5, 1]
+    .map((frac) => {
+      const y = Math.round(baseY - frac * plotH);
+      const tickVal = Math.round(maxCount * frac);
+      return `
+  <line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="${palette.border}" stroke-opacity="0.55" stroke-width="1"/>
+  <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="9.5">${tickVal}</text>`;
+    })
+    .join('');
+
+  // Show dots at peak & non-zero points (thin out on narrow widths)
+  const dotStep = width >= 600 ? 1 : 2;
+  const dots = coords
+    .filter((_, idx) => idx % dotStep === 0 || idx === coords.length - 1)
+    .map(
+      (p) =>
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.count === maxCount && p.count > 0 ? 4 : 2.6}" fill="${p.count === maxCount && p.count > 0 ? palette.accent : palette.text}" stroke="${palette.cardBg}" stroke-width="1.2"/>`
+    )
+    .join('');
+
+  const startLabel = recent[0]?.date?.slice(5) || '';
+  const midLabel = recent[Math.floor(recent.length / 2)]?.date?.slice(5) || '';
+  const endLabel = recent[recent.length - 1]?.date?.slice(5) || '';
+
+  const extraDefs = `
+  <linearGradient id="${uid}-area" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="${palette.primary}" stop-opacity="0.34"/>
+    <stop offset="100%" stop-color="${palette.primary}" stop-opacity="0.02"/>
+  </linearGradient>`;
+
+  const drawCss = doc.animation.enabled
+    ? `@keyframes ${uid}-draw { from { stroke-dashoffset: 1600; } to { stroke-dashoffset: 0; } } .${uid}-curve { stroke-dasharray: 1600; animation: ${uid}-draw 1.8s ease-out forwards; }`
+    : '';
+
+  const body = `
+  <text x="${padL}" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(width >= 480 ? 15 : 13.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(heading, width >= 480 ? 44 : 28))}</text>
+  <text x="${width - padR}" y="36" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700">${total30} in 30d</text>
+  ${gridLines}
+  <path d="${areaPath}" fill="url(#${uid}-area)"/>
+  <path class="${uid}-curve" d="${linePath}" fill="none" stroke="url(#${uid}-grad)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  ${dots}
+  <text x="${padL}" y="192" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${escapeXml(startLabel)}</text>
+  <text x="${Math.round(padL + plotW / 2)}" y="192" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${escapeXml(midLabel)}</text>
+  <text x="${width - padR}" y="192" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${escapeXml(endLabel)}</text>`;
+
+  return {
+    kind: 'svg',
+    altText: heading,
+    svg: wrapAnimatedSvgCard({
+      uid,
+      width,
+      height,
+      ariaLabel: heading,
+      palette,
+      typography: doc.typography,
+      animation: doc.animation,
+      surfaceMode,
+      extraDefs,
+      extraStyles: drawCss,
+      body,
+    }),
+  };
+}
+
+/* ============================================================================
+   4. 52-WEEK CONTRIBUTION HEATMAP TABLE (REAL GRAPHQL CALENDAR GRID)
+   ============================================================================ */
+
+export function renderContribHeatmapWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
+  const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const contrib = profile.contributions;
+  const heading = widget.title?.trim() || 'Contribution Calendar';
+  const weeks = contrib?.heatmapWeeks ?? [];
+  const height = 204;
+
+  const emptyFill = surfaceMode === 'dark' ? '#1E242E' : '#EBEDF0';
+  const levelOpacities = [0, 0.25, 0.48, 0.74, 1];
+
+  const padX = 32;
+  const gridStartY = 62;
+
+  if (weeks.length === 0) {
+    const body = `
+    <text x="${padX}" y="38" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+    <text x="${Math.round(width / 2)}" y="114" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12.5">Import a GitHub profile to render your real 52-week contribution heatmap.</text>`;
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        body,
+      }),
+    };
+  }
+
+  const weekCount = Math.min(52, weeks.length);
+  const sliced = weeks.slice(-weekCount);
+  const availW = width - padX * 2;
+  const pitch = Math.floor(availW / Math.max(weekCount, 1));
+  const cellSize = Math.max(7, Math.min(12, pitch - 3));
+  const step = cellSize + 3;
+  const actualGridW = weekCount * step - 3;
+  const startX = Math.round((width - actualGridW) / 2);
+
+  const cells: string[] = [];
+  for (let w = 0; w < sliced.length; w += 1) {
+    const days = sliced[w];
+    const x = startX + w * step;
+    for (let d = 0; d < Math.min(7, days.length); d += 1) {
+      const level = Math.max(0, Math.min(4, Number(days[d]) || 0));
+      const y = gridStartY + d * step;
+      if (level === 0) {
+        cells.push(
+          `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="2.5" fill="${emptyFill}"/>`
+        );
+      } else {
+        cells.push(
+          `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="2.5" fill="${palette.primary}" fill-opacity="${levelOpacities[level]}"/>`
+        );
+      }
+    }
+  }
+
+  const legendY = gridStartY + 7 * step + 16;
+  const legendRight = startX + actualGridW;
+  const legendSquares = [0, 1, 2, 3, 4]
+    .map((lvl, idx) => {
+      const lx = legendRight - 104 + idx * 14;
+      return lvl === 0
+        ? `<rect x="${lx}" y="${legendY - 9}" width="10" height="10" rx="2" fill="${emptyFill}"/>`
+        : `<rect x="${lx}" y="${legendY - 9}" width="10" height="10" rx="2" fill="${palette.primary}" fill-opacity="${levelOpacities[lvl]}"/>`;
+    })
+    .join('');
+
+  const totalLabel = `${formatCompactNumber(contrib?.totalContributions ?? 0)} contributions in the last year`;
+  const streakMeta = contrib ? `Streak: ${contrib.currentStreak}d current · ${contrib.longestStreak}d best` : '';
+
+  const body = `
+  <text x="${startX}" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+  <text x="${legendRight}" y="36" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11.5" font-weight="700">${escapeXml(totalLabel)}</text>
+  ${cells.join('\n  ')}
+  <text x="${startX}" y="${legendY}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(streakMeta)}</text>
+  <text x="${legendRight - 112}" y="${legendY}" text-anchor="end" fill="${palette.muted}" font-family="${fonts.body}" font-size="10">Less</text>
+  ${legendSquares}
+  <text x="${legendRight}" y="${legendY}" text-anchor="end" fill="${palette.muted}" font-family="${fonts.body}" font-size="10">More</text>`;
+
+  return {
+    kind: 'svg',
+    altText: `${heading} — ${totalLabel}`,
+    svg: wrapAnimatedSvgCard({
+      uid,
+      width,
+      height,
+      ariaLabel: heading,
+      palette,
+      typography: doc.typography,
+      animation: doc.animation,
+      surfaceMode,
+      body,
+    }),
+  };
+}
+
+/* ============================================================================
+   5. LANGUAGE RADAR CHART (BYTE-WEIGHTED SPIDER POLYGON)
+   ============================================================================ */
+
+export function renderLangRadarWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
+  const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const heading = widget.title?.trim() || 'Language Radar';
+  const langs = resolveWeightedLanguages(profile, palette.primary, palette.accent);
+
+  const height = 276;
+  const cx = Math.round(width / 2);
+  const cy = 148;
+  const maxR = width >= 460 ? 74 : width >= 380 ? 64 : 52;
+
+  if (langs.length === 0) {
+    const body = `
+    <text x="22" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="15" font-weight="700">${escapeXml(heading)}</text>
+    <text x="${cx}" y="${cy}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">Import GitHub or add skills to build your language radar.</text>`;
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        body,
+      }),
+    };
+  }
+
+  const radarItems = langs.slice(0, 6);
+  const axisCount = Math.max(4, radarItems.length);
+  const maxPct = Math.max(...radarItems.map((l) => l.percent), 1);
+
+  const rings = [0.33, 0.66, 1]
+    .map((scale) => {
+      const pts = Array.from({ length: axisCount }, (_, i) => {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / axisCount;
+        return `${(cx + Math.cos(angle) * maxR * scale).toFixed(1)},${(cy + Math.sin(angle) * maxR * scale).toFixed(1)}`;
+      }).join(' ');
+      return `<polygon points="${pts}" fill="none" stroke="${palette.border}" stroke-width="1"/>`;
+    })
+    .join('\n  ');
+
+  const spokes = Array.from({ length: axisCount }, (_, i) => {
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / axisCount;
+    const x2 = cx + Math.cos(angle) * maxR;
+    const y2 = cy + Math.sin(angle) * maxR;
+    return `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${palette.border}" stroke-opacity="0.6" stroke-width="1"/>`;
+  }).join('\n  ');
+
+  const dataVertices = Array.from({ length: axisCount }, (_, i) => {
+    const item = radarItems[i];
+    const ratio = item ? Math.max(0.24, Math.sqrt(item.percent / maxPct)) : 0.22;
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / axisCount;
+    return {
+      x: cx + Math.cos(angle) * maxR * ratio,
+      y: cy + Math.sin(angle) * maxR * ratio,
+      color: item?.color || palette.primary,
+    };
+  });
+
+  const dataPts = dataVertices.map((v) => `${v.x.toFixed(1)},${v.y.toFixed(1)}`).join(' ');
+  const vertexDots = dataVertices
+    .map((v) => `<circle cx="${v.x.toFixed(1)}" cy="${v.y.toFixed(1)}" r="3.2" fill="${v.color}"/>`)
+    .join('');
+
+  const labelMaxChars = width < 380 ? 8 : 11;
+  const labels = radarItems
+    .map((item, i) => {
+      const angle = -Math.PI / 2 + (i * 2 * Math.PI) / axisCount;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const lx = cx + cos * (maxR + (width < 380 ? 15 : 20));
+      const ly = cy + sin * (maxR + 16) + 4;
+      const anchor = Math.abs(cos) < 0.28 ? 'middle' : cos > 0 ? 'start' : 'end';
+      return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.body}" font-size="${width < 380 ? 10.5 : 11.5}" font-weight="600">${escapeXml(truncateText(item.name, labelMaxChars))}</text>`;
+    })
+    .join('\n  ');
+
+  const radarCss = doc.animation.enabled
+    ? `@keyframes ${uid}-rad { 0%,100% { fill-opacity: 0.2; } 50% { fill-opacity: 0.36; } } .${uid}-poly { animation: ${uid}-rad 3.8s ease-in-out infinite; }`
+    : '';
+
+  const footerNote = profile.languageBreakdown?.length
+    ? 'Byte-weighted GitHub repository scale'
+    : 'Repository language distribution';
+
+  const body = `
+  <text x="22" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+  ${rings}
+  ${spokes}
+  <polygon class="${uid}-poly" points="${dataPts}" fill="${palette.primary}" fill-opacity="0.24" stroke="${palette.primary}" stroke-width="2"/>
+  ${vertexDots}
+  ${labels}
+  <text x="${cx}" y="${height - 14}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${escapeXml(footerNote)}</text>`;
+
+  return {
+    kind: 'svg',
+    altText: heading,
+    svg: wrapAnimatedSvgCard({
+      uid,
+      width,
+      height,
+      ariaLabel: heading,
+      palette,
+      typography: doc.typography,
+      animation: doc.animation,
+      surfaceMode,
+      extraStyles: radarCss,
+      body,
+    }),
+  };
+}
+
+/* ============================================================================
+   6. TOP LANGUAGES PROGRESS BARS (REAL BYTE-WEIGHTED BREAKDOWN)
+   ============================================================================ */
+
+export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
+  const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const heading = widget.title?.trim() || 'Top Languages';
+  const langs = resolveWeightedLanguages(profile, palette.primary, palette.accent);
+
+  const height = 276;
+  const padX = width >= 460 ? 24 : 18;
+  const barW = width - padX * 2;
+
+  if (langs.length === 0) {
+    const body = `
+    <text x="${padX}" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="15" font-weight="700">${escapeXml(heading)}</text>
+    <text x="${Math.round(width / 2)}" y="140" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">Import GitHub repositories to measure top languages.</text>`;
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        body,
+      }),
+    };
+  }
+
+  const totalPct = langs.reduce((sum, l) => sum + l.percent, 0) || 100;
+  let cursorX = padX;
+  const stackedSegments = langs
+    .map((lang, idx) => {
+      const segW =
+        idx === langs.length - 1
+          ? padX + barW - cursorX
+          : Math.max(5, Math.round((lang.percent / totalPct) * barW));
+      const rect = `<rect x="${cursorX}" y="52" width="${Math.max(3, segW)}" height="9" fill="${lang.color}"/>`;
+      cursorX += segW;
+      return rect;
+    })
+    .join('');
+
+  const showBytes = width >= 460;
+  const visibleLangs = langs.slice(0, 5);
+  const barCss = doc.animation.enabled
+    ? `@keyframes ${uid}-grow { from { transform: scaleX(0.05); } to { transform: scaleX(1); } } .${uid}-bar { transform-box: fill-box; transform-origin: left center; animation: ${uid}-grow 1.1s ease-out forwards; }`
+    : '';
+
+  const rowsSvg = visibleLangs
+    .map((lang, idx) => {
+      const y = 92 + idx * 36;
+      const fillW = Math.max(10, Math.round((Math.min(100, lang.percent) / 100) * barW));
+      const byteTag = showBytes && lang.bytes ? ` · ${formatCompactBytes(lang.bytes)}` : '';
+      return `
+  <circle cx="${padX + 5}" cy="${y - 4}" r="4" fill="${lang.color}"/>
+  <text x="${padX + 16}" y="${y}" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(12.5, doc.typography)}" font-weight="600">${escapeXml(truncateText(lang.name, width < 380 ? 12 : 18))}</text>
+  <text x="${width - padX}" y="${y}" text-anchor="end" fill="${lang.color}" font-family="${fonts.mono}" font-size="11.5" font-weight="700">${lang.percent.toFixed(1)}%${escapeXml(byteTag)}</text>
+  <rect x="${padX}" y="${y + 8}" width="${barW}" height="5.5" rx="2.75" fill="${palette.border}"/>
+  <rect class="${uid}-bar" x="${padX}" y="${y + 8}" width="${fillW}" height="5.5" rx="2.75" fill="${lang.color}"/>`;
+    })
+    .join('');
+
+  const extraDefs = `<clipPath id="${uid}-stk"><rect x="${padX}" y="52" width="${barW}" height="9" rx="4.5"/></clipPath>`;
+
+  const body = `
+  <text x="${padX}" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+  <text x="${width - padX}" y="34" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${profile.languageBreakdown?.length ? 'BY CODE BYTES' : 'BY REPOS'}</text>
+  <g clip-path="url(#${uid}-stk)">${stackedSegments}</g>
+  ${rowsSvg}`;
+
+  return {
+    kind: 'svg',
+    altText: heading,
+    svg: wrapAnimatedSvgCard({
+      uid,
+      width,
+      height,
+      ariaLabel: heading,
+      palette,
+      typography: doc.typography,
+      animation: doc.animation,
+      surfaceMode,
+      extraDefs,
+      extraStyles: barCss,
+      body,
+    }),
+  };
+}
