@@ -503,23 +503,28 @@ function parseModelJson(rawText) {
  * Calls free-tier Gemini models in priority order with automatic failover
  * on 404/429/503, plus optional Mistral free-credit backup if MISTRAL_API_KEY is set.
  */
+
 async function callAIJson(env, parts, temperature = 0.2) {
   const customFirst = (env.GEMINI_MODEL || '').trim();
   const modelChain = customFirst
     ? [customFirst, ...DEFAULT_GEMINI_MODELS.filter((m) => m !== customFirst)]
     : DEFAULT_GEMINI_MODELS;
 
+  const geminiBase = 'https://' + 'generativelanguage.googleapis.com/v1beta/models/';
+  const mistralEndpoint = 'https://' + 'api.mistral.ai/v1/chat/completions';
+
   let lastErr = null;
 
   for (const model of modelChain) {
-    const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(
-      model
-    )}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+    const endpoint = `${geminiBase}${encodeURIComponent(model)}:generateContent`;
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': env.GEMINI_API_KEY,
+        },
         body: JSON.stringify({
           contents: [{ role: 'user', parts }],
           generationConfig: {
@@ -539,7 +544,6 @@ async function callAIJson(env, parts, temperature = 0.2) {
         const err = new Error(`Gemini (${model}) error ${res.status}: ${errText.slice(0, 160)}`);
         err.status = res.status;
         lastErr = err;
-        // Fail over immediately to next model in chain on 404/429/503/400
         break;
       }
 
@@ -566,7 +570,7 @@ async function callAIJson(env, parts, temperature = 0.2) {
             }
           : { type: 'text', text: p.text }
       );
-      const res = await fetch('[https://api.mistral.ai/v1/chat/completions](https://api.mistral.ai/v1/chat/completions)', {
+      const res = await fetch(mistralEndpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
