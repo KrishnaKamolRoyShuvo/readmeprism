@@ -10,6 +10,7 @@ import {
   buildSocialBadgeUrl,
   buildSocialBadges,
   categorizeSkillsForBlueprint,
+  formatGreetingLine,
 } from '../lib/blueprintEngine';
 import { getGreetingFirstName } from '../lib/brandIcons';
 
@@ -50,6 +51,7 @@ export default function ClonedBlueprintPreview({
   const education = resolveDropdownValue(profile.educationPreset, profile.educationCustom);
   const firstName = getGreetingFirstName(profile.name, profile.username);
   const isCenter = blueprint.alignment === 'center';
+  const isHeadingCenter = blueprint.headings.align === 'center';
 
   const renderHeading = (
     key: keyof ClonedBlueprint['headings']['emojis'],
@@ -69,7 +71,9 @@ export default function ClonedBlueprintPreview({
     if (blueprint.headings.style === 'terminal-comment') {
       return (
         <div
-          className="font-mono text-xs font-bold pb-1"
+          className={`font-mono text-xs font-bold pb-1 ${
+            isHeadingCenter ? 'text-center' : 'text-left'
+          }`}
           style={{
             color: palette.primary,
             borderBottom: blueprint.headings.showDivider
@@ -84,12 +88,14 @@ export default function ClonedBlueprintPreview({
 
     const emoji =
       blueprint.headings.style === 'emoji-markdown'
-        ? blueprint.headings.emojis[key]
+        ? (blueprint.headings.emojis[key] || '').trim()
         : '';
 
     return (
       <h2
-        className="text-base font-bold pb-1.5 flex items-center gap-1.5"
+        className={`text-base font-bold pb-1.5 flex items-center gap-1.5 ${
+          isHeadingCenter ? 'justify-center text-center' : 'justify-start text-left'
+        }`}
         style={{
           color: palette.text,
           borderBottom: blueprint.headings.showDivider
@@ -145,7 +151,13 @@ export default function ClonedBlueprintPreview({
             className="inline-block"
           >
             <img
-              src={buildSocialBadgeUrl(b, shieldStyle, palette.badgeLabelBg)}
+              src={buildSocialBadgeUrl(
+                b,
+                shieldStyle,
+                palette.badgeLabelBg,
+                blueprint.socials.colorMode,
+                palette
+              )}
               alt={b.label}
               className="h-[24px] w-auto"
             />
@@ -156,9 +168,10 @@ export default function ClonedBlueprintPreview({
   };
 
   const renderCounterBadges = () => {
-    const labelBg = stripHash(palette.badgeLabelBg, '161B22');
-    const primary = stripHash(palette.primary, '2F81F7');
-    const accent = stripHash(palette.accent, 'F59E0B');
+    const isMono = blueprint.socials.colorMode === 'monochrome-dark';
+    const labelBg = isMono ? '0D1117' : stripHash(palette.badgeLabelBg, '161B22');
+    const primary = isMono ? '22262C' : stripHash(palette.primary, '2F81F7');
+    const accent = isMono ? '22262C' : stripHash(palette.accent, 'F59E0B');
 
     const followersUrl = `https://img.shields.io/badge/FOLLOWERS-${profile.followers}-${primary}?style=for-the-badge&logo=github&logoColor=white&labelColor=${labelBg}`;
     const starsUrl = `https://img.shields.io/badge/TOTAL%20STARS-${profile.totalStars}-${accent}?style=for-the-badge&logo=github&logoColor=white&labelColor=${labelBg}`;
@@ -173,13 +186,17 @@ export default function ClonedBlueprintPreview({
     );
   };
 
+  let socialsRendered = false;
+
   const renderSection = (section: BlueprintSectionKey) => {
     if (section === 'header') {
       if (!profile.sections.banner) return null;
 
       if (
         (blueprint.header.style === 'svg-banner' ||
-          blueprint.header.style === 'terminal-box') &&
+          blueprint.header.style === 'terminal-box' ||
+          blueprint.header.style === 'artistic-monochrome' ||
+          blueprint.header.style === 'artistic-cyber') &&
         bundle.assets['assets/cloned-banner.svg']
       ) {
         return (
@@ -211,17 +228,19 @@ export default function ClonedBlueprintPreview({
         );
       }
 
-      const prefix = blueprint.header.greetingPrefix || "Hey, I'm ";
-      const emoji = blueprint.header.greetingEmoji ? ` ${blueprint.header.greetingEmoji}` : '';
+      const greeting = formatGreetingLine(
+        blueprint.header.greetingPrefix,
+        displayName,
+        blueprint.header.greetingEmoji
+      );
+
       return (
         <div
           key="header"
           className={`space-y-1.5 py-2 ${isCenter ? 'text-center' : 'text-left'}`}
         >
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: palette.text }}>
-            {prefix}
-            {displayName}
-            {emoji}
+            {greeting}
           </h1>
           {blueprint.header.showSubtitle && (
             <p
@@ -240,7 +259,9 @@ export default function ClonedBlueprintPreview({
 
     if (section === 'socials') {
       const row = renderSocialRow();
-      return row ? <div key="socials">{row}</div> : null;
+      if (!row) return null;
+      socialsRendered = true;
+      return <div key="socials">{row}</div>;
     }
 
     if (section === 'about') {
@@ -263,7 +284,32 @@ export default function ClonedBlueprintPreview({
         <div key="about" className="space-y-2.5 pt-2">
           {renderHeading('about', 'About Me')}
 
-          {blueprint.about.style === 'terminal-lines' ? (
+          {blueprint.about.style === 'split-visual' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div className="sm:col-span-8 space-y-2 text-xs leading-relaxed" style={{ color: palette.text }}>
+                <p>
+                  {profile.bio.trim() ||
+                    `Hello! I'm ${displayName}, a ${role.toLowerCase()} building clean, scalable software.`}
+                </p>
+                <ul className="space-y-1 list-none pl-0">
+                  {highlights.map((item) => (
+                    <li key={item.label}>
+                      {item.emoji} <strong>{item.label}</strong> {item.value}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {bundle.assets['assets/cloned-about-visual.svg'] && (
+                <div className="sm:col-span-4 flex justify-center">
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/cloned-about-visual.svg'])}
+                    alt="Developer Visual"
+                    className="w-full max-w-[190px] h-auto rounded-lg"
+                  />
+                </div>
+              )}
+            </div>
+          ) : blueprint.about.style === 'terminal-lines' ? (
             <pre
               className="rounded-lg p-3 font-mono text-[11px] leading-relaxed overflow-x-auto"
               style={{
@@ -309,10 +355,16 @@ export default function ClonedBlueprintPreview({
             <div className="space-y-2 text-xs leading-relaxed" style={{ color: palette.text }}>
               {sentences.length > 0 && (
                 <p className={blueprint.about.italicizeIntro ? 'italic' : ''}>
-                  👋 {sentences.slice(0, 2).join(' ')}
+                  {sentences.slice(0, 2).join(' ')}
                 </p>
               )}
-              <ul className="space-y-1 pl-3 list-disc">
+              <ul
+                className={
+                  blueprint.about.useEmojiBullets
+                    ? 'space-y-1 list-none pl-0'
+                    : 'space-y-1 pl-4 list-disc'
+                }
+              >
                 {highlights.map((item) => (
                   <li key={item.label}>
                     {blueprint.about.useEmojiBullets ? `${item.emoji} ` : ''}
@@ -329,14 +381,24 @@ export default function ClonedBlueprintPreview({
     if (section === 'skills') {
       if (!profile.sections.techStack) return null;
       const groups = categorizeSkillsForBlueprint(profile.skills, palette.primary);
+      if (groups.length === 0) return null;
+
       const badgeHeightClass =
         blueprint.skills.badgeStyle === 'for-the-badge' ? 'h-[24px]' : 'h-[20px]';
 
       return (
         <div key="skills" className="space-y-2.5 pt-2">
-          {renderHeading('skills', 'Tech Stack')}
+          {renderHeading('skills', 'Technologies')}
 
-          {blueprint.skills.style === 'icon-grid' && bundle.assets['assets/cloned-skills.svg'] ? (
+          {blueprint.skills.style === 'icon-tiles' &&
+          bundle.assets['assets/cloned-skill-tiles.svg'] ? (
+            <img
+              src={svgToDataUri(bundle.assets['assets/cloned-skill-tiles.svg'])}
+              alt="Technologies"
+              className="w-full h-auto"
+            />
+          ) : blueprint.skills.style === 'icon-grid' &&
+            bundle.assets['assets/cloned-skills.svg'] ? (
             <img
               src={svgToDataUri(bundle.assets['assets/cloned-skills.svg'])}
               alt="Tech Stack"
@@ -363,15 +425,27 @@ export default function ClonedBlueprintPreview({
                 </div>
               ))}
             </div>
-          ) : blueprint.skills.style === 'shields-inline' ||
+          ) : blueprint.skills.style === 'shields-centered' ||
+            blueprint.skills.style === 'shields-inline' ||
             !blueprint.skills.showCategoryHeaders ? (
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div
+              className={`flex flex-wrap items-center gap-1.5 ${
+                blueprint.skills.style === 'shields-centered' || isHeadingCenter
+                  ? 'justify-center'
+                  : 'justify-start'
+              }`}
+            >
               {groups
                 .flatMap((g) => g.skills)
                 .map((skill) => (
                   <img
                     key={skill.label}
-                    src={buildSkillBadgeUrl(skill, blueprint.skills.badgeStyle)}
+                    src={buildSkillBadgeUrl(
+                      skill,
+                      blueprint.skills.badgeStyle,
+                      blueprint.skills.colorMode,
+                      palette
+                    )}
                     alt={skill.label}
                     className={`${badgeHeightClass} w-auto`}
                   />
@@ -388,7 +462,12 @@ export default function ClonedBlueprintPreview({
                     {group.skills.map((skill) => (
                       <img
                         key={skill.label}
-                        src={buildSkillBadgeUrl(skill, blueprint.skills.badgeStyle)}
+                        src={buildSkillBadgeUrl(
+                          skill,
+                          blueprint.skills.badgeStyle,
+                          blueprint.skills.colorMode,
+                          palette
+                        )}
                         alt={skill.label}
                         className={`${badgeHeightClass} w-auto`}
                       />
@@ -619,12 +698,47 @@ export default function ClonedBlueprintPreview({
 
     if (section === 'stats') {
       if (!profile.sections.stats || blueprint.stats.style === 'none') return null;
+      const statsHeading =
+        blueprint.stats.style === 'radar-and-bars' ? 'Languages and Activity' : 'Statistics';
 
       return (
         <div key="stats" className="space-y-2.5 pt-2">
-          {renderHeading('stats', 'GitHub Stats')}
+          {renderHeading('stats', statsHeading)}
 
-          {blueprint.stats.style === 'kpi-grid' && bundle.assets['assets/cloned-kpi.svg'] ? (
+          {blueprint.stats.style === 'radar-and-bars' &&
+          bundle.assets['assets/cloned-radar-bars.svg'] ? (
+            <img
+              src={svgToDataUri(bundle.assets['assets/cloned-radar-bars.svg'])}
+              alt="Languages and Activity"
+              className="w-full h-auto"
+            />
+          ) : blueprint.stats.style === 'side-by-side-graph' ? (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {bundle.assets['assets/cloned-stats.svg'] && (
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/cloned-stats.svg'])}
+                    alt="GitHub Stats"
+                    className="w-full h-auto"
+                  />
+                )}
+                {bundle.assets['assets/cloned-streak.svg'] && (
+                  <img
+                    src={svgToDataUri(bundle.assets['assets/cloned-streak.svg'])}
+                    alt="Activity Highlights"
+                    className="w-full h-auto"
+                  />
+                )}
+              </div>
+              {bundle.assets['assets/cloned-contrib-graph.svg'] && (
+                <img
+                  src={svgToDataUri(bundle.assets['assets/cloned-contrib-graph.svg'])}
+                  alt="Contribution Activity Graph"
+                  className="w-full h-auto"
+                />
+              )}
+            </div>
+          ) : blueprint.stats.style === 'kpi-grid' && bundle.assets['assets/cloned-kpi.svg'] ? (
             <img
               src={svgToDataUri(bundle.assets['assets/cloned-kpi.svg'])}
               alt="GitHub Metrics"
@@ -651,8 +765,15 @@ export default function ClonedBlueprintPreview({
               {bundle.assets['assets/cloned-langs.svg'] && (
                 <img
                   src={svgToDataUri(bundle.assets['assets/cloned-langs.svg'])}
-                  alt="Most Used Technologies"
+                  alt="Most Used Languages"
                   className="w-[64%] max-w-full h-auto"
+                />
+              )}
+              {bundle.assets['assets/cloned-contrib-graph.svg'] && (
+                <img
+                  src={svgToDataUri(bundle.assets['assets/cloned-contrib-graph.svg'])}
+                  alt="Contribution Activity Graph"
+                  className="w-full h-auto"
                 />
               )}
             </div>
@@ -664,13 +785,20 @@ export default function ClonedBlueprintPreview({
     if (section === 'footer') {
       const showBottomSocials =
         blueprint.socials.placement === 'bottom' ||
-        blueprint.socials.placement === 'both';
+        (blueprint.socials.placement === 'both' && !socialsRendered);
 
       return (
-        <div key="footer" className="space-y-2 pt-2">
+        <div key="footer" className="space-y-2.5 pt-2">
           {showBottomSocials && renderSocialRow()}
 
-          {blueprint.footer.style === 'wave-svg' && bundle.assets['assets/cloned-footer.svg'] ? (
+          {blueprint.footer.style === 'cyber-banner' &&
+          bundle.assets['assets/cloned-footer-cyber.svg'] ? (
+            <img
+              src={svgToDataUri(bundle.assets['assets/cloned-footer-cyber.svg'])}
+              alt="Footer Banner"
+              className="w-full h-auto rounded-lg"
+            />
+          ) : blueprint.footer.style === 'wave-svg' && bundle.assets['assets/cloned-footer.svg'] ? (
             <img
               src={svgToDataUri(bundle.assets['assets/cloned-footer.svg'])}
               alt="Footer"
