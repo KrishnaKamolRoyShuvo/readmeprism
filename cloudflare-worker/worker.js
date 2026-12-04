@@ -1,12 +1,12 @@
 /**
- * ReadmePrism Free AI & GitHub Proxy Worker
+ * ReadmePrism Free AI & GitHub Proxy Worker (v3)
  *
- * POST / (Gemini 3.5 Flash-Lite):
+ * POST / (Free Multi-Model Gemini Chain + Optional Mistral Backup):
  *  - "parse-cv"           -> Extracts structured ProfileData from CV text + PDF hyperlinks
- *  - "analyze-screenshot" -> Extracts full Layout Blueprint + design tokens from any screenshot
+ *  - "analyze-screenshot" -> Extracts Layout Blueprint + design tokens from any screenshot
  *  - "polish-profile"     -> Rewrites raw GitHub bio & repo descriptions into recruiter copy
  *
- * GET /github/profile?username=<user>   -> Authenticated, trimmed GitHub user + repos (15m edge cache)
+ * GET /github/profile?username=<user>   -> Authenticated GitHub user + repos + GraphQL stats & byte-weighted languages (15m edge cache)
  * GET /github/search?q=<query>&repos=0  -> Authenticated GitHub search (5m edge cache)
  */
 
@@ -19,13 +19,29 @@ const ALLOWED_ORIGINS = new Set([
 // Separate per-isolate rate limiters so GitHub lookups never drain AI quota
 const aiIpBuckets = new Map();
 const ghIpBuckets = new Map();
-const MAX_AI_REQ_PER_HOUR = 25;
+const MAX_AI_REQ_PER_HOUR = 30;
 const MAX_GH_REQ_PER_HOUR = 120;
 const WINDOW_MS = 60 * 60 * 1000;
 
-const GH_CACHE_NAME = 'readmeprism-gh-v2';
+const GH_CACHE_NAME = 'readmeprism-gh-v3';
 const PROFILE_TTL_SEC = 900; // 15 minutes
 const SEARCH_TTL_SEC = 300; // 5 minutes
+
+// Ordered free-tier model chain (auto-fails over on 404/429/503)
+const DEFAULT_GEMINI_MODELS = [
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-2.5-flash',
+  'gemini-3.5-flash-lite',
+];
+
+const CONTRIBUTION_LEVEL_MAP = {
+  NONE: 0,
+  FIRST_QUARTILE: 1,
+  SECOND_QUARTILE: 2,
+  THIRD_QUARTILE: 3,
+  FOURTH_QUARTILE: 4,
+};
 
 function corsHeaders(origin) {
   const allowed = ALLOWED_ORIGINS.has(origin)
@@ -80,6 +96,178 @@ function parseResetEpoch(res) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/**
+ * Fetches real contribution totals, streaks, 52-week heatmap, 30-day trend,
+ * and byte-weighted language distribution via GitHub GraphQL API.
+ */
+async function fetchGitHubGraphQLInsights(username, env) {
+  if (!env.GITHUB_TOKEN) return { contributions: null, languageBreakdown: [] };
+
+  const query = `
+    query($login: String!) {
+      user(login: $login) {
+        contributionsCollection {
+          totalCommitContributions
+          totalPullRequestContributions
+          totalIssueContributions
+          totalRepositoryContributions
+          restrictedContributionsCount
+          contributionCalendar {
+            totalContributions
+            weeks {
+              contributionDays {
+                date
+                contributionCount
+                contributionLevel
+              }
+            }
+          }
+        }
+        repositories(
+          first: 30
+          ownerAffiliations: OWNER
+          isFork: false
+          orderBy: { field: UPDATED_AT, direction: DESC }
+        ) {
+          nodes {
+            name
+            languages(first: 8, orderBy: { field: SIZE, direction: DESC }) {
+              edges {
+                size
+                node {
+                  name
+                  color
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  try {
+    const res = await fetch('https://api.github.com/graphql', {
+      method: 'POST',
+      headers: {
+        ...buildGitHubHeaders(env),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ query, variables: { login: username } }),
+    });
+
+    if (!res.ok) return { contributions: null, languageBreakdown: [] };
+    const json = await res.json();
+    const userNode = json?.data?.user;
+    if (!userNode) return { contributions: null, languageBreakdown: [] };
+
+    // 1. Parse contribution calendar & streaks
+    let contributions = null;
+    const cc = userNode.contributionsCollection;
+    const cal = cc?.contributionCalendar;
+    if (cc && cal && Array.isArray(cal.weeks)) {
+      const flatDays = [];
+      const heatmapWeeks = [];
+
+      for (const week of cal.weeks) {
+        const days = Array.isArray(week?.contributionDays) ? week.contributionDays : [];
+        const weekLevels = [];
+        for (const d of days) {
+          const count = Number(d?.contributionCount) || 0;
+          const level = CONTRIBUTION_LEVEL_MAP[d?.contributionLevel] ?? (count > 0 ? 1 : 0);
+          flatDays.push({ date: String(d?.date || ''), count, level });
+          weekLevels.push(level);
+        }
+        if (weekLevels.length > 0) heatmapWeeks.push(weekLevels);
+      }
+
+      // Compute longest streak across the past year
+      let longestStreak = 0;
+      let run = 0;
+      for (const day of flatDays) {
+        if (day.count > 0) {
+          run += 1;
+          if (run > longestStreak) longestStreak = run;
+        } else {
+          run = 0;
+        }
+      }
+
+      // Compute current streak (allow today=0 so streak stays valid before today's first commit)
+      let currentStreak = 0;
+      if (flatDays.length > 0) {
+        let idx = flatDays.length - 1;
+        if (flatDays[idx].count === 0 && idx > 0) {
+          idx -= 1;
+        }
+        while (idx >= 0 && flatDays[idx].count > 0) {
+          currentStreak += 1;
+          idx -= 1;
+        }
+      }
+
+      const recentDays = flatDays.slice(-30).map((d) => ({
+        date: d.date,
+        count: d.count,
+      }));
+
+      contributions = {
+        totalContributions: Number(cal.totalContributions) || 0,
+        totalCommits: Number(cc.totalCommitContributions) || 0,
+        totalPRs: Number(cc.totalPullRequestContributions) || 0,
+        totalIssues: Number(cc.totalIssueContributions) || 0,
+        totalReposCreated: Number(cc.totalRepositoryContributions) || 0,
+        restrictedCount: Number(cc.restrictedContributionsCount) || 0,
+        currentStreak,
+        longestStreak,
+        recentDays,
+        heatmapWeeks: heatmapWeeks.slice(-52),
+      };
+    }
+
+    // 2. Aggregate true byte-weighted language totals across non-fork repos
+    const langBytes = new Map();
+    const langColors = new Map();
+    const repoNodes = Array.isArray(userNode.repositories?.nodes)
+      ? userNode.repositories.nodes
+      : [];
+
+    for (const repo of repoNodes) {
+      if (!repo || String(repo.name || '').toLowerCase() === username.toLowerCase()) {
+        continue;
+      }
+      const edges = Array.isArray(repo.languages?.edges) ? repo.languages.edges : [];
+      for (const edge of edges) {
+        const name = edge?.node?.name;
+        const size = Number(edge?.size) || 0;
+        if (!name || size <= 0) continue;
+        langBytes.set(name, (langBytes.get(name) || 0) + size);
+        if (edge?.node?.color && !langColors.has(name)) {
+          langColors.set(name, edge.node.color);
+        }
+      }
+    }
+
+    const totalBytes = [...langBytes.values()].reduce((sum, n) => sum + n, 0);
+    const languageBreakdown =
+      totalBytes > 0
+        ? [...langBytes.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 8)
+            .map(([name, bytes]) => ({
+              name,
+              bytes,
+              color: langColors.get(name) || '',
+              percent: Math.round((bytes / totalBytes) * 1000) / 10,
+            }))
+        : [];
+
+    return { contributions, languageBreakdown };
+  } catch {
+    return { contributions: null, languageBreakdown: [] };
+  }
+}
+
 async function handleGitHubProfile(url, env, ctx, origin) {
   const rawUserParam = (url.searchParams.get('username') || '').trim();
   const username = rawUserParam.replace(/^@/, '').replace(/[^a-zA-Z0-9-]/g, '');
@@ -108,12 +296,13 @@ async function handleGitHubProfile(url, env, ctx, origin) {
   }
 
   const headers = buildGitHubHeaders(env);
-  const [userRes, reposRes] = await Promise.all([
+  const [userRes, reposRes, gqlInsights] = await Promise.all([
     fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, { headers }),
     fetch(
       `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
       { headers }
     ),
+    fetchGitHubGraphQLInsights(username, env),
   ]);
 
   if (userRes.status === 404) {
@@ -177,6 +366,8 @@ async function handleGitHubProfile(url, env, ctx, origin) {
     authenticated: Boolean(env.GITHUB_TOKEN),
     user,
     repos,
+    contributions: gqlInsights.contributions,
+    languageBreakdown: gqlInsights.languageBreakdown,
   });
 
   const responseToCache = new Response(payload, {
@@ -298,55 +489,112 @@ async function handleGitHubSearch(url, env, ctx, origin) {
   });
 }
 
-async function callGemini(apiKey, parts, temperature = 0.2) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
-    apiKey
-  )}`;
+function parseModelJson(rawText) {
+  const cleaned = String(rawText || '')
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```$/i, '')
+    .trim();
+  return JSON.parse(cleaned);
+}
 
-  let lastErr;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
+/**
+ * Calls free-tier Gemini models in priority order with automatic failover
+ * on 404/429/503, plus optional Mistral free-credit backup if MISTRAL_API_KEY is set.
+ */
+async function callAIJson(env, parts, temperature = 0.2) {
+  const customFirst = (env.GEMINI_MODEL || '').trim();
+  const modelChain = customFirst
+    ? [customFirst, ...DEFAULT_GEMINI_MODELS.filter((m) => m !== customFirst)]
+    : DEFAULT_GEMINI_MODELS;
 
-    if (res.status === 503 && attempt === 0) {
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      continue;
+  let lastErr = null;
+
+  for (const model of modelChain) {
+    const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(
+      model
+    )}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: {
+            temperature,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+
+      if (res.status === 503 && attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 650));
+        continue;
+      }
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        const err = new Error(`Gemini (${model}) error ${res.status}: ${errText.slice(0, 160)}`);
+        err.status = res.status;
+        lastErr = err;
+        // Fail over immediately to next model in chain on 404/429/503/400
+        break;
+      }
+
+      try {
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error(`Gemini (${model}) returned empty text.`);
+        return { parsed: parseModelJson(rawText), modelUsed: model };
+      } catch (parseErr) {
+        lastErr = parseErr;
+        break;
+      }
     }
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      const err = new Error(`Gemini API error (${res.status}): ${errText.slice(0, 180)}`);
-      err.status = res.status;
-      lastErr = err;
-      break;
-    }
-
-    const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      throw new Error('Gemini returned an empty response.');
-    }
-
-    const cleaned = rawText
-      .trim()
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/```$/i, '')
-      .trim();
-
-    return JSON.parse(cleaned);
   }
 
-  throw lastErr || new Error('Gemini API request failed.');
+  // Optional Mistral free-credit fallback if configured in Worker secrets
+  if (env.MISTRAL_API_KEY) {
+    try {
+      const content = parts.map((p) =>
+        p.inlineData
+          ? {
+              type: 'image_url',
+              image_url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`,
+            }
+          : { type: 'text', text: p.text }
+      );
+      const res = await fetch('[https://api.mistral.ai/v1/chat/completions](https://api.mistral.ai/v1/chat/completions)', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.MISTRAL_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: env.MISTRAL_MODEL || 'pixtral-12b-2409',
+          temperature,
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'user', content }],
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const rawText = data?.choices?.[0]?.message?.content;
+        if (rawText) {
+          return {
+            parsed: parseModelJson(rawText),
+            modelUsed: env.MISTRAL_MODEL || 'pixtral-12b-2409',
+          };
+        }
+      }
+    } catch (mistralErr) {
+      lastErr = mistralErr;
+    }
+  }
+
+  throw lastErr || new Error('All configured AI models failed.');
 }
 
 export default {
@@ -461,8 +709,8 @@ ${links.join('\n')}
 RESUME TEXT:
 ${text}`;
 
-        const parsed = await callGemini(env.GEMINI_API_KEY, [{ text: prompt }], 0.15);
-        return jsonResponse({ ok: true, data: parsed }, 200, origin);
+        const { parsed, modelUsed } = await callAIJson(env, [{ text: prompt }], 0.15);
+        return jsonResponse({ ok: true, modelUsed, data: parsed }, 200, origin);
       }
 
       if (action === 'analyze-screenshot') {
@@ -607,12 +855,12 @@ Return ONLY valid JSON with this exact schema:
   }
 }`;
 
-        const parsed = await callGemini(
-          env.GEMINI_API_KEY,
+        const { parsed, modelUsed } = await callAIJson(
+          env,
           [{ text: prompt }, { inlineData: { mimeType, data: imageBase64 } }],
           0.12
         );
-        return jsonResponse({ ok: true, data: parsed }, 200, origin);
+        return jsonResponse({ ok: true, modelUsed, data: parsed }, 200, origin);
       }
 
       if (action === 'polish-profile') {
@@ -634,8 +882,8 @@ Return ONLY valid JSON:
 INPUT PROFILE:
 ${JSON.stringify(payload || {}).slice(0, 12000)}`;
 
-        const parsed = await callGemini(env.GEMINI_API_KEY, [{ text: prompt }], 0.25);
-        return jsonResponse({ ok: true, data: parsed }, 200, origin);
+        const { parsed, modelUsed } = await callAIJson(env, [{ text: prompt }], 0.25);
+        return jsonResponse({ ok: true, modelUsed, data: parsed }, 200, origin);
       }
 
       return jsonResponse({ error: `Unknown action: ${action}` }, 400, origin);
