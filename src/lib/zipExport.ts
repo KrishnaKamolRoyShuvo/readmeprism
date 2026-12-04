@@ -1,8 +1,12 @@
 import JSZip from 'jszip';
 import type { GeneratedBundle } from './svgEngine';
 
+export interface ExportableBundle extends GeneratedBundle {
+  binaryAssets?: Record<string, Uint8Array>;
+}
+
 export async function downloadReadmeZip(
-  bundle: GeneratedBundle,
+  bundle: ExportableBundle,
   username: string,
   displayName?: string
 ): Promise<string> {
@@ -10,25 +14,39 @@ export async function downloadReadmeZip(
 
   zip.file('README.md', bundle.readmeMarkdown);
 
-  const assetPaths = Object.keys(bundle.assets).sort();
-  assetPaths.forEach((filepath) => {
+  const svgAssetPaths = Object.keys(bundle.assets || {}).sort();
+  svgAssetPaths.forEach((filepath) => {
     zip.file(filepath, bundle.assets[filepath]);
   });
+
+  const binaryMap = bundle.binaryAssets ?? {};
+  const binaryAssetPaths = Object.keys(binaryMap).sort();
+  binaryAssetPaths.forEach((filepath) => {
+    zip.file(filepath, binaryMap[filepath], { binary: true });
+  });
+
+  const allAssetPaths = [...svgAssetPaths, ...binaryAssetPaths].sort();
+  const hasAssets = allAssetPaths.length > 0;
 
   const cleanUser = username.trim().replace(/^@/, '').replace(/[^a-zA-Z0-9-]/g, '');
   const hasRealUser = cleanUser.length > 0;
   const targetUser = hasRealUser ? cleanUser : 'your-github-username';
   const authorName = (displayName || '').trim() || (hasRealUser ? cleanUser : 'Your Name');
 
-  const profileUrl = `https://github.com/${targetUser}`;
+  const githubOrigin = 'https://' + 'github.com';
+  const profileUrl = `${githubOrigin}/${targetUser}`;
   const repoSlug = `${targetUser}/${targetUser}`;
-  const repoUrl = `https://github.com/${repoSlug}`;
+  const repoUrl = `${githubOrigin}/${repoSlug}`;
   const cloneUrl = `${repoUrl}.git`;
+  const newRepoUrl = `${githubOrigin}/new`;
+  const octocatUrl = `${githubOrigin}/octocat`;
+  const octocatRepoUrl = `${githubOrigin}/octocat/octocat`;
 
-  const assetTreeLines =
-    assetPaths.length > 0
-      ? assetPaths.map((p) => `├── ${p}`).join('\n')
-      : '└── (No external SVG files needed — Markdown only)';
+  const assetTreeLines = hasAssets
+    ? allAssetPaths
+        .map((p, idx) => `${idx === allAssetPaths.length - 1 ? '└──' : '├──'} ${p}`)
+        .join('\n')
+    : '└── (No external asset files needed — Markdown only)';
 
   const guide = `# How to Publish Your GitHub Profile README
 
@@ -44,9 +62,9 @@ GitHub displays a special profile README when you create a **public** repository
 | :--- | :--- | :--- |
 | **Full Name** | Jane Doe | **${authorName}** |
 | **GitHub Username** | \`octocat\` | \`${targetUser}\` |
-| **Your GitHub Profile Link** | https://github.com/octocat | ${profileUrl} |
+| **Your GitHub Profile Link** | ${octocatUrl} | ${profileUrl} |
 | **Special Profile Repo Name** | \`octocat/octocat\` | \`${repoSlug}\` |
-| **Special Profile Repo Link** | https://github.com/octocat/octocat | ${repoUrl} |
+| **Special Profile Repo Link** | ${octocatRepoUrl} | ${repoUrl} |
 
 > **Important:** The repository name MUST match your username (\`${targetUser}\`), and visibility MUST be set to **Public**.
 
@@ -68,15 +86,15 @@ ${assetTreeLines}
 ## Option A: Upload Using the GitHub Website (No Git Needed)
 
 1. **Create your special profile repository** (skip if you already have \`${repoSlug}\`):
-   - Open: https://github.com/new
+   - Open: ${newRepoUrl}
    - **Repository name:** enter \`${targetUser}\` (GitHub will show a green *"You found a secret!"* box).
    - **Visibility:** select **Public**.
    - Check **Add a README file** (or leave empty), then click **Create repository**.
 2. **Unzip** the downloaded file \`${targetUser.toLowerCase()}-github-readme.zip\` on your computer.
 3. Open your profile repository: ${repoUrl}
 4. Click **Add file** → **Upload files**.
-5. Drag and drop **\`README.md\`**${assetPaths.length > 0 ? ' **AND the entire `assets` folder**' : ''} into the upload area.
-   ${assetPaths.length > 0 ? '- **Keep the folder structure intact:** make sure the SVGs stay inside `assets/` (do not drag individual `.svg` files into the root folder).' : ''}
+5. Drag and drop **\`README.md\`**${hasAssets ? ' **AND the entire `assets` folder**' : ''} into the upload area.
+   ${hasAssets ? '- **Keep the folder structure intact:** make sure every SVG, image, and GIF stays inside `assets/` (do not drag individual asset files into the root folder).' : ''}
    - If GitHub warns that \`README.md\` already exists, uploading replaces it automatically.
 6. Scroll down, enter a commit message like \`Update profile README\`, select **Commit directly to the \`main\` branch**, and click **Commit changes**.
 7. Visit your live profile: **${profileUrl}** (press \`Cmd+Shift+R\` or \`Ctrl+Shift+R\` to refresh).
@@ -85,18 +103,18 @@ ${assetTreeLines}
 
 ## Option B: Push Using Git Terminal (Developers)
 
-1. Clone your profile repository (create it first at https://github.com/new named \`${targetUser}\` if it does not exist yet):
+1. Clone your profile repository (create it first at ${newRepoUrl} named \`${targetUser}\` if it does not exist yet):
 
 \`\`\`bash
 git clone ${cloneUrl}
 cd ${targetUser}
 \`\`\`
 
-2. Copy \`README.md\`${assetPaths.length > 0 ? ' and the `assets/` folder' : ''} from the unzipped download into this folder.
+2. Copy \`README.md\`${hasAssets ? ' and the `assets/` folder' : ''} from the unzipped download into this folder.
 3. Commit and push to \`main\`:
 
 \`\`\`bash
-git add README.md${assetPaths.length > 0 ? ' assets' : ''}
+git add README.md${hasAssets ? ' assets' : ''}
 git commit -m "feat: update GitHub profile README"
 git push origin main
 \`\`\`
@@ -107,7 +125,7 @@ git push origin main
 
 ## Troubleshooting
 
-- **Images or SVG cards look broken:** Confirm the \`assets/\` folder is at the root of \`${repoSlug}\` (e.g. \`${repoUrl}/tree/main/assets\`) and that \`README.md\` is in the root next to it.
+- **Images, GIFs, or SVG cards look broken:** Confirm the \`assets/\` folder is at the root of \`${repoSlug}\` (e.g. \`${repoUrl}/tree/main/assets\`) and that \`README.md\` is in the root next to it.
 - **README does not appear on my profile page:** Check that the repository is **Public** and named exactly \`${targetUser}\` (matching your GitHub username).
 - **Still seeing an old version:** GitHub caches images briefly via Camo—hard refresh (\`Cmd+Shift+R\` / \`Ctrl+Shift+R\`) or wait 1–2 minutes.
 `;
