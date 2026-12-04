@@ -1,3 +1,8 @@
+import type {
+  GitHubContributionStats,
+  LanguageBreakdownItem,
+} from './layoutTypes';
+
 export interface ProjectItem {
   id: string;
   name: string;
@@ -89,6 +94,8 @@ export interface LanguageStatItem {
   name: string;
   count: number;
   percent: number;
+  bytes?: number;
+  color?: string;
 }
 
 export type BlueprintSectionKey =
@@ -237,6 +244,8 @@ export interface ProfileData {
   totalStars: number;
   customStats: StatMetricItem[];
   languageStats?: LanguageStatItem[];
+  languageBreakdown?: LanguageBreakdownItem[];
+  contributions?: GitHubContributionStats | null;
   theme: ThemeConfig;
   design: DesignConfig;
   sections: SectionToggles;
