@@ -1,4 +1,8 @@
 import type { LanguageStatItem, ProfileData, ProjectItem } from './types';
+import type {
+  GitHubContributionStats,
+  LanguageBreakdownItem,
+} from './layoutTypes';
 
 interface GitHubUserResponse {
   login: string;
@@ -57,7 +61,7 @@ export interface SearchSuggestionsResult {
 class GitHubUserFacingError extends Error {}
 
 const DEFAULT_WORKER_ORIGIN = 'https://readmeprism-ai.kk-roy-shuvo.workers.dev';
-const PROFILE_STORAGE_PREFIX = 'readmeprism:gh:profile:v2:';
+const PROFILE_STORAGE_PREFIX = 'readmeprism:gh:profile:v3:';
 const PROFILE_CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -341,7 +345,9 @@ function extractRealTechFromGitHub(
 
 function buildImportResult(
   user: GitHubUserResponse,
-  repos: GitHubRepoResponse[]
+  repos: GitHubRepoResponse[],
+  contributions: GitHubContributionStats | null = null,
+  languageBreakdown: LanguageBreakdownItem[] = []
 ): GitHubImportResult {
   const totalStars = repos.reduce((sum, r) => sum + (r.stargazers_count || 0), 0);
 
@@ -381,7 +387,42 @@ function buildImportResult(
     };
   });
 
-  const { skills, languageStats } = extractRealTechFromGitHub(user, ownRepos);
+  const { skills: repoSkills, languageStats: repoLangStats } =
+    extractRealTechFromGitHub(user, ownRepos);
+
+  const normalizedBreakdown: LanguageBreakdownItem[] = Array.isArray(languageBreakdown)
+    ? languageBreakdown
+        .filter((item) => item && typeof item.name === 'string' && item.percent > 0)
+        .slice(0, 8)
+    : [];
+
+  const repoCountByLang = new Map(
+    repoLangStats.map((item) => [item.name.toLowerCase(), item.count])
+  );
+
+  const finalLanguageStats: LanguageStatItem[] =
+    normalizedBreakdown.length > 0
+      ? normalizedBreakdown.slice(0, 6).map((item) => ({
+          name: item.name,
+          count: repoCountByLang.get(item.name.toLowerCase()) ?? 1,
+          percent: item.percent,
+          bytes: item.bytes,
+          color: item.color,
+        }))
+      : repoLangStats;
+
+  // Merge byte-verified languages at the front while keeping detected frameworks/tools
+  const mergedSkillSet = new Map<string, string>();
+  for (const item of normalizedBreakdown.slice(0, 6)) {
+    mergedSkillSet.set(item.name.toLowerCase(), item.name);
+  }
+  for (const skill of repoSkills) {
+    const key = skill.toLowerCase();
+    if (!mergedSkillSet.has(key)) {
+      mergedSkillSet.set(key, skill);
+    }
+  }
+  const finalSkills = [...mergedSkillSet.values()].slice(0, 20);
 
   const patch: Partial<ProfileData> = {
     username: user.login,
@@ -395,9 +436,11 @@ function buildImportResult(
     publicRepos: user.public_repos,
     followers: user.followers,
     totalStars,
-    skills,
-    languageStats,
-    focusArea: skills.slice(0, 3).join(', '),
+    skills: finalSkills,
+    languageStats: finalLanguageStats,
+    languageBreakdown: normalizedBreakdown,
+    contributions,
+    focusArea: finalSkills.slice(0, 3).join(', '),
     projects,
   };
 
@@ -416,7 +459,7 @@ function buildImportResult(
   return {
     patch,
     repoCount: ownRepos.length,
-    languageCount: skills.length,
+    languageCount: finalSkills.length,
   };
 }
 
@@ -557,13 +600,20 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
           ok?: boolean;
           user?: GitHubUserResponse;
           repos?: GitHubRepoResponse[];
+          contributions?: GitHubContributionStats | null;
+          languageBreakdown?: LanguageBreakdownItem[];
           error?: string;
           resetAt?: number | null;
         })
       : {};
 
     if (workerRes.ok && json.ok && json.user) {
-      const result = buildImportResult(json.user, json.repos ?? []);
+      const result = buildImportResult(
+        json.user,
+        json.repos ?? [],
+        json.contributions ?? null,
+        json.languageBreakdown ?? []
+      );
       writeCachedProfile(username, result);
       if (result.patch.username) {
         writeCachedProfile(result.patch.username, result);
