@@ -48,9 +48,10 @@ export default function Navbar({ base }: NavbarProps) {
   };
 
   const links = [
-    { label: 'Builder', href: `${base}#builder` },
-    { label: 'CV to README', href: `${base}cv-to-github-readme/` },
     { label: 'Templates', href: `${base}templates/` },
+    { label: 'Preview', href: `${base}preview/` },
+    { label: 'Customize', href: `${base}customize/` },
+    { label: 'CV to README', href: `${base}cv-to-github-readme/` },
     { label: 'Guide', href: `${base}guide/` },
   ];
 

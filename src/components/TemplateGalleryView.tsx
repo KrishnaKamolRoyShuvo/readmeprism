@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+
 import {
   STUDIO_TEMPLATES,
   TEMPLATE_CATEGORY_META,
@@ -153,7 +154,7 @@ export default function TemplateGalleryView() {
     );
   }, [category, animationFilter, surfaceFilter, query]);
 
-  const handleQuickGitHubFetch = async (e: FormEvent) => {
+  const handleQuickGitHubFetch = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!ghInput.trim()) return;
     setGhLoading(true);
