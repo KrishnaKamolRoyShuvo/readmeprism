@@ -1,0 +1,648 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type SyntheticEvent,
+} from 'react';
+import {
+  STUDIO_TEMPLATES,
+  cloneTemplateDocument,
+  getStudioTemplateById,
+} from '../lib/studioTemplates';
+import type { LayoutDocument } from '../lib/layoutTypes';
+import {
+  collectDocumentMediaIds,
+  compileLayoutDocument,
+} from '../lib/layoutCompiler';
+import { loadMediaMap, type StoredMediaRecord } from '../lib/mediaStore';
+import { fetchGitHubProfile } from '../lib/github';
+import { parseCVFile } from '../lib/cvParser';
+import { downloadReadmeZip } from '../lib/zipExport';
+import {
+  createEmptyStudioState,
+  hasLayoutCustomizations,
+  hasUserImportedData,
+  loadStudioState,
+  resolveStudioProfile,
+  studioUrl,
+  summarizeCvAdditions,
+  updateStudioState,
+  type StudioSessionState,
+} from '../lib/studioStore';
+import LayoutCanvasPreview from './LayoutCanvasPreview';
+
+type PreviewCompareMode = 'single' | 'compare-cv' | 'compare-design';
+
+export default function TemplatePreviewView() {
+  const [studio, setStudio] = useState<StudioSessionState>(() => createEmptyStudioState());
+  const [hydrated, setHydrated] = useState(false);
+  const [mediaMap, setMediaMap] = useState<Record<string, StoredMediaRecord>>({});
+
+  const [ghInput, setGhInput] = useState('');
+  const [ghLoading, setGhLoading] = useState(false);
+  const [ghMessage, setGhMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const [cvLoading, setCvLoading] = useState(false);
+  const [cvMessage, setCvMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const cvInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [compareMode, setCompareMode] = useState<PreviewCompareMode>('single');
+  const [showMarkdown, setShowMarkdown] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState(false);
+  const [exportingZip, setExportingZip] = useState(false);
+
+  // Sync URL ?template= param with persistent studioStore on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paramTemplate = params.get('template');
+    const current = loadStudioState();
+
+    const targetTemplate = getStudioTemplateById(
+      paramTemplate || current.selectedTemplateId
+    );
+
+    const needsFreshDoc =
+      !current.activeDocument ||
+      !current.baseDocument ||
+      (paramTemplate !== null && current.selectedTemplateId !== targetTemplate.id);
+
+    const synced = needsFreshDoc
+      ? updateStudioState((prev) => ({
+          ...prev,
+          selectedTemplateId: targetTemplate.id,
+          baseDocument: cloneTemplateDocument(targetTemplate.id),
+          activeDocument: cloneTemplateDocument(targetTemplate.id),
+        }))
+      : current;
+
+    setStudio(synced);
+    if (synced.githubPatch?.username) {
+      setGhInput(synced.githubPatch.username);
+    }
+    setHydrated(true);
+  }, []);
+
+  const templateDef = useMemo(
+    () => getStudioTemplateById(studio.selectedTemplateId),
+    [studio.selectedTemplateId]
+  );
+
+  const activeDoc: LayoutDocument = useMemo(
+    () => studio.activeDocument ?? templateDef.document,
+    [studio.activeDocument, templateDef.document]
+  );
+
+  const baseDoc: LayoutDocument = useMemo(
+    () => studio.baseDocument ?? templateDef.document,
+    [studio.baseDocument, templateDef.document]
+  );
+
+  // Load any uploaded media referenced by the active document from IndexedDB
+  useEffect(() => {
+    if (!hydrated) return;
+    const ids = collectDocumentMediaIds(activeDoc);
+    if (ids.length === 0) {
+      setMediaMap({});
+      return;
+    }
+    let cancelled = false;
+    loadMediaMap(ids).then((loaded) => {
+      if (!cancelled) setMediaMap(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeDoc, hydrated]);
+
+  const hasImported = hasUserImportedData(studio);
+  const hasGitHub = Boolean(studio.githubPatch);
+  const hasCv = Boolean(studio.cvPatch);
+  const canCompareCv = hasGitHub && hasCv;
+  const canCompareDesign = hasLayoutCustomizations(studio);
+
+  const cvSummary = useMemo(
+    () => summarizeCvAdditions(studio.githubPatch, studio.cvPatch),
+    [studio.githubPatch, studio.cvPatch]
+  );
+
+  const combinedProfile = useMemo(
+    () => resolveStudioProfile(studio, 'combined', true),
+    [studio]
+  );
+
+  const githubOnlyProfile = useMemo(
+    () => resolveStudioProfile(studio, 'github-only', true),
+    [studio]
+  );
+
+  const activeBundle = useMemo(
+    () => compileLayoutDocument(combinedProfile, activeDoc, mediaMap),
+    [combinedProfile, activeDoc, mediaMap]
+  );
+
+  const githubOnlyBundle = useMemo(() => {
+    if (compareMode !== 'compare-cv' || !canCompareCv) return null;
+    return compileLayoutDocument(githubOnlyProfile, activeDoc, mediaMap);
+  }, [compareMode, canCompareCv, githubOnlyProfile, activeDoc, mediaMap]);
+
+  const baseTemplateBundle = useMemo(() => {
+    if (compareMode !== 'compare-design' || !canCompareDesign) return null;
+    return compileLayoutDocument(combinedProfile, baseDoc, mediaMap);
+  }, [compareMode, canCompareDesign, combinedProfile, baseDoc, mediaMap]);
+
+  const handleGitHubImport = async (e: SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!ghInput.trim()) return;
+    setGhLoading(true);
+    setGhMessage(null);
+    try {
+      const result = await fetchGitHubProfile(ghInput);
+      const next = updateStudioState((prev) => ({
+        ...prev,
+        githubPatch: result.patch,
+        githubImportedAt: Date.now(),
+      }));
+      setStudio(next);
+      setGhMessage({
+        type: 'ok',
+        text: `Loaded @${result.patch.username || ghInput.trim()} (${result.repoCount} repos, ${result.languageCount} tech signals).`,
+      });
+    } catch (err) {
+      setGhMessage({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Could not fetch GitHub profile.',
+      });
+    } finally {
+      setGhLoading(false);
+    }
+  };
+
+  const handleCvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCvLoading(true);
+    setCvMessage(null);
+    try {
+      const parsed = await parseCVFile(file);
+      const next = updateStudioState((prev) => ({
+        ...prev,
+        cvPatch: parsed.patch,
+        cvFilename: file.name,
+        cvImportedAt: Date.now(),
+      }));
+      setStudio(next);
+      setCvMessage({
+        type: 'ok',
+        text: `CV added via ${parsed.source === 'ai' ? 'AI parser' : 'local parser'}: ${parsed.extractedSummary.slice(0, 4).join(', ') || file.name}.`,
+      });
+    } catch (err) {
+      setCvMessage({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Failed to parse CV file.',
+      });
+    } finally {
+      setCvLoading(false);
+      if (cvInputRef.current) cvInputRef.current.value = '';
+    }
+  };
+
+  const handleRemoveCv = () => {
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      cvPatch: null,
+      cvFilename: null,
+      cvImportedAt: null,
+    }));
+    setStudio(next);
+    if (compareMode === 'compare-cv') setCompareMode('single');
+    setCvMessage(null);
+  };
+
+  const handleSwitchTemplate = (templateId: string) => {
+    const tpl = getStudioTemplateById(templateId);
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      selectedTemplateId: tpl.id,
+      baseDocument: cloneTemplateDocument(tpl.id),
+      activeDocument: cloneTemplateDocument(tpl.id),
+    }));
+    setStudio(next);
+    if (compareMode === 'compare-design') setCompareMode('single');
+    const nextUrl = studioUrl('preview', { template: tpl.id });
+    window.history.replaceState(null, '', nextUrl);
+  };
+
+  const handleCopyMarkdown = async () => {
+    try {
+      await navigator.clipboard.writeText(activeBundle.readmeMarkdown);
+      setCopyFeedback(true);
+      window.setTimeout(() => setCopyFeedback(false), 1800);
+    } catch {
+      // Fallback ignored if clipboard blocked
+    }
+  };
+
+  const handleDownloadZip = async () => {
+    setExportingZip(true);
+    try {
+      await downloadReadmeZip(
+        activeBundle,
+        combinedProfile.username || 'developer',
+        combinedProfile.name
+      );
+    } finally {
+      setExportingZip(false);
+    }
+  };
+
+  const chromeLabel = `${combinedProfile.username || 'username'}/README.md`;
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6">
+      {/* Top Breadcrumb & Primary Action Header */}
+      <section className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 backdrop-blur-md p-5 sm:p-7 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <a
+                href={studioUrl('templates')}
+                className="font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline"
+              >
+                ← All Templates
+              </a>
+              <span className="text-[#8B949E]">/</span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC]">
+                {templateDef.name}
+              </span>
+              {!hasImported && (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                  Demo Profile — Load Yours Below
+                </span>
+              )}
+              {hasCv && (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                  CV Data Added
+                </span>
+              )}
+            </div>
+
+            <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3]">
+              {hasImported
+                ? `${combinedProfile.name || combinedProfile.username}'s README Preview`
+                : `Previewing ${templateDef.name}`}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#656D76] dark:text-[#8B949E]">
+              {templateDef.tagline}
+            </p>
+          </div>
+
+          {/* Primary Decision Actions: Export As-Is OR Customize */}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleCopyMarkdown}
+              className="px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer"
+            >
+              {copyFeedback ? '✓ Copied MD' : 'Copy README.md'}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadZip}
+              disabled={exportingZip}
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#1F2328] dark:bg-[#E6EDF3] text-white dark:text-[#0D1117] hover:opacity-90 disabled:opacity-50 transition cursor-pointer"
+            >
+              {exportingZip ? 'Packaging ZIP...' : 'Download ZIP'}
+            </button>
+            <a
+              href={studioUrl('customize', { template: templateDef.id })}
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white shadow-sm transition"
+            >
+              Customize This Design →
+            </a>
+          </div>
+        </div>
+
+        {/* Unified Data Import Bar: GitHub + Optional CV */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-4 border-t border-[#D0D7DE]/70 dark:border-[#30363D]/70">
+          {/* GitHub Import */}
+          <form
+            onSubmit={handleGitHubImport}
+            className="lg:col-span-6 rounded-2xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="preview-gh-input"
+                className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]"
+              >
+                1. GitHub Data {hasGitHub ? '· Connected' : '· Recommended'}
+              </label>
+              {hasGitHub && (
+                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  @{studio.githubPatch?.username}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                id="preview-gh-input"
+                type="text"
+                value={ghInput}
+                onChange={(e) => setGhInput(e.target.value)}
+                placeholder="Enter GitHub username or profile URL"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
+              />
+              <button
+                type="submit"
+                disabled={ghLoading}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 transition cursor-pointer shrink-0"
+              >
+                {ghLoading ? 'Fetching...' : hasGitHub ? 'Re-sync' : 'Import GitHub'}
+              </button>
+            </div>
+            {ghMessage && (
+              <p
+                className={`text-[11px] font-medium ${
+                  ghMessage.type === 'ok'
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {ghMessage.text}
+              </p>
+            )}
+          </form>
+
+          {/* Optional CV Enrichment */}
+          <div className="lg:col-span-6 rounded-2xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                2. Enrich With CV / Resume · Optional
+              </span>
+              {hasCv && (
+                <button
+                  type="button"
+                  onClick={handleRemoveCv}
+                  className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                >
+                  Remove CV
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11.5px] text-[#656D76] dark:text-[#8B949E] flex-1 min-w-[180px]">
+                {hasCv
+                  ? `Active: ${studio.cvFilename || 'Uploaded CV'} — toggle individual CV fields inside Customize.`
+                  : hasGitHub
+                    ? 'Want richer experience, education & skills? Upload your PDF/DOCX CV to compare both versions.'
+                    : 'No GitHub needed — upload a PDF, DOCX, or TXT resume to populate this template directly.'}
+              </p>
+              <input
+                ref={cvInputRef}
+                type="file"
+                accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                onChange={handleCvUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={cvLoading}
+                onClick={() => cvInputRef.current?.click()}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-[#30363D] bg-white dark:bg-[#161B22] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer shrink-0"
+              >
+                {cvLoading ? 'Parsing CV...' : hasCv ? 'Replace CV' : 'Upload CV (PDF/DOCX)'}
+              </button>
+            </div>
+
+            {cvSummary.hasCv && cvSummary.badges.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {cvSummary.badges.map((badge) => (
+                  <span
+                    key={badge}
+                    className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                  >
+                    {badge}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {cvMessage && (
+              <p
+                className={`text-[11px] font-medium ${
+                  cvMessage.type === 'ok'
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {cvMessage.text}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Comparison & View Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCompareMode('single')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                compareMode === 'single'
+                  ? 'bg-[#6366F1] text-white'
+                  : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D]'
+              }`}
+            >
+              Single Preview
+            </button>
+
+            {canCompareCv && (
+              <button
+                type="button"
+                onClick={() => setCompareMode('compare-cv')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  compareMode === 'compare-cv'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                }`}
+              >
+                Compare: GitHub Only vs. GitHub + CV
+              </button>
+            )}
+
+            {canCompareDesign && (
+              <button
+                type="button"
+                onClick={() => setCompareMode('compare-design')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  compareMode === 'compare-design'
+                    ? 'bg-sky-600 text-white'
+                    : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30'
+                }`}
+              >
+                Compare: Premade vs. Your Customized
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 text-[11px] text-[#656D76] dark:text-[#8B949E]">
+            <span>
+              {activeBundle.stats.rowCount} rows · {activeBundle.stats.svgCount} animated SVGs
+              {activeBundle.stats.mediaCount > 0
+                ? ` · ${activeBundle.stats.mediaCount} uploaded media`
+                : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowMarkdown((v) => !v)}
+              className="font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline cursor-pointer"
+            >
+              {showMarkdown ? 'Hide README.md' : 'Inspect README.md'}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Pre-Export Compatibility Warnings (if any) */}
+      {activeBundle.warnings.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200 space-y-1">
+          <div className="font-bold">Pre-Export Compatibility Notes</div>
+          <ul className="list-disc pl-4 space-y-0.5">
+            {activeBundle.warnings.map((w, idx) => (
+              <li key={idx}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Main Live Canvas (Single OR Side-by-Side Comparison) */}
+      {compareMode === 'compare-cv' && githubOnlyBundle ? (
+        <section className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
+                GitHub Only
+              </span>
+              <span className="text-[11px] text-[#8B949E]">
+                {githubOnlyProfile.skills.length} skills · {githubOnlyProfile.journey.length} milestones
+              </span>
+            </div>
+            <LayoutCanvasPreview
+              bundle={githubOnlyBundle}
+              doc={activeDoc}
+              mediaMap={mediaMap}
+              chromeLabel={`${chromeLabel} (GitHub Only)`}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                GitHub + CV Enhanced
+              </span>
+              <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                {combinedProfile.skills.length} skills · {combinedProfile.journey.length} milestones
+              </span>
+            </div>
+            <LayoutCanvasPreview
+              bundle={activeBundle}
+              doc={activeDoc}
+              mediaMap={mediaMap}
+              chromeLabel={`${chromeLabel} (GitHub + CV)`}
+            />
+          </div>
+        </section>
+      ) : compareMode === 'compare-design' && baseTemplateBundle ? (
+        <section className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+          <div className="space-y-2">
+            <div className="px-1 text-xs font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
+              Original Premade Template ({templateDef.name})
+            </div>
+            <LayoutCanvasPreview
+              bundle={baseTemplateBundle}
+              doc={baseDoc}
+              mediaMap={mediaMap}
+              chromeLabel={`${chromeLabel} (Premade)`}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="px-1 text-xs font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#818CF8]">
+              Your Customized Design
+            </div>
+            <LayoutCanvasPreview
+              bundle={activeBundle}
+              doc={activeDoc}
+              mediaMap={mediaMap}
+              chromeLabel={`${chromeLabel} (Customized)`}
+            />
+          </div>
+        </section>
+      ) : (
+        <section className="max-w-4xl mx-auto">
+          <LayoutCanvasPreview
+            bundle={activeBundle}
+            doc={activeDoc}
+            mediaMap={mediaMap}
+            chromeLabel={chromeLabel}
+          />
+        </section>
+      )}
+
+      {/* Optional Raw README.md Code Drawer */}
+      {showMarkdown && (
+        <section className="max-w-4xl mx-auto rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#30363D] text-xs font-mono">
+            <span>Generated README.md</span>
+            <button
+              type="button"
+              onClick={handleCopyMarkdown}
+              className="px-2.5 py-1 rounded-lg bg-[#21262D] hover:bg-[#30363D] text-[#E6EDF3] cursor-pointer"
+            >
+              {copyFeedback ? 'Copied!' : 'Copy'}
+            </button>
+          </div>
+          <pre className="p-4 text-[11.5px] leading-relaxed font-mono overflow-x-auto max-h-96">
+            {activeBundle.readmeMarkdown}
+          </pre>
+        </section>
+      )}
+
+      {/* Quick Template Switcher Strip */}
+      <section className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
+            Try Another Design With Your Data
+          </h2>
+          <a
+            href={studioUrl('templates')}
+            className="text-xs font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline"
+          >
+            Open Full Gallery →
+          </a>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {STUDIO_TEMPLATES.map((tpl) => {
+            const isActive = tpl.id === templateDef.id;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => handleSwitchTemplate(tpl.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  isActive
+                    ? 'bg-[#6366F1] text-white'
+                    : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#1F2328] dark:text-[#E6EDF3] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/60'
+                }`}
+              >
+                {tpl.name}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
