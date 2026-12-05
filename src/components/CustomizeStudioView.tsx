@@ -1,4 +1,51 @@
 import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type SyntheticEvent,
+} from 'react';
+import {
+  COLOR_PRESETS,
+  FONT_PRESETS,
+  type BadgeColorMode,
+  type ColorPreset,
+  type HeaderAlign,
+  type SurfaceMode,
+} from '../lib/types';
+import {
+  DEFAULT_TYPOGRAPHY,
+  WIDGET_CATALOG,
+  type AnimationConfig,
+  type AnimationSpeed,
+  type LayoutDocument,
+  type LayoutRow,
+  type MediaPurpose,
+  type RowLayoutKind,
+  type TypographyConfig,
+  type WidgetNode,
+  type WidgetType,
+} from '../lib/layoutTypes';
+import {
+  STUDIO_TEMPLATES,
+  cloneTemplateDocument,
+  getStudioTemplateById,
+} from '../lib/studioTemplates';
+import {
+  collectDocumentMediaIds,
+  compileLayoutDocument,
+} from '../lib/layoutCompiler';
+import {
+  deleteMediaRecord,
+  listMediaRecords,
+  saveMediaFile,
+  type StoredMediaRecord,
+} from '../lib/mediaStore';
+import { fetchGitHubProfile } from '../lib/github';
+import { parseCVFile } from '../lib/cvParser';
+import { downloadReadmeZip } from '../lib/zipExport';
+import {
   createEmptyStudioState,
   deepClone,
   deleteSavedDraft,
@@ -16,3 +63,1889 @@ import {
   type SavedStudioDraft,
   type StudioSessionState,
 } from '../lib/studioStore';
+import LayoutCanvasPreview from './LayoutCanvasPreview';
+
+type StudioTab = 'layout' | 'theme' | 'motion' | 'media' | 'data';
+type StudioViewMode = 'edit' | 'compare-design' | 'compare-cv';
+
+const WIDGET_VARIANTS: Record<WidgetType, Array<{ id: string; label: string }>> = {
+  hero: [
+    { id: 'aurora-wave', label: 'Aurora Wave' },
+    { id: 'bento-split', label: 'Bento Split' },
+    { id: 'terminal-window', label: 'Terminal Window' },
+    { id: 'cyber-hud', label: 'Cyber HUD' },
+    { id: 'monochrome-landscape', label: 'Monochrome Landscape' },
+    { id: 'brutalist-poster', label: 'Brutalist Poster' },
+    { id: 'pixel-retro', label: 'Pixel Arcade' },
+    { id: 'minimal-editorial', label: 'Minimal Editorial' },
+  ],
+  socials: [
+    { id: 'shields-for-the-badge', label: 'For-The-Badge Shields' },
+    { id: 'shields-flat-square', label: 'Flat Square Shields' },
+    { id: 'shields-flat', label: 'Flat Shields' },
+    { id: 'minimal-links', label: 'Minimal Text Links' },
+  ],
+  about: [
+    { id: 'editorial-card', label: 'Editorial Card' },
+    { id: 'terminal-neofetch', label: 'Terminal Neofetch' },
+    { id: 'quote-minimal', label: 'Minimal Quote' },
+  ],
+  status: [{ id: 'beacon-card', label: 'Live Beacon Card' }],
+  'media-banner': [
+    { id: 'wave-cta', label: 'Wave CTA Footer' },
+    { id: 'quote-card', label: 'Quote Card' },
+    { id: 'cyber-footer', label: 'Cyber Circuit Footer' },
+  ],
+  stats: [
+    { id: 'telemetry-card', label: 'Telemetry & Rank Ring' },
+    { id: 'kpi-strip', label: '4-Tile KPI Strip' },
+  ],
+  streak: [{ id: 'ring-triple', label: 'Triple Streak Ring' }],
+  'contrib-graph': [{ id: 'smooth-wave', label: '30-Day Activity Curve' }],
+  'contrib-heatmap': [{ id: 'calendar-grid', label: '52-Week Calendar Grid' }],
+  'lang-radar': [{ id: 'polygon-glow', label: 'Glowing Spider Polygon' }],
+  'top-langs': [{ id: 'progress-bars', label: 'Stacked + Progress Bars' }],
+  skills: [
+    { id: 'icon-tiles', label: 'App Icon Tiles' },
+    { id: 'matrix-card', label: 'Categorized Matrix' },
+    { id: 'minimal-pills', label: 'Minimal Pills' },
+    { id: 'shields-centered', label: 'Centered Shields' },
+    { id: 'shields-row', label: 'Left Shields Row' },
+    { id: 'shields-categorized', label: 'Categorized Shields' },
+  ],
+  projects: [
+    { id: 'cards-grid', label: 'Responsive Cards Grid' },
+    { id: 'spotlight-table', label: 'Clickable Markdown Table' },
+    { id: 'compact-list', label: 'Compact Editorial List' },
+  ],
+  journey: [
+    { id: 'timeline-card', label: 'Glowing Timeline' },
+    { id: 'git-log', label: 'Git Commit Log' },
+  ],
+};
+
+const BORDER_EFFECTS: Array<{ id: AnimationConfig['borderEffect']; label: string }> = [
+  { id: 'none', label: 'Static Border' },
+  { id: 'neon-trace', label: 'Neon Trace' },
+  { id: 'gradient-shimmer', label: 'Gradient Shimmer' },
+  { id: 'marching-dashes', label: 'Marching Dashes' },
+  { id: 'pulse-glow', label: 'Pulse Glow' },
+  { id: 'hud-corners', label: 'HUD Corners' },
+];
+
+const TEXT_EFFECTS: Array<{ id: AnimationConfig['textEffect']; label: string }> = [
+  { id: 'none', label: 'None' },
+  { id: 'soft-reveal', label: 'Soft Reveal' },
+  { id: 'shimmer', label: 'Shimmer' },
+  { id: 'gradient-flow', label: 'Gradient Flow' },
+  { id: 'typewriter', label: 'Typewriter' },
+  { id: 'glitch', label: 'Cyber Glitch' },
+];
+
+const BG_EFFECTS: Array<{ id: AnimationConfig['backgroundEffect']; label: string }> = [
+  { id: 'none', label: 'Clean Surface' },
+  { id: 'aurora-orbs', label: 'Aurora Orbs' },
+  { id: 'drifting-grid', label: 'Drifting Grid' },
+  { id: 'starfield', label: 'Starfield' },
+  { id: 'floating-particles', label: 'Floating Particles' },
+  { id: 'scanlines', label: 'CRT Scanlines' },
+  { id: 'matrix-rain', label: 'Matrix Rain' },
+];
+
+const BADGE_MODES: Array<{ id: BadgeColorMode; label: string }> = [
+  { id: 'brand-colored', label: 'Brand Colors' },
+  { id: 'accent-uniform', label: 'Theme Accent' },
+  { id: 'monochrome-dark', label: 'Mono Dark' },
+  { id: 'monochrome-light', label: 'Mono Light' },
+];
+
+const CV_TOGGLE_ITEMS: Array<{ key: keyof CvMergeToggles; label: string }> = [
+  { key: 'headline', label: 'Role & Focus' },
+  { key: 'bio', label: 'Summary / Bio' },
+  { key: 'education', label: 'Education' },
+  { key: 'skills', label: 'CV Skills' },
+  { key: 'projects', label: 'CV Projects' },
+  { key: 'journey', label: 'Experience' },
+  { key: 'contact', label: 'Links & Email' },
+];
+
+function makeId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function cycleSplitLayout(current: RowLayoutKind): Exclude<RowLayoutKind, 'full'> {
+  if (current === '50-50') return '60-40';
+  if (current === '60-40') return '40-60';
+  return '50-50';
+}
+
+function buildPaletteForSurface(
+  surfaceMode: SurfaceMode,
+  primary: string,
+  accent: string,
+  canvasBg?: string,
+  cardBg?: string
+): LayoutDocument['palette'] {
+  if (surfaceMode === 'light') {
+    return {
+      canvasBg: canvasBg || '#FFFFFF',
+      cardBg: cardBg || '#F6F8FA',
+      border: '#D0D7DE',
+      text: '#1F2328',
+      muted: '#57606A',
+      primary,
+      accent,
+      badgeLabelBg: '#424A53',
+    };
+  }
+  return {
+    canvasBg: canvasBg || '#0D1117',
+    cardBg: cardBg || '#161B22',
+    border: '#30363D',
+    text: '#E6EDF3',
+    muted: '#8B949E',
+    primary,
+    accent,
+    badgeLabelBg: '#21262D',
+  };
+}
+
+export default function CustomizeStudioView() {
+  const [studio, setStudio] = useState<StudioSessionState>(() => createEmptyStudioState());
+  const [hydrated, setHydrated] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<StudioTab>('layout');
+  const [viewMode, setViewMode] = useState<StudioViewMode>('edit');
+  const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
+  const [showMarkdown, setShowMarkdown] = useState(false);
+  const [copyOk, setCopyOk] = useState(false);
+  const [exportingZip, setExportingZip] = useState(false);
+
+  // Media vault state
+  const [vaultRecords, setVaultRecords] = useState<StoredMediaRecord[]>([]);
+  const [mediaUploading, setMediaUploading] = useState(false);
+  const [mediaMsg, setMediaMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const mediaInputRef = useRef<HTMLInputElement | null>(null);
+
+  // GitHub, CV, Drafts state
+  const [ghInput, setGhInput] = useState('');
+  const [ghLoading, setGhLoading] = useState(false);
+  const [ghMsg, setGhMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [cvLoading, setCvLoading] = useState(false);
+  const [cvMsg, setCvMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const cvInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [draftName, setDraftName] = useState('');
+  const [drafts, setDrafts] = useState<SavedStudioDraft[]>([]);
+  const [configMsg, setConfigMsg] = useState('');
+  const configImportRef = useRef<HTMLInputElement | null>(null);
+
+  // Hydrate studioStore & IndexedDB media vault on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paramTemplate = params.get('template');
+    const current = loadStudioState();
+    const targetTemplate = getStudioTemplateById(paramTemplate || current.selectedTemplateId);
+
+    const needsFreshDoc =
+      !current.activeDocument ||
+      !current.baseDocument ||
+      (paramTemplate !== null && current.selectedTemplateId !== targetTemplate.id);
+
+    const synced = needsFreshDoc
+      ? updateStudioState((prev) => ({
+          ...prev,
+          selectedTemplateId: targetTemplate.id,
+          baseDocument: cloneTemplateDocument(targetTemplate.id),
+          activeDocument: cloneTemplateDocument(targetTemplate.id),
+        }))
+      : current;
+
+    setStudio(synced);
+    setDrafts(listSavedDrafts());
+    if (synced.githubPatch?.username) setGhInput(synced.githubPatch.username);
+    if (synced.activeDocument?.rows[0]?.slots[0]?.id) {
+      setSelectedWidgetId(synced.activeDocument.rows[0].slots[0].id);
+    }
+
+    listMediaRecords().then((records) => {
+      setVaultRecords(records);
+    });
+    setHydrated(true);
+  }, []);
+
+  const templateDef = useMemo(
+    () => getStudioTemplateById(studio.selectedTemplateId),
+    [studio.selectedTemplateId]
+  );
+
+  const activeDoc: LayoutDocument = useMemo(
+    () => studio.activeDocument ?? templateDef.document,
+    [studio.activeDocument, templateDef.document]
+  );
+
+  const baseDoc: LayoutDocument = useMemo(
+    () => studio.baseDocument ?? templateDef.document,
+    [studio.baseDocument, templateDef.document]
+  );
+
+  const mediaMap = useMemo(() => {
+    const map: Record<string, StoredMediaRecord> = {};
+    for (const rec of vaultRecords) map[rec.ref.id] = rec;
+    return map;
+  }, [vaultRecords]);
+
+  // Keep vault synced if document references IDs loaded later
+  useEffect(() => {
+    if (!hydrated) return;
+    const ids = collectDocumentMediaIds(activeDoc);
+    const missing = ids.filter((id) => !mediaMap[id]);
+    if (missing.length > 0) {
+      listMediaRecords().then(setVaultRecords);
+    }
+  }, [activeDoc, hydrated, mediaMap]);
+
+  const combinedProfile = useMemo(
+    () => resolveStudioProfile(studio, 'combined', true),
+    [studio]
+  );
+
+  const githubOnlyProfile = useMemo(
+    () => resolveStudioProfile(studio, 'github-only', true),
+    [studio]
+  );
+
+  const canCompareDesign = hasLayoutCustomizations(studio);
+  const canCompareCv = Boolean(studio.githubPatch && studio.cvPatch);
+  const cvSummary = useMemo(
+    () => summarizeCvAdditions(studio.githubPatch, studio.cvPatch),
+    [studio.githubPatch, studio.cvPatch]
+  );
+
+  const activeBundle = useMemo(
+    () => compileLayoutDocument(combinedProfile, activeDoc, mediaMap),
+    [combinedProfile, activeDoc, mediaMap]
+  );
+
+  const baseBundle = useMemo(() => {
+    if (viewMode !== 'compare-design' || !canCompareDesign) return null;
+    return compileLayoutDocument(combinedProfile, baseDoc, mediaMap);
+  }, [viewMode, canCompareDesign, combinedProfile, baseDoc, mediaMap]);
+
+  const ghOnlyBundle = useMemo(() => {
+    if (viewMode !== 'compare-cv' || !canCompareCv) return null;
+    return compileLayoutDocument(githubOnlyProfile, activeDoc, mediaMap);
+  }, [viewMode, canCompareCv, githubOnlyProfile, activeDoc, mediaMap]);
+
+  // Helper to mutate activeDocument immutably & persist to localStorage
+  const mutateDoc = (updater: (doc: LayoutDocument) => LayoutDocument) => {
+    const next = updateStudioState((prev) => {
+      const currentDoc = prev.activeDocument ?? cloneTemplateDocument(prev.selectedTemplateId);
+      const updated = updater(deepClone(currentDoc));
+      return {
+        ...prev,
+        activeDocument: updated,
+      };
+    });
+    setStudio(next);
+  };
+
+  // Locate currently selected widget & its parent row
+  const selectedSelection = useMemo(() => {
+    if (!selectedWidgetId) return null;
+    for (let rIdx = 0; rIdx < activeDoc.rows.length; rIdx += 1) {
+      const row = activeDoc.rows[rIdx];
+      const sIdx = row.slots.findIndex((s) => s.id === selectedWidgetId);
+      if (sIdx !== -1) {
+        return { row, rowIndex: rIdx, widget: row.slots[sIdx], slotIndex: sIdx };
+      }
+    }
+    return null;
+  }, [activeDoc.rows, selectedWidgetId]);
+
+  /* ==========================================================================
+     LAYOUT ROW & WIDGET MUTATORS
+     ========================================================================== */
+
+  const handleSwapRow = (rowId: string) => {
+    mutateDoc((doc) => ({
+      ...doc,
+      rows: doc.rows.map((row) =>
+        row.id === rowId && row.slots.length === 2
+          ? { ...row, slots: [row.slots[1], row.slots[0]] }
+          : row
+      ),
+    }));
+  };
+
+  const handleCycleRatio = (rowId: string) => {
+    mutateDoc((doc) => ({
+      ...doc,
+      rows: doc.rows.map((row) =>
+        row.id === rowId && row.slots.length === 2
+          ? { ...row, layout: cycleSplitLayout(row.layout) }
+          : row
+      ),
+    }));
+  };
+
+  const handleUnpairRow = (rowId: string) => {
+    mutateDoc((doc) => {
+      const nextRows: LayoutRow[] = [];
+      for (const row of doc.rows) {
+        if (row.id === rowId && row.slots.length === 2) {
+          nextRows.push({ id: makeId('row'), layout: 'full', slots: [row.slots[0]] });
+          nextRows.push({ id: makeId('row'), layout: 'full', slots: [row.slots[1]] });
+        } else {
+          nextRows.push(row);
+        }
+      }
+      return { ...doc, rows: nextRows };
+    });
+  };
+
+  const handleMoveRow = (rowId: string, direction: 'up' | 'down') => {
+    mutateDoc((doc) => {
+      const idx = doc.rows.findIndex((r) => r.id === rowId);
+      if (idx === -1) return doc;
+      const target = direction === 'up' ? idx - 1 : idx + 1;
+      if (target < 0 || target >= doc.rows.length) return doc;
+      const copy = [...doc.rows];
+      const [moved] = copy.splice(idx, 1);
+      copy.splice(target, 0, moved);
+      return { ...doc, rows: copy };
+    });
+  };
+
+  const handleRemoveWidget = (widgetId: string) => {
+    mutateDoc((doc) => {
+      const nextRows: LayoutRow[] = [];
+      for (const row of doc.rows) {
+        const remaining = row.slots.filter((w) => w.id !== widgetId);
+        if (remaining.length === 0) continue;
+        nextRows.push({
+          ...row,
+          layout: remaining.length === 1 ? 'full' : row.layout,
+          slots: remaining,
+        });
+      }
+      return { ...doc, rows: nextRows };
+    });
+    if (selectedWidgetId === widgetId) setSelectedWidgetId(null);
+  };
+
+  const handleAddWidget = (type: WidgetType, pairWithSelected: boolean) => {
+    const meta = WIDGET_CATALOG[type];
+    const newWidget: WidgetNode = {
+      id: makeId(type),
+      type,
+      variant: meta.defaultVariant,
+      title: meta.label,
+      showHeading: type !== 'hero' && type !== 'socials',
+    };
+
+    mutateDoc((doc) => {
+      if (
+        pairWithSelected &&
+        meta.canPairSideBySide &&
+        selectedSelection &&
+        selectedSelection.row.slots.length === 1 &&
+        WIDGET_CATALOG[selectedSelection.widget.type].canPairSideBySide
+      ) {
+        return {
+          ...doc,
+          rows: doc.rows.map((row) =>
+            row.id === selectedSelection.row.id
+              ? {
+                  ...row,
+                  layout: meta.preferredSplit,
+                  slots: [...row.slots, newWidget],
+                }
+              : row
+          ),
+        };
+      }
+
+      return {
+        ...doc,
+        rows: [...doc.rows, { id: makeId('row'), layout: 'full', slots: [newWidget] }],
+      };
+    });
+
+    setSelectedWidgetId(newWidget.id);
+    setViewMode('edit');
+  };
+
+  const handlePairWithNextRow = (rowIndex: number) => {
+    mutateDoc((doc) => {
+      const current = doc.rows[rowIndex];
+      const next = doc.rows[rowIndex + 1];
+      if (!current || !next) return doc;
+      if (current.slots.length !== 1 || next.slots.length !== 1) return doc;
+      if (
+        !WIDGET_CATALOG[current.slots[0].type].canPairSideBySide ||
+        !WIDGET_CATALOG[next.slots[0].type].canPairSideBySide
+      ) {
+        return doc;
+      }
+      const merged: LayoutRow = {
+        id: current.id,
+        layout: WIDGET_CATALOG[current.slots[0].type].preferredSplit,
+        slots: [current.slots[0], next.slots[0]],
+      };
+      const copy = [...doc.rows];
+      copy.splice(rowIndex, 2, merged);
+      return { ...doc, rows: copy };
+    });
+  };
+
+  const updateSelectedWidget = (patch: Partial<WidgetNode>) => {
+    if (!selectedWidgetId) return;
+    mutateDoc((doc) => ({
+      ...doc,
+      rows: doc.rows.map((row) => ({
+        ...row,
+        slots: row.slots.map((w) =>
+          w.id === selectedWidgetId ? { ...w, ...patch } : w
+        ),
+      })),
+    }));
+  };
+
+  /* ==========================================================================
+     THEME, TYPOGRAPHY & MOTION MUTATORS
+     ========================================================================== */
+
+  const updateTypography = (patch: Partial<TypographyConfig>) => {
+    mutateDoc((doc) => ({
+      ...doc,
+      typography: { ...doc.typography, ...patch },
+    }));
+  };
+
+  const updateAnimation = (patch: Partial<AnimationConfig>) => {
+    mutateDoc((doc) => ({
+      ...doc,
+      animation: { ...doc.animation, ...patch },
+    }));
+  };
+
+  const applyColorPreset = (preset: ColorPreset) => {
+    const mode: SurfaceMode = preset.surfaceMode ?? 'dark';
+    mutateDoc((doc) => ({
+      ...doc,
+      surfaceMode: mode,
+      palette: buildPaletteForSurface(
+        mode,
+        preset.primary,
+        preset.accent,
+        preset.bannerBg,
+        preset.surface
+      ),
+    }));
+  };
+
+  const handleSurfaceSwitch = (mode: SurfaceMode) => {
+    mutateDoc((doc) => ({
+      ...doc,
+      surfaceMode: mode,
+      palette: buildPaletteForSurface(mode, doc.palette.primary, doc.palette.accent),
+    }));
+  };
+
+  /* ==========================================================================
+     MEDIA VAULT HANDLERS
+     ========================================================================== */
+
+  const handleMediaUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setMediaUploading(true);
+    setMediaMsg(null);
+    try {
+      const purpose = 'banner' as unknown as MediaPurpose;
+      const saved = await saveMediaFile(file, {
+        purpose,
+        frameStyle: 'rounded',
+        altText: file.name.replace(/\.[^.]+$/, ''),
+      });
+      const updatedList = await listMediaRecords();
+      setVaultRecords(updatedList);
+      setMediaMsg({
+        type: 'ok',
+        text: `Saved "${saved.ref.filename}" locally (${Math.max(1, Math.round(saved.ref.sizeBytes / 1024))} KB). Click "Set as Hero" or "Add as Banner" below.`,
+      });
+    } catch (err) {
+      setMediaMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Failed to save media file.',
+      });
+    } finally {
+      setMediaUploading(false);
+      if (mediaInputRef.current) mediaInputRef.current.value = '';
+    }
+  };
+
+  const handleAssignHeroMedia = (mediaId: string | undefined) => {
+    mutateDoc((doc) => ({
+      ...doc,
+      heroMediaId: mediaId,
+      rows: doc.rows.map((row) => ({
+        ...row,
+        slots: row.slots.map((w) =>
+          w.type === 'hero' ? { ...w, mediaAssetId: mediaId } : w
+        ),
+      })),
+    }));
+  };
+
+  const handleInsertMediaRow = (rec: StoredMediaRecord) => {
+    const widget: WidgetNode = {
+      id: makeId('media'),
+      type: 'media-banner',
+      variant: 'wave-cta',
+      title: rec.ref.altText || 'Custom Media',
+      mediaAssetId: rec.ref.id,
+      align: 'center',
+    };
+    mutateDoc((doc) => ({
+      ...doc,
+      rows: [...doc.rows, { id: makeId('row'), layout: 'full', slots: [widget] }],
+    }));
+    setSelectedWidgetId(widget.id);
+    setViewMode('edit');
+  };
+
+  const handleDeleteVaultItem = async (id: string) => {
+    await deleteMediaRecord(id);
+    setVaultRecords((prev) => prev.filter((r) => r.ref.id !== id));
+    mutateDoc((doc) => ({
+      ...doc,
+      heroMediaId: doc.heroMediaId === id ? undefined : doc.heroMediaId,
+      rows: doc.rows.map((row) => ({
+        ...row,
+        slots: row.slots.map((w) =>
+          w.mediaAssetId === id ? { ...w, mediaAssetId: undefined } : w
+        ),
+      })),
+    }));
+  };
+
+  /* ==========================================================================
+     DATA, DRAFTS, TEMPLATE SWITCH & EXPORT HANDLERS
+     ========================================================================== */
+
+  const handleSwitchTemplate = (templateId: string) => {
+    const tpl = getStudioTemplateById(templateId);
+    const freshBase = cloneTemplateDocument(tpl.id);
+    const freshActive = cloneTemplateDocument(tpl.id);
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      selectedTemplateId: tpl.id,
+      baseDocument: freshBase,
+      activeDocument: freshActive,
+    }));
+    setStudio(next);
+    setSelectedWidgetId(freshActive.rows[0]?.slots[0]?.id ?? null);
+    if (viewMode === 'compare-design') setViewMode('edit');
+    window.history.replaceState(null, '', studioUrl('customize', { template: tpl.id }));
+  };
+
+  const handleResetToPremade = () => {
+    const fresh = deepClone(baseDoc);
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      activeDocument: fresh,
+    }));
+    setStudio(next);
+    setSelectedWidgetId(fresh.rows[0]?.slots[0]?.id ?? null);
+    if (viewMode === 'compare-design') setViewMode('edit');
+  };
+
+  const handleGitHubSync = async (e: SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!ghInput.trim()) return;
+    setGhLoading(true);
+    setGhMsg(null);
+    try {
+      const res = await fetchGitHubProfile(ghInput);
+      const next = updateStudioState((prev) => ({
+        ...prev,
+        githubPatch: res.patch,
+        githubImportedAt: Date.now(),
+      }));
+      setStudio(next);
+      setGhMsg({
+        type: 'ok',
+        text: `Synced @${res.patch.username || ghInput.trim()} (${res.repoCount} repos).`,
+      });
+    } catch (err) {
+      setGhMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'GitHub sync failed.',
+      });
+    } finally {
+      setGhLoading(false);
+    }
+  };
+
+  const handleCvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCvLoading(true);
+    setCvMsg(null);
+    try {
+      const parsed = await parseCVFile(file);
+      const next = updateStudioState((prev) => ({
+        ...prev,
+        cvPatch: parsed.patch,
+        cvFilename: file.name,
+        cvImportedAt: Date.now(),
+      }));
+      setStudio(next);
+      setCvMsg({
+        type: 'ok',
+        text: `Added CV (${parsed.source === 'ai' ? 'AI' : 'Local'}): ${file.name}`,
+      });
+    } catch (err) {
+      setCvMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'CV parsing failed.',
+      });
+    } finally {
+      setCvLoading(false);
+      if (cvInputRef.current) cvInputRef.current.value = '';
+    }
+  };
+
+  const toggleCvField = (key: keyof CvMergeToggles) => {
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      cvToggles: {
+        ...prev.cvToggles,
+        [key]: !prev.cvToggles[key],
+      },
+    }));
+    setStudio(next);
+  };
+
+  const updateManualField = (
+    field: 'name' | 'bio' | 'location' | 'roleCustom' | 'portfolio' | 'linkedin' | 'email',
+    value: string
+  ) => {
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      manualPatch: {
+        ...prev.manualPatch,
+        ...(field === 'roleCustom' ? { rolePreset: 'Other' } : {}),
+        [field]: value,
+      },
+    }));
+    setStudio(next);
+  };
+
+  const handleSaveDraft = () => {
+    saveNamedDraft(draftName || `${templateDef.name} Custom`, studio);
+    setDrafts(listSavedDrafts());
+    setDraftName('');
+    setConfigMsg('Draft saved locally.');
+    window.setTimeout(() => setConfigMsg(''), 2200);
+  };
+
+  const handleLoadDraft = (draft: SavedStudioDraft) => {
+    const restored = updateStudioState(() => deepClone(draft.state));
+    setStudio(restored);
+    setConfigMsg(`Restored draft "${draft.name}".`);
+    window.setTimeout(() => setConfigMsg(''), 2200);
+  };
+
+  const handleDeleteDraft = (id: string) => {
+    setDrafts(deleteSavedDraft(id));
+  };
+
+  const handleImportConfigJson = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseImportedStudioConfig(text);
+      const next = updateStudioState(() => parsed);
+      setStudio(next);
+      setConfigMsg(`Imported workspace from ${file.name}.`);
+    } catch (err) {
+      setConfigMsg(err instanceof Error ? err.message : 'Invalid config file.');
+    } finally {
+      if (configImportRef.current) configImportRef.current.value = '';
+    }
+  };
+
+  const handleCopyMarkdown = async () => {
+    try {
+      await navigator.clipboard.writeText(activeBundle.readmeMarkdown);
+      setCopyOk(true);
+      window.setTimeout(() => setCopyOk(false), 1800);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const handleDownloadZip = async () => {
+    setExportingZip(true);
+    try {
+      await downloadReadmeZip(
+        activeBundle,
+        combinedProfile.username || 'developer',
+        combinedProfile.name
+      );
+    } finally {
+      setExportingZip(false);
+    }
+  };
+
+  const canPairSelectedWithNew =
+    selectedSelection !== null &&
+    selectedSelection.row.slots.length === 1 &&
+    WIDGET_CATALOG[selectedSelection.widget.type].canPairSideBySide;
+
+  const chromeLabel = `${combinedProfile.username || 'username'}/README.md`;
+
+  return (
+    <div className="max-w-[1380px] mx-auto space-y-5">
+      {/* Studio Top Bar */}
+      <header className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#161B22]/90 backdrop-blur-md px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <a
+            href={studioUrl('preview', { template: templateDef.id })}
+            className="text-xs font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline"
+          >
+            ← Back to Preview
+          </a>
+          <span className="text-[#8B949E] hidden sm:inline">|</span>
+          <label className="flex items-center gap-2 text-xs">
+            <span className="font-semibold text-[#656D76] dark:text-[#8B949E] hidden md:inline">
+              Base Template:
+            </span>
+            <select
+              value={templateDef.id}
+              onChange={(e) => handleSwitchTemplate(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+            >
+              {STUDIO_TEMPLATES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {canCompareDesign && (
+            <button
+              type="button"
+              onClick={handleResetToPremade}
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+            >
+              Reset to Premade
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* View / Comparison Mode Switcher */}
+          <div className="inline-flex rounded-xl border border-[#D0D7DE] dark:border-[#30363D] overflow-hidden bg-[#F6F8FA] dark:bg-[#0D1117]">
+            <button
+              type="button"
+              onClick={() => setViewMode('edit')}
+              className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
+                viewMode === 'edit'
+                  ? 'bg-[#6366F1] text-white'
+                  : 'text-[#57606A] dark:text-[#8B949E]'
+              }`}
+            >
+              Edit Canvas
+            </button>
+            {canCompareDesign && (
+              <button
+                type="button"
+                onClick={() => setViewMode('compare-design')}
+                className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
+                  viewMode === 'compare-design'
+                    ? 'bg-sky-600 text-white'
+                    : 'text-[#57606A] dark:text-[#8B949E]'
+                }`}
+              >
+                Premade vs. Custom
+              </button>
+            )}
+            {canCompareCv && (
+              <button
+                type="button"
+                onClick={() => setViewMode('compare-cv')}
+                className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
+                  viewMode === 'compare-cv'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-[#57606A] dark:text-[#8B949E]'
+                }`}
+              >
+                GH vs. GH+CV
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopyMarkdown}
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 cursor-pointer"
+          >
+            {copyOk ? '✓ Copied MD' : 'Copy MD'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadZip}
+            disabled={exportingZip}
+            className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 transition cursor-pointer"
+          >
+            {exportingZip ? 'Exporting...' : 'Download ZIP'}
+          </button>
+        </div>
+      </header>
+
+      {/* Main Split Workspace: Left Controls + Right Live Canvas */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT SIDEBAR: 5 Clean Tabs */}
+        <aside className="lg:col-span-4 xl:col-span-4 rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#161B22]/90 backdrop-blur-md overflow-hidden lg:sticky lg:top-24">
+          {/* Tab Strip */}
+          <nav
+            aria-label="Customization sections"
+            className="grid grid-cols-5 border-b border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117]"
+          >
+            {(
+              [
+                ['layout', 'Layout'],
+                ['theme', 'Theme'],
+                ['motion', 'Motion'],
+                ['media', 'Media'],
+                ['data', 'Data'],
+              ] as const
+            ).map(([tabId, label]) => (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setActiveTab(tabId)}
+                className={`py-2.5 text-[11px] font-bold transition cursor-pointer border-b-2 ${
+                  activeTab === tabId
+                    ? 'border-[#6366F1] text-[#6366F1] dark:text-[#A5B4FC] bg-white dark:bg-[#161B22]'
+                    : 'border-transparent text-[#57606A] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          {/* Tab Panel Content */}
+          <div className="p-4 space-y-5 max-h-[74vh] overflow-y-auto text-xs">
+            {/* ==================== TAB 1: LAYOUT & WIDGETS ==================== */}
+            {activeTab === 'layout' && (
+              <div className="space-y-5">
+                {/* Selected Widget Inspector */}
+                {selectedSelection ? (
+                  <div className="rounded-xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#6366F1]/40 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC]">
+                          Selected Widget
+                        </div>
+                        <div className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
+                          {WIDGET_CATALOG[selectedSelection.widget.type].label}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveWidget(selectedSelection.widget.id)}
+                        className="px-2 py-1 rounded-lg text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+
+                    {/* Variant Picker */}
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                        Visual Style Variant
+                      </label>
+                      <select
+                        value={
+                          selectedSelection.widget.variant ||
+                          WIDGET_CATALOG[selectedSelection.widget.type].defaultVariant
+                        }
+                        onChange={(e) => updateSelectedWidget({ variant: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      >
+                        {WIDGET_VARIANTS[selectedSelection.widget.type].map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Custom Title */}
+                    {selectedSelection.widget.type !== 'hero' &&
+                      selectedSelection.widget.type !== 'socials' && (
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                            Section Heading
+                          </label>
+                          <input
+                            type="text"
+                            value={selectedSelection.widget.title || ''}
+                            onChange={(e) => updateSelectedWidget({ title: e.target.value })}
+                            placeholder={WIDGET_CATALOG[selectedSelection.widget.type].label}
+                            className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          />
+                        </div>
+                      )}
+
+                    {/* Custom Tagline / Caption for Hero & Media Banner */}
+                    {(selectedSelection.widget.type === 'hero' ||
+                      selectedSelection.widget.type === 'media-banner') && (
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                          {selectedSelection.widget.type === 'hero'
+                            ? 'Custom Hero Tagline (optional)'
+                            : 'Custom Banner Quote / Caption'}
+                        </label>
+                        <input
+                          type="text"
+                          value={selectedSelection.widget.customText || ''}
+                          onChange={(e) => updateSelectedWidget({ customText: e.target.value })}
+                          placeholder="Leave blank to use profile default"
+                          className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                        />
+                      </div>
+                    )}
+
+                    {/* Alignment */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                        Alignment
+                      </span>
+                      <div className="inline-flex rounded-lg border border-[#D0D7DE] dark:border-[#30363D] overflow-hidden">
+                        {(['left', 'center'] as HeaderAlign[]).map((align) => (
+                          <button
+                            key={align}
+                            type="button"
+                            onClick={() => updateSelectedWidget({ align })}
+                            className={`px-2.5 py-1 text-[11px] font-semibold capitalize cursor-pointer ${
+                              (selectedSelection.widget.align ?? activeDoc.alignment) === align
+                                ? 'bg-[#6366F1] text-white'
+                                : 'bg-white dark:bg-[#161B22] text-[#57606A] dark:text-[#8B949E]'
+                            }`}
+                          >
+                            {align}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Max Items for Skills / Projects / Journey */}
+                    {(selectedSelection.widget.type === 'skills' ||
+                      selectedSelection.widget.type === 'projects' ||
+                      selectedSelection.widget.type === 'journey') && (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[11px]">
+                          <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                            Max Items Shown
+                          </span>
+                          <span className="font-mono font-bold text-[#6366F1]">
+                            {selectedSelection.widget.maxItems ??
+                              (selectedSelection.widget.type === 'skills' ? 16 : 4)}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={selectedSelection.widget.type === 'skills' ? 4 : 1}
+                          max={selectedSelection.widget.type === 'skills' ? 24 : 5}
+                          value={
+                            selectedSelection.widget.maxItems ??
+                            (selectedSelection.widget.type === 'skills' ? 16 : 4)
+                          }
+                          onChange={(e) =>
+                            updateSelectedWidget({ maxItems: Number(e.target.value) })
+                          }
+                          className="w-full accent-[#6366F1]"
+                        />
+                      </div>
+                    )}
+
+                    {/* Pair With Next Row Helper */}
+                    {selectedSelection.row.slots.length === 1 &&
+                      selectedSelection.rowIndex < activeDoc.rows.length - 1 &&
+                      WIDGET_CATALOG[selectedSelection.widget.type].canPairSideBySide &&
+                      activeDoc.rows[selectedSelection.rowIndex + 1].slots.length === 1 &&
+                      WIDGET_CATALOG[
+                        activeDoc.rows[selectedSelection.rowIndex + 1].slots[0].type
+                      ].canPairSideBySide && (
+                        <button
+                          type="button"
+                          onClick={() => handlePairWithNextRow(selectedSelection.rowIndex)}
+                          className="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] hover:bg-[#6366F1]/20 cursor-pointer"
+                        >
+                          ⫴ Pair Side-by-Side With Row {selectedSelection.rowIndex + 2}
+                        </button>
+                      )}
+                  </div>
+                ) : (
+                  <p className="rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-dashed border-[#D0D7DE] dark:border-[#30363D] text-[11.5px] text-[#656D76] dark:text-[#8B949E]">
+                    Click any card on the live preview to change its variant, title, or split-row
+                    pairing.
+                  </p>
+                )}
+
+                {/* Add Any of the 14 Widgets */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                      Add Section Widget (14)
+                    </h2>
+                    {canPairSelectedWithNew && (
+                      <span className="text-[10px] font-semibold text-[#6366F1]">
+                        Pair beside selected available
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {(Object.keys(WIDGET_CATALOG) as WidgetType[]).map((type) => {
+                      const meta = WIDGET_CATALOG[type];
+                      return (
+                        <div
+                          key={type}
+                          className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                              {meta.label}
+                            </div>
+                            <div className="text-[10.5px] text-[#656D76] dark:text-[#8B949E] truncate">
+                              {meta.shortDesc}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {canPairSelectedWithNew && meta.canPairSideBySide && (
+                              <button
+                                type="button"
+                                onClick={() => handleAddWidget(type, true)}
+                                title="Pair beside the currently selected widget"
+                                className="px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] hover:bg-[#6366F1]/22 cursor-pointer"
+                              >
+                                + Pair
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleAddWidget(type, false)}
+                              className="px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-[#1F2328] dark:bg-[#E6EDF3] text-white dark:text-[#0D1117] hover:opacity-90 cursor-pointer"
+                            >
+                              + Row
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ==================== TAB 2: THEME & TYPOGRAPHY ==================== */}
+            {activeTab === 'theme' && (
+              <div className="space-y-5">
+                {/* Surface Mode & Dual Theme */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-[#1F2328] dark:text-[#E6EDF3]">
+                      Canvas Surface
+                    </span>
+                    <div className="inline-flex rounded-lg border border-[#D0D7DE] dark:border-[#30363D] overflow-hidden">
+                      {(['dark', 'light'] as SurfaceMode[]).map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => handleSurfaceSwitch(mode)}
+                          className={`px-3 py-1 text-[11px] font-semibold capitalize cursor-pointer ${
+                            activeDoc.surfaceMode === mode
+                              ? 'bg-[#6366F1] text-white'
+                              : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E]'
+                          }`}
+                        >
+                          {mode}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <label className="flex items-start justify-between gap-3 rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] cursor-pointer">
+                    <div>
+                      <div className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">
+                        Auto Dual-Theme Export (&lt;picture&gt;)
+                      </div>
+                      <div className="text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
+                        Exports both Dark and Light SVGs so GitHub adapts to every visitor’s theme.
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={activeDoc.exportDualTheme}
+                      onChange={(e) =>
+                        mutateDoc((d) => ({ ...d, exportDualTheme: e.target.checked }))
+                      }
+                      className="mt-0.5 accent-[#6366F1]"
+                    />
+                  </label>
+                </div>
+
+                {/* Color Presets */}
+                <div className="space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Palette Presets
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {COLOR_PRESETS.slice(0, 8).map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyColorPreset(preset)}
+                        className="flex items-center gap-2 px-2.5 py-2 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] hover:border-[#6366F1]/60 text-left cursor-pointer"
+                      >
+                        <span className="flex items-center -space-x-1 shrink-0">
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-white/30"
+                            style={{ backgroundColor: preset.primary }}
+                          />
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-white/30"
+                            style={{ backgroundColor: preset.accent }}
+                          />
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                          {preset.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Custom Color Pickers */}
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      ['primary', 'Primary'],
+                      ['accent', 'Accent'],
+                      ['canvasBg', 'Canvas'],
+                      ['cardBg', 'Card BG'],
+                      ['border', 'Border'],
+                      ['text', 'Text'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label
+                      key={key}
+                      className="flex flex-col gap-1 rounded-xl p-2 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]"
+                    >
+                      <span className="text-[10px] font-semibold text-[#656D76] dark:text-[#8B949E]">
+                        {label}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value={activeDoc.palette[key]}
+                          onChange={(e) =>
+                            mutateDoc((d) => ({
+                              ...d,
+                              palette: { ...d.palette, [key]: e.target.value },
+                            }))
+                          }
+                          className="w-6 h-6 rounded cursor-pointer bg-transparent border-0"
+                        />
+                        <span className="text-[10px] font-mono text-[#1F2328] dark:text-[#E6EDF3]">
+                          {activeDoc.palette[key]}
+                        </span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+
+                {/* Badge Color Mode */}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Badge & Icon Color Mode
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {BADGE_MODES.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => mutateDoc((d) => ({ ...d, badgeColorMode: m.id }))}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border ${
+                          activeDoc.badgeColorMode === m.id
+                            ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Typography & Spacing Controls */}
+                <div className="space-y-3 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                      Typography & Spacing
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateTypography({ ...DEFAULT_TYPOGRAPHY })}
+                      className="text-[10.5px] font-semibold text-[#6366F1] hover:underline cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                      Font Family
+                    </label>
+                    <select
+                      value={activeDoc.typography.fontId}
+                      onChange={(e) =>
+                        updateTypography({
+                          fontId: e.target.value as TypographyConfig['fontId'],
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                    >
+                      {FONT_PRESETS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name} ({f.tag})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {(
+                    [
+                      ['fontScale', 'Font Scale', 0.85, 1.25, 0.05, (v: number) => `${v.toFixed(2)}×`],
+                      ['lineHeight', 'Line Height', 1.2, 2.0, 0.05, (v: number) => v.toFixed(2)],
+                      [
+                        'letterSpacing',
+                        'Letter Spacing',
+                        -0.5,
+                        2.0,
+                        0.1,
+                        (v: number) => `${v.toFixed(1)}px`,
+                      ],
+                      ['wordSpacing', 'Word Spacing', 0, 6, 0.5, (v: number) => `${v.toFixed(1)}px`],
+                      ['cardRadius', 'Card Corner Radius', 0, 24, 2, (v: number) => `${v}px`],
+                      ['sectionGap', 'Section Gap', 8, 36, 2, (v: number) => `${v}px`],
+                    ] as const
+                  ).map(([key, label, min, max, step, fmt]) => (
+                    <div key={key} className="space-y-1">
+                      <div className="flex justify-between text-[11px]">
+                        <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                          {label}
+                        </span>
+                        <span className="font-mono font-bold text-[#6366F1]">
+                          {fmt(activeDoc.typography[key])}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={min}
+                        max={max}
+                        step={step}
+                        value={activeDoc.typography[key]}
+                        onChange={(e) =>
+                          updateTypography({ [key]: Number(e.target.value) })
+                        }
+                        className="w-full accent-[#6366F1]"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ==================== TAB 3: ANIMATION STUDIO ==================== */}
+            {activeTab === 'motion' && (
+              <div className="space-y-4">
+                <label className="flex items-center justify-between gap-3 rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] cursor-pointer">
+                  <div>
+                    <div className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">
+                      Enable Pure-SVG Motion
+                    </div>
+                    <div className="text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
+                      100% GitHub-safe CSS @keyframes inside self-hosted SVGs (zero JS).
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={activeDoc.animation.enabled}
+                    onChange={(e) => updateAnimation({ enabled: e.target.checked })}
+                    className="accent-[#6366F1]"
+                  />
+                </label>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Motion Speed
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(['calm', 'normal', 'vivid'] as AnimationSpeed[]).map((spd) => (
+                      <button
+                        key={spd}
+                        type="button"
+                        onClick={() => updateAnimation({ speed: spd })}
+                        className={`py-1.5 rounded-lg text-[11px] font-semibold capitalize cursor-pointer border ${
+                          activeDoc.animation.speed === spd
+                            ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                        }`}
+                      >
+                        {spd}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Card Border Animation
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {BORDER_EFFECTS.map((fx) => (
+                      <button
+                        key={fx.id}
+                        type="button"
+                        onClick={() => updateAnimation({ borderEffect: fx.id })}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border text-left ${
+                          activeDoc.animation.borderEffect === fx.id
+                            ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                        }`}
+                      >
+                        {fx.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Headline Text Motion
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {TEXT_EFFECTS.map((fx) => (
+                      <button
+                        key={fx.id}
+                        type="button"
+                        onClick={() => updateAnimation({ textEffect: fx.id })}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border text-left ${
+                          activeDoc.animation.textEffect === fx.id
+                            ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                        }`}
+                      >
+                        {fx.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Background Atmosphere
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {BG_EFFECTS.map((fx) => (
+                      <button
+                        key={fx.id}
+                        type="button"
+                        onClick={() => updateAnimation({ backgroundEffect: fx.id })}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border text-left ${
+                          activeDoc.animation.backgroundEffect === fx.id
+                            ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                        }`}
+                      >
+                        {fx.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ==================== TAB 4: LOCAL MEDIA VAULT ==================== */}
+            {activeTab === 'media' && (
+              <div className="space-y-4">
+                <div className="rounded-xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2.5">
+                  <div className="font-bold text-[#1F2328] dark:text-[#E6EDF3]">
+                    Private Local Media Vault
+                  </div>
+                  <p className="text-[11px] text-[#656D76] dark:text-[#8B949E]">
+                    Upload custom photos, banners, SVGs, or animated GIFs (under 5 MB). Files stay
+                    100% in your browser’s IndexedDB and bundle into <code>assets/</code> when you
+                    download the ZIP.
+                  </p>
+                  <input
+                    ref={mediaInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                    onChange={handleMediaUpload}
+                    className="hidden"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={mediaUploading}
+                      onClick={() => mediaInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 cursor-pointer"
+                    >
+                      {mediaUploading ? 'Optimizing...' : '+ Upload Image or GIF'}
+                    </button>
+                    {activeDoc.heroMediaId && (
+                      <button
+                        type="button"
+                        onClick={() => handleAssignHeroMedia(undefined)}
+                        className="px-3 py-2 rounded-xl text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] text-[#57606A] dark:text-[#8B949E] cursor-pointer"
+                      >
+                        Restore SVG Hero
+                      </button>
+                    )}
+                  </div>
+                  {mediaMsg && (
+                    <p
+                      className={`text-[11px] font-medium ${
+                        mediaMsg.type === 'ok'
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {mediaMsg.text}
+                    </p>
+                  )}
+                </div>
+
+                {vaultRecords.length === 0 ? (
+                  <p className="text-center py-6 text-[11.5px] text-[#8B949E]">
+                    No images or GIFs uploaded yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {vaultRecords.map((rec) => {
+                      const isHero = activeDoc.heroMediaId === rec.ref.id;
+                      return (
+                        <div
+                          key={rec.ref.id}
+                          className="rounded-xl p-2.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <img
+                              src={rec.dataUrl}
+                              alt={rec.ref.altText || 'Uploaded media'}
+                              className="w-14 h-10 object-cover rounded-lg border border-[#D0D7DE] dark:border-[#30363D] shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                                {rec.ref.altText || rec.ref.filename}
+                              </div>
+                              <div className="text-[10px] font-mono text-[#8B949E]">
+                                {rec.ref.mimeType.replace('image/', '').toUpperCase()} ·{' '}
+                                {Math.max(1, Math.round(rec.ref.sizeBytes / 1024))} KB
+                                {isHero ? ' · Active Hero' : ''}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleAssignHeroMedia(rec.ref.id)}
+                              className="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] hover:bg-[#6366F1]/22 cursor-pointer"
+                            >
+                              Set as Hero
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleInsertMediaRow(rec)}
+                              className="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-[#1F2328] dark:bg-[#E6EDF3] text-white dark:text-[#0D1117] cursor-pointer"
+                            >
+                              + Add Banner Row
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteVaultItem(rec.ref.id)}
+                              className="ml-auto px-2 py-1 rounded-lg text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ==================== TAB 5: DATA, CV TOGGLES & DRAFTS ==================== */}
+            {activeTab === 'data' && (
+              <div className="space-y-5">
+                {/* GitHub Sync */}
+                <form onSubmit={handleGitHubSync} className="space-y-2">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    GitHub Username
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={ghInput}
+                      onChange={(e) => setGhInput(e.target.value)}
+                      placeholder="username"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={ghLoading}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#6366F1] text-white disabled:opacity-50 cursor-pointer"
+                    >
+                      {ghLoading ? '...' : 'Sync'}
+                    </button>
+                  </div>
+                  {ghMsg && (
+                    <p
+                      className={`text-[11px] ${
+                        ghMsg.type === 'ok'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {ghMsg.text}
+                    </p>
+                  )}
+                </form>
+
+                {/* CV Upload & Granular Merge Toggles */}
+                <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                      CV / Resume Data
+                    </span>
+                    <input
+                      ref={cvInputRef}
+                      type="file"
+                      accept=".pdf,.docx,.txt"
+                      onChange={handleCvUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={cvLoading}
+                      onClick={() => cvInputRef.current?.click()}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1] cursor-pointer"
+                    >
+                      {cvLoading ? 'Parsing...' : studio.cvPatch ? 'Replace CV' : 'Upload CV'}
+                    </button>
+                  </div>
+
+                  {cvMsg && (
+                    <p
+                      className={`text-[11px] ${
+                        cvMsg.type === 'ok'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {cvMsg.text}
+                    </p>
+                  )}
+
+                  {cvSummary.hasCv && (
+                    <div className="space-y-2 rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
+                      <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        Active CV: {studio.cvFilename || 'Resume'}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {CV_TOGGLE_ITEMS.map(({ key, label }) => (
+                          <label
+                            key={key}
+                            className="flex items-center gap-1.5 text-[11px] text-[#1F2328] dark:text-[#E6EDF3] cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={studio.cvToggles[key]}
+                              onChange={() => toggleCvField(key)}
+                              className="accent-emerald-600"
+                            />
+                            <span>{label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Quick Manual Profile Overrides */}
+                <div className="space-y-2 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Quick Text Overrides
+                  </div>
+                  {(
+                    [
+                      ['name', 'Display Name', combinedProfile.name],
+                      ['roleCustom', 'Headline / Role', combinedProfile.roleCustom],
+                      ['location', 'Location', combinedProfile.location],
+                      ['portfolio', 'Portfolio URL', combinedProfile.portfolio],
+                      ['linkedin', 'LinkedIn URL', combinedProfile.linkedin],
+                      ['email', 'Public Email', combinedProfile.email],
+                    ] as const
+                  ).map(([field, label, val]) => (
+                    <div key={field} className="space-y-0.5">
+                      <label className="text-[10.5px] font-semibold text-[#656D76] dark:text-[#8B949E]">
+                        {label}
+                      </label>
+                      <input
+                        type="text"
+                        value={
+                          (studio.manualPatch[field] as string | undefined) ?? val ?? ''
+                        }
+                        onChange={(e) => updateManualField(field, e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
+                    </div>
+                  ))}
+                  <div className="space-y-0.5">
+                    <label className="text-[10.5px] font-semibold text-[#656D76] dark:text-[#8B949E]">
+                      Short Bio
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={studio.manualPatch.bio ?? combinedProfile.bio ?? ''}
+                      onChange={(e) => updateManualField('bio', e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                    />
+                  </div>
+                </div>
+
+                {/* Saved Drafts & Portable JSON */}
+                <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Drafts & Portable Config
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={draftName}
+                      onChange={(e) => setDraftName(e.target.value)}
+                      placeholder="Draft name..."
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveDraft}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1F2328] dark:bg-[#E6EDF3] text-white dark:text-[#0D1117] cursor-pointer"
+                    >
+                      Save
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => exportStudioConfigJson(studio)}
+                      className="flex-1 py-1.5 rounded-lg text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1] cursor-pointer"
+                    >
+                      Export .readmeprism.json
+                    </button>
+                    <input
+                      ref={configImportRef}
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={handleImportConfigJson}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => configImportRef.current?.click()}
+                      className="flex-1 py-1.5 rounded-lg text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1] cursor-pointer"
+                    >
+                      Import Config
+                    </button>
+                  </div>
+
+                  {configMsg && (
+                    <p className="text-[11px] font-medium text-[#6366F1] dark:text-[#A5B4FC]">
+                      {configMsg}
+                    </p>
+                  )}
+
+                  {drafts.length > 0 && (
+                    <div className="space-y-1.5">
+                      {drafts.map((d) => (
+                        <div
+                          key={d.id}
+                          className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                              {d.name}
+                            </div>
+                            <div className="text-[10px] text-[#8B949E]">
+                              @{d.username} · {new Date(d.savedAt).toLocaleDateString()}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleLoadDraft(d)}
+                              className="px-2 py-1 rounded text-[10.5px] font-semibold text-[#6366F1] hover:bg-[#6366F1]/10 cursor-pointer"
+                            >
+                              Load
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDraft(d.id)}
+                              className="px-2 py-1 rounded text-[10.5px] font-semibold text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* RIGHT CANVAS: Interactive Live Preview or Side-by-Side Comparison */}
+        <section className="lg:col-span-8 xl:col-span-8 space-y-4">
+          {activeBundle.warnings.length > 0 && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+              <strong>Export Check:</strong> {activeBundle.warnings.join(' · ')}
+            </div>
+          )}
+
+          {viewMode === 'compare-design' && baseBundle ? (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E] px-1">
+                  Original Premade ({templateDef.name})
+                </div>
+                <LayoutCanvasPreview
+                  bundle={baseBundle}
+                  doc={baseDoc}
+                  mediaMap={mediaMap}
+                  chromeLabel={`${chromeLabel} (Premade)`}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC] px-1">
+                  Your Customized Design
+                </div>
+                <LayoutCanvasPreview
+                  bundle={activeBundle}
+                  doc={activeDoc}
+                  mediaMap={mediaMap}
+                  chromeLabel={`${chromeLabel} (Custom)`}
+                />
+              </div>
+            </div>
+          ) : viewMode === 'compare-cv' && ghOnlyBundle ? (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E] px-1">
+                  GitHub Only
+                </div>
+                <LayoutCanvasPreview
+                  bundle={ghOnlyBundle}
+                  doc={activeDoc}
+                  mediaMap={mediaMap}
+                  chromeLabel={`${chromeLabel} (GitHub Only)`}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 px-1">
+                  GitHub + CV Combined
+                </div>
+                <LayoutCanvasPreview
+                  bundle={activeBundle}
+                  doc={activeDoc}
+                  mediaMap={mediaMap}
+                  chromeLabel={`${chromeLabel} (GitHub + CV)`}
+                />
+              </div>
+            </div>
+          ) : (
+            <LayoutCanvasPreview
+              bundle={activeBundle}
+              doc={activeDoc}
+              mediaMap={mediaMap}
+              chromeLabel={chromeLabel}
+              editable
+              selectedWidgetId={selectedWidgetId}
+              onSelectWidget={(widget) => {
+                setSelectedWidgetId(widget.id);
+                setActiveTab('layout');
+              }}
+              onSwapRow={handleSwapRow}
+              onCycleRatio={handleCycleRatio}
+              onUnpairRow={handleUnpairRow}
+              onMoveRow={handleMoveRow}
+              onRemoveWidget={handleRemoveWidget}
+            />
+          )}
+
+          {/* Bottom Status Strip & Raw Markdown Drawer */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#656D76] dark:text-[#8B949E]">
+            <span>
+              {activeBundle.stats.rowCount} rows · {activeBundle.stats.widgetCount} widgets ·{' '}
+              {activeBundle.stats.svgCount} SVG files
+              {activeBundle.stats.mediaCount > 0
+                ? ` · ${activeBundle.stats.mediaCount} local media`
+                : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowMarkdown((v) => !v)}
+              className="font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline cursor-pointer"
+            >
+              {showMarkdown ? 'Hide README.md' : 'Inspect Generated README.md'}
+            </button>
+          </div>
+
+          {showMarkdown && (
+            <div className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2 border-b border-[#30363D] text-xs font-mono">
+                <span>README.md</span>
+                <button
+                  type="button"
+                  onClick={handleCopyMarkdown}
+                  className="px-2.5 py-1 rounded-lg bg-[#21262D] hover:bg-[#30363D] cursor-pointer"
+                >
+                  {copyOk ? 'Copied!' : 'Copy'}
+                </button>
+              </div>
+              <pre className="p-4 text-[11.5px] leading-relaxed font-mono overflow-x-auto max-h-80">
+                {activeBundle.readmeMarkdown}
+              </pre>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
