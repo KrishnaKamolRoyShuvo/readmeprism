@@ -1,0 +1,726 @@
+import type { ReactNode } from 'react';
+import type {
+  CompiledLayoutBundle,
+  CompiledRowPreview,
+  CompiledSlotPreview,
+} from '../lib/layoutCompiler';
+import {
+  WIDGET_CATALOG,
+  type LayoutDocument,
+  type RowLayoutKind,
+  type WidgetNode,
+} from '../lib/layoutTypes';
+import { buildAssetZipPath, type StoredMediaRecord } from '../lib/mediaStore';
+
+export interface LayoutCanvasPreviewProps {
+  bundle: CompiledLayoutBundle;
+  doc: LayoutDocument;
+  mediaMap?: Record<string, StoredMediaRecord>;
+  /** Compact mode for gallery cards and carousel thumbnails */
+  compact?: boolean;
+  /** Optional GitHub-style chrome header bar (e.g. username/README.md) */
+  chromeLabel?: string;
+  /** Enable interactive row/widget toolbars for /customize Studio */
+  editable?: boolean;
+  selectedWidgetId?: string | null;
+  onSelectWidget?: (widget: WidgetNode, rowId: string) => void;
+  onSwapRow?: (rowId: string) => void;
+  onCycleRatio?: (rowId: string) => void;
+  onUnpairRow?: (rowId: string) => void;
+  onMoveRow?: (rowId: string, direction: 'up' | 'down') => void;
+  onRemoveWidget?: (widgetId: string) => void;
+}
+
+function svgToDataUri(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+}
+
+function buildMediaPathLookup(
+  mediaMap: Record<string, StoredMediaRecord>
+): Record<string, string> {
+  const lookup: Record<string, string> = {};
+  for (const rec of Object.values(mediaMap)) {
+    const zipPath = buildAssetZipPath(rec.ref);
+    lookup[zipPath] = rec.dataUrl;
+    lookup[`./${zipPath}`] = rec.dataUrl;
+  }
+  return lookup;
+}
+
+function resolvePreviewSrc(src: string, mediaLookup: Record<string, string>): string {
+  const clean = src.trim();
+  if (mediaLookup[clean]) return mediaLookup[clean];
+  const noDot = clean.replace(/^\.\//, '');
+  if (mediaLookup[noDot]) return mediaLookup[noDot];
+  return clean;
+}
+
+function getRowGridClass(layout: RowLayoutKind, slotCount: number): string {
+  if (slotCount <= 1 || layout === 'full') return 'grid-cols-1';
+  if (layout === '60-40') return 'grid-cols-1 sm:grid-cols-[3fr_2fr]';
+  if (layout === '40-60') return 'grid-cols-1 sm:grid-cols-[2fr_3fr]';
+  return 'grid-cols-1 sm:grid-cols-2';
+}
+
+function getRatioLabel(layout: RowLayoutKind): string {
+  if (layout === '60-40') return '60 / 40';
+  if (layout === '40-60') return '40 / 60';
+  if (layout === '50-50') return '50 / 50';
+  return 'Full';
+}
+
+/**
+ * Parses inline tokens emitted inside our controlled Markdown cells:
+ *  - <a href="..."><img src="..." alt="..." /></a>
+ *  - <img src="..." alt="..." />
+ *  - <a href="..."><strong>Label</strong></a>
+ *  - [**Title**](url), **Bold**, `code`
+ */
+function renderInlineTokens(
+  raw: string,
+  mediaLookup: Record<string, string>,
+  palette: LayoutDocument['palette'],
+  compact: boolean
+): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const tokenRegex =
+    /<a\s+href="([^"]+)"[^>]*>\s*<img\s+src="([^"]+)"\s+alt="([^"]*)"[^/>]*\/?>\s*<\/a>|<img\s+src="([^"]+)"\s+alt="([^"]*)"[^/>]*\/?>|<a\s+href="([^"]+)"[^>]*>\s*(?:<strong>)?([\s\S]*?)(?:<\/strong>)?\s*<\/a>|\[\*\*([^*]+)\*\*\]\(([^)]+)\)|\*\*([^*]+)\*\*|`([^`]+)`/g;
+
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = tokenRegex.exec(raw)) !== null) {
+    if (match.index > lastIndex) {
+      const textChunk = decodeHtmlEntities(raw.slice(lastIndex, match.index));
+      if (textChunk.trim() || textChunk.includes('·')) {
+        nodes.push(
+          <span key={`t-${keyIdx++}`} style={{ color: palette.muted }}>
+            {textChunk}
+          </span>
+        );
+      }
+    }
+
+    if (match[1] && match[2]) {
+      // Linked badge or image
+      const href = decodeHtmlEntities(match[1]);
+      const src = resolvePreviewSrc(decodeHtmlEntities(match[2]), mediaLookup);
+      const alt = decodeHtmlEntities(match[3] || '');
+      const isShield = src.includes('img.shields.io');
+      nodes.push(
+        <a
+          key={`ai-${keyIdx++}`}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block transition-opacity hover:opacity-85"
+          onClick={(e) => compact && e.preventDefault()}
+        >
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            className={
+              isShield
+                ? compact
+                  ? 'h-[18px] w-auto'
+                  : 'h-[24px] w-auto'
+                : 'w-full h-auto rounded-lg'
+            }
+          />
+        </a>
+      );
+    } else if (match[4]) {
+      // Standalone image or badge
+      const src = resolvePreviewSrc(decodeHtmlEntities(match[4]), mediaLookup);
+      const alt = decodeHtmlEntities(match[5] || '');
+      const isShield = src.includes('img.shields.io');
+      nodes.push(
+        <img
+          key={`img-${keyIdx++}`}
+          src={src}
+          alt={alt}
+          loading="lazy"
+          className={
+            isShield
+              ? compact
+                ? 'h-[18px] w-auto inline-block'
+                : 'h-[24px] w-auto inline-block'
+              : 'w-full h-auto rounded-lg block'
+          }
+        />
+      );
+    } else if (match[6]) {
+      // Text hyperlink
+      const href = decodeHtmlEntities(match[6]);
+      const label = decodeHtmlEntities(match[7] || '');
+      nodes.push(
+        <a
+          key={`al-${keyIdx++}`}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold hover:underline"
+          style={{ color: palette.primary }}
+          onClick={(e) => compact && e.preventDefault()}
+        >
+          {label}
+        </a>
+      );
+    } else if (match[8] && match[9]) {
+      // Markdown [**Title**](url)
+      nodes.push(
+        <a
+          key={`ml-${keyIdx++}`}
+          href={match[9]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-bold hover:underline"
+          style={{ color: palette.primary }}
+          onClick={(e) => compact && e.preventDefault()}
+        >
+          {match[8]}
+        </a>
+      );
+    } else if (match[10]) {
+      // **Bold**
+      nodes.push(
+        <strong key={`b-${keyIdx++}`} style={{ color: palette.text }}>
+          {match[10]}
+        </strong>
+      );
+    } else if (match[11]) {
+      // `inline code`
+      nodes.push(
+        <code
+          key={`c-${keyIdx++}`}
+          className="px-1.5 py-0.5 rounded font-mono text-[10.5px]"
+          style={{
+            backgroundColor: palette.cardBg,
+            border: `1px solid ${palette.border}`,
+            color: palette.accent,
+          }}
+        >
+          {match[11]}
+        </code>
+      );
+    }
+
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < raw.length) {
+    const tail = decodeHtmlEntities(raw.slice(lastIndex));
+    if (tail.trim()) {
+      nodes.push(
+        <span key={`tail-${keyIdx++}`} style={{ color: palette.text }}>
+          {tail}
+        </span>
+      );
+    }
+  }
+
+  return nodes;
+}
+
+function MarkdownSlotView({
+  markdown,
+  mediaLookup,
+  palette,
+  compact,
+}: {
+  markdown: string;
+  mediaLookup: Record<string, string>;
+  palette: LayoutDocument['palette'];
+  compact: boolean;
+}) {
+  const blocks = markdown
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="space-y-2.5">
+      {blocks.map((block, bIdx) => {
+        // 1. Markdown Pipe Table (e.g. Spotlight Projects Table)
+        const lines = block.split('\n').map((l) => l.trim());
+        if (
+          lines.length >= 2 &&
+          lines[0].startsWith('|') &&
+          /^\|[\s:|-]+\|$/.test(lines[1])
+        ) {
+          const splitCells = (line: string) =>
+            line
+              .replace(/^\|/, '')
+              .replace(/\|$/, '')
+              .split(/(?<!\\)\|/)
+              .map((c) => c.replace(/\\\|/g, '|').trim());
+
+          const headers = splitCells(lines[0]);
+          const bodyRows = lines.slice(2).filter((l) => l.startsWith('|')).map(splitCells);
+
+          return (
+            <div
+              key={`tbl-${bIdx}`}
+              className="rounded-xl overflow-x-auto"
+              style={{
+                border: `1px solid ${palette.border}`,
+                backgroundColor: palette.cardBg,
+              }}
+            >
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr
+                    style={{
+                      backgroundColor: palette.canvasBg,
+                      borderBottom: `1px solid ${palette.border}`,
+                    }}
+                  >
+                    {headers.map((h, hi) => (
+                      <th
+                        key={`th-${hi}`}
+                        className="py-2 px-3 font-semibold text-[11px] uppercase tracking-wider"
+                        style={{ color: palette.muted }}
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {bodyRows.map((cells, ri) => (
+                    <tr
+                      key={`tr-${ri}`}
+                      style={{
+                        borderTop: ri > 0 ? `1px solid ${palette.border}` : 'none',
+                      }}
+                    >
+                      {cells.map((cell, ci) => (
+                        <td
+                          key={`td-${ci}`}
+                          className="py-2 px-3 align-middle"
+                          style={{ color: palette.text }}
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {renderInlineTokens(cell, mediaLookup, palette, compact)}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+
+        // 2. Centered HTML Heading: <h3 align="center">Title</h3>
+        const h3HtmlMatch = block.match(/^<h[23]\s+align="([^"]+)"[^>]*>([\s\S]*?)<\/h[23]>$/i);
+        if (h3HtmlMatch) {
+          const alignClass = h3HtmlMatch[1] === 'center' ? 'text-center' : 'text-left';
+          return (
+            <h3
+              key={`h3h-${bIdx}`}
+              className={`font-bold ${compact ? 'text-xs' : 'text-sm'} ${alignClass}`}
+              style={{ color: palette.text }}
+            >
+              {decodeHtmlEntities(h3HtmlMatch[2])}
+            </h3>
+          );
+        }
+
+        // 3. Markdown Heading: ### Title
+        if (/^#{2,4}\s+/.test(block)) {
+          const titleText = block.replace(/^#{2,4}\s+/, '').trim();
+          return (
+            <h3
+              key={`h3m-${bIdx}`}
+              className={`font-bold ${compact ? 'text-xs' : 'text-sm'}`}
+              style={{ color: palette.text }}
+            >
+              {decodeHtmlEntities(titleText)}
+            </h3>
+          );
+        }
+
+        // 4. Categorized Shields Block (**Category**\n<p align="...">...</p>)
+        const catMatch = block.match(/^\*\*([^*]+)\*\*\n<p\s+align="([^"]+)"[^>]*>([\s\S]*?)<\/p>$/i);
+        if (catMatch) {
+          const justify = catMatch[2] === 'center' ? 'justify-center' : 'justify-start';
+          return (
+            <div key={`cat-${bIdx}`} className="space-y-1.5">
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: palette.muted }}
+              >
+                {decodeHtmlEntities(catMatch[1])}
+              </div>
+              <div className={`flex flex-wrap items-center gap-1.5 ${justify}`}>
+                {renderInlineTokens(catMatch[3], mediaLookup, palette, compact)}
+              </div>
+            </div>
+          );
+        }
+
+        // 5. HTML Paragraph Block (<p align="...">...</p>, including badges, links, custom media, captions)
+        const pMatch = block.match(/^<p\s+align="([^"]+)"[^>]*>([\s\S]*?)<\/p>$/i);
+        if (pMatch) {
+          const align = pMatch[1];
+          const inner = pMatch[2].trim();
+          const subMatch = inner.match(/^<sub>([\s\S]*?)<\/sub>$/i);
+          if (subMatch) {
+            return (
+              <p
+                key={`sub-${bIdx}`}
+                className={`text-[11px] ${align === 'center' ? 'text-center' : 'text-left'}`}
+                style={{ color: palette.muted }}
+              >
+                {decodeHtmlEntities(subMatch[1])}
+              </p>
+            );
+          }
+
+          const hasFullImg =
+            inner.includes('width="100%"') && !inner.includes('img.shields.io');
+          if (hasFullImg) {
+            return (
+              <div
+                key={`fimg-${bIdx}`}
+                className={align === 'center' ? 'flex justify-center' : ''}
+              >
+                {renderInlineTokens(inner, mediaLookup, palette, compact)}
+              </div>
+            );
+          }
+
+          const justify = align === 'center' ? 'justify-center' : 'justify-start';
+          return (
+            <div
+              key={`pr-${bIdx}`}
+              className={`flex flex-wrap items-center gap-1.5 ${justify} ${
+                compact ? 'text-[10.5px]' : 'text-xs'
+              }`}
+            >
+              {renderInlineTokens(inner, mediaLookup, palette, compact)}
+            </div>
+          );
+        }
+
+        // 6. Fallback plain text / inline tokens
+        return (
+          <div
+            key={`txt-${bIdx}`}
+            className="text-xs leading-relaxed flex flex-wrap items-center gap-1.5"
+            style={{ color: palette.text }}
+          >
+            {renderInlineTokens(block, mediaLookup, palette, compact)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function LayoutCanvasPreview({
+  bundle,
+  doc,
+  mediaMap = {},
+  compact = false,
+  chromeLabel,
+  editable = false,
+  selectedWidgetId = null,
+  onSelectWidget,
+  onSwapRow,
+  onCycleRatio,
+  onUnpairRow,
+  onMoveRow,
+  onRemoveWidget,
+}: LayoutCanvasPreviewProps) {
+  const { palette, surfaceMode, typography } = doc;
+  const mediaLookup = buildMediaPathLookup(mediaMap);
+  const gapPx = compact
+    ? Math.max(6, Math.round((typography.sectionGap || 16) * 0.55))
+    : Math.max(8, Math.min(36, typography.sectionGap || 16));
+
+  const renderSlotContent = (slot: CompiledSlotPreview) => {
+    if (slot.kind === 'svg' && slot.svg) {
+      const img = (
+        <img
+          src={svgToDataUri(slot.svg)}
+          alt={slot.altText}
+          className="w-full h-auto block select-none"
+          draggable={false}
+        />
+      );
+      if (slot.href && !editable && !compact) {
+        return (
+          <a
+            href={slot.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block transition-opacity hover:opacity-95"
+          >
+            {img}
+          </a>
+        );
+      }
+      return img;
+    }
+
+    if (slot.kind === 'markdown' && slot.markdown) {
+      return (
+        <MarkdownSlotView
+          markdown={slot.markdown}
+          mediaLookup={mediaLookup}
+          palette={palette}
+          compact={compact}
+        />
+      );
+    }
+
+    return null;
+  };
+
+  return (
+    <div
+      className="w-full overflow-hidden rounded-2xl transition-colors"
+      style={{
+        backgroundColor: palette.canvasBg,
+        border: `1px solid ${palette.border}`,
+        color: palette.text,
+      }}
+    >
+      {chromeLabel && (
+        <div
+          className="flex items-center justify-between px-4 py-2.5 text-xs font-mono"
+          style={{
+            backgroundColor: palette.cardBg,
+            borderBottom: `1px solid ${palette.border}`,
+            color: palette.muted,
+          }}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 shrink-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500/75" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/75" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/75" />
+            </span>
+            <span className="truncate font-semibold" style={{ color: palette.text }}>
+              {chromeLabel}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 text-[10.5px]">
+            <span>{surfaceMode === 'dark' ? 'Dark' : 'Light'}</span>
+            {doc.exportDualTheme && (
+              <span
+                className="px-1.5 py-0.5 rounded font-semibold"
+                style={{
+                  backgroundColor: `${palette.primary}22`,
+                  color: palette.primary,
+                }}
+              >
+                Auto Dual-Theme
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div
+        className={compact ? 'p-3' : 'p-4 sm:p-6'}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: `${gapPx}px`,
+        }}
+      >
+        {bundle.renderedRows.length === 0 ? (
+          <div
+            className="rounded-xl p-8 text-center text-xs"
+            style={{
+              border: `1px dashed ${palette.border}`,
+              color: palette.muted,
+            }}
+          >
+            This layout has no visible sections yet. Add a section to begin.
+          </div>
+        ) : (
+          bundle.renderedRows.map((compiledRow: CompiledRowPreview, rowIndex: number) => {
+            const { row, slots } = compiledRow;
+            const isSplit = slots.length === 2;
+            const gridClass = getRowGridClass(row.layout, slots.length);
+
+            return (
+              <div key={row.id} className="group/row relative">
+                {editable && (
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="px-2 py-0.5 rounded-md font-mono font-semibold"
+                        style={{
+                          backgroundColor: palette.cardBg,
+                          border: `1px solid ${palette.border}`,
+                          color: palette.muted,
+                        }}
+                      >
+                        Row {rowIndex + 1} · {getRatioLabel(isSplit ? row.layout : 'full')}
+                      </span>
+                      {isSplit && onSwapRow && (
+                        <button
+                          type="button"
+                          onClick={() => onSwapRow(row.id)}
+                          title="Swap Left and Right sections"
+                          className="px-2 py-0.5 rounded-md font-medium transition hover:opacity-90 cursor-pointer"
+                          style={{
+                            backgroundColor: palette.cardBg,
+                            border: `1px solid ${palette.border}`,
+                            color: palette.text,
+                          }}
+                        >
+                          ⇄ Swap
+                        </button>
+                      )}
+                      {isSplit && onCycleRatio && (
+                        <button
+                          type="button"
+                          onClick={() => onCycleRatio(row.id)}
+                          title="Cycle ratio between 50/50, 60/40, and 40/60"
+                          className="px-2 py-0.5 rounded-md font-medium transition hover:opacity-90 cursor-pointer"
+                          style={{
+                            backgroundColor: `${palette.primary}1F`,
+                            border: `1px solid ${palette.primary}55`,
+                            color: palette.primary,
+                          }}
+                        >
+                          Resize: {getRatioLabel(row.layout)}
+                        </button>
+                      )}
+                      {isSplit && onUnpairRow && (
+                        <button
+                          type="button"
+                          onClick={() => onUnpairRow(row.id)}
+                          title="Split into two full-width stacked rows"
+                          className="px-2 py-0.5 rounded-md font-medium transition hover:opacity-90 cursor-pointer"
+                          style={{
+                            backgroundColor: palette.cardBg,
+                            border: `1px solid ${palette.border}`,
+                            color: palette.muted,
+                          }}
+                        >
+                          Unpair
+                        </button>
+                      )}
+                    </div>
+
+                    {onMoveRow && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={rowIndex === 0}
+                          onClick={() => onMoveRow(row.id, 'up')}
+                          title="Move row up"
+                          className="px-1.5 py-0.5 rounded-md font-mono disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                          style={{
+                            backgroundColor: palette.cardBg,
+                            border: `1px solid ${palette.border}`,
+                            color: palette.text,
+                          }}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          disabled={rowIndex === bundle.renderedRows.length - 1}
+                          onClick={() => onMoveRow(row.id, 'down')}
+                          title="Move row down"
+                          className="px-1.5 py-0.5 rounded-md font-mono disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                          style={{
+                            backgroundColor: palette.cardBg,
+                            border: `1px solid ${palette.border}`,
+                            color: palette.text,
+                          }}
+                        >
+                          ↓
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div
+                  className={`grid ${gridClass} items-stretch`}
+                  style={{ gap: compact ? '8px' : '12px' }}
+                >
+                  {slots.map((slot) => {
+                    const isSelected = editable && selectedWidgetId === slot.widget.id;
+                    const meta = WIDGET_CATALOG[slot.widget.type];
+
+                    return (
+                      <div
+                        key={slot.widget.id}
+                        onClick={() => editable && onSelectWidget?.(slot.widget, row.id)}
+                        className={`relative rounded-xl transition-all ${
+                          editable ? 'cursor-pointer' : ''
+                        }`}
+                        style={
+                          editable
+                            ? {
+                                outline: isSelected
+                                  ? `2px solid ${palette.primary}`
+                                  : '1px solid transparent',
+                                outlineOffset: '2px',
+                              }
+                            : undefined
+                        }
+                      >
+                        {editable && (
+                          <div className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity">
+                            <span
+                              className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold shadow-sm"
+                              style={{
+                                backgroundColor: palette.canvasBg,
+                                border: `1px solid ${palette.border}`,
+                                color: palette.text,
+                              }}
+                            >
+                              {meta.label}
+                            </span>
+                            {onRemoveWidget && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onRemoveWidget(slot.widget.id);
+                                }}
+                                title={`Remove ${meta.label}`}
+                                className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white hover:bg-rose-500 cursor-pointer shadow-sm"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {renderSlotContent(slot)}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
