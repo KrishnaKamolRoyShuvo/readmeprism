@@ -2,6 +2,9 @@ import {
   buildSkillBadgeUrl,
   categorizeSkillsForBlueprint,
 } from '../blueprintEngine';
+import { getBrandIconMeta } from '../brandIcons';
+import type { ProjectItem } from '../types';
+import type { StudioPalette } from '../layoutTypes';
 import {
   buildTextSpacingAttrs,
   escapeXml,
@@ -23,8 +26,81 @@ function escapeMdCell(input: string): string {
     .trim();
 }
 
+function encodeShieldsPart(text: string): string {
+  return encodeURIComponent(
+    text
+      .trim()
+      .replace(/-/g, '--')
+      .replace(/_/g, '__')
+  );
+}
+
+function normalizeHttpUrl(raw: string): string {
+  const clean = String(raw || '').trim();
+  if (!clean) return '';
+  if (/^https?:\/\//i.test(clean)) return clean;
+  return `https://${clean}`;
+}
+
+/**
+ * Uses the project's fetched GitHub URL if available, or auto-builds a GitHub link
+ * from the user's GitHub username so every project card has a working link.
+ */
+function resolveProjectRepoUrl(proj: ProjectItem, username: string): string {
+  const direct = normalizeHttpUrl(proj.url);
+  if (direct) return direct;
+  const handle = username.trim().replace(/^@/, '');
+  if (!handle) return '';
+  const query = encodeURIComponent(proj.name.trim());
+  const ghOrigin = 'https://' + 'github.com';
+  return query
+    ? `${ghOrigin}/${handle}?tab=repositories&q=${query}`
+    : `${ghOrigin}/${handle}?tab=repositories`;
+}
+
+/**
+ * Builds a clean clickable row of GitHub Repo + Live Demo badges below SVG project cards
+ * (necessary because GitHub disables hyperlinks inside <img src="*.svg"> tags).
+ */
+function buildProjectLinksFooter(
+  projects: ProjectItem[],
+  username: string,
+  palette: StudioPalette,
+  align: 'left' | 'center'
+): string {
+  const shieldsBase = 'https://' + 'img.shields.io/badge/';
+  const labelBg = stripHash(palette.badgeLabelBg, '161B22');
+  const primaryHex = stripHash(palette.primary, '6366F1');
+  const accentHex = stripHash(palette.accent, '10B981');
+
+  const anchors: string[] = [];
+
+  for (const proj of projects) {
+    const repoUrl = resolveProjectRepoUrl(proj, username);
+    const demoUrl = normalizeHttpUrl(proj.demoUrl);
+    const shortName = truncateText(proj.name || 'Project', 18);
+
+    if (repoUrl) {
+      const badgeUrl = `${shieldsBase}${encodeShieldsPart(shortName)}-GitHub-${primaryHex}?style=flat-square&logo=github&logoColor=white&labelColor=${labelBg}`;
+      anchors.push(
+        `  <a href="${escapeXml(repoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${badgeUrl}" alt="${escapeXml(proj.name)} GitHub Repository" /></a>`
+      );
+    }
+
+    if (demoUrl) {
+      const demoBadge = `${shieldsBase}${encodeShieldsPart(shortName)}-Live%20Demo-${accentHex}?style=flat-square&logo=vercel&logoColor=white&labelColor=${labelBg}`;
+      anchors.push(
+        `  <a href="${escapeXml(demoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${demoBadge}" alt="${escapeXml(proj.name)} Live Demo" /></a>`
+      );
+    }
+  }
+
+  if (anchors.length === 0) return '';
+  return `<p align="${align}">\n${anchors.join('\n')}\n</p>`;
+}
+
 /* ============================================================================
-   1. TECH STACK WIDGET (ICON TILES / MATRIX CARD / THEMED SHIELDS / PILLS)
+   1. TECH STACK WIDGET (REAL BRAND LOGOS / MATRIX CARD / THEMED SHIELDS)
    ============================================================================ */
 
 export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
@@ -49,6 +125,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
@@ -105,11 +182,11 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     };
   }
 
-  /* --- Variant: matrix-card (categorized pills inside responsive animated SVG) --- */
+  /* --- Variant: matrix-card / minimal-pills (pills with real mini brand logos) --- */
   if (variant === 'matrix-card' || variant === 'minimal-pills') {
     const padX = width >= 480 ? 26 : 18;
     const isCategorized = variant === 'matrix-card';
-    const pillH = 26;
+    const pillH = 28;
     const pillGapX = 8;
     const pillGapY = 8;
     let y = 58;
@@ -134,22 +211,17 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
       let x = padX;
       for (const spec of group.skills) {
         const label = truncateText(spec.label, 18);
-        const pillW = Math.max(66, Math.round(label.length * 7.6 + 26));
+        const brand = getBrandIconMeta(spec.label);
+        const pillW = Math.max(78, Math.round(label.length * 7.5 + 36));
         if (x + pillW > width - padX && x > padX) {
           x = padX;
           y += pillH + pillGapY;
         }
-        const dotColor =
-          doc.badgeColorMode === 'monochrome-dark' || doc.badgeColorMode === 'monochrome-light'
-            ? palette.text
-            : doc.badgeColorMode === 'accent-uniform'
-              ? palette.primary
-              : `#${spec.color}`;
 
         parts.push(
-          `<rect x="${x}" y="${y}" width="${pillW}" height="${pillH}" rx="6" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>`,
-          `<circle cx="${x + 11}" cy="${y + 13}" r="3.2" fill="${dotColor}"/>`,
-          `<text x="${x + 20}" y="${y + 17}" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="600">${escapeXml(label)}</text>`
+          `<rect x="${x}" y="${y}" width="${pillW}" height="${pillH}" rx="7" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>`,
+          `<g transform="translate(${x + 7}, ${y + 6}) scale(0.667)">${brand.svgContent}</g>`,
+          `<text x="${x + 28}" y="${y + 18}" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="600">${escapeXml(label)}</text>`
         );
         x += pillW + pillGapX;
       }
@@ -164,6 +236,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
@@ -174,11 +247,11 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     };
   }
 
-  /* --- Default Variant: icon-tiles (responsive centered app-icon tile grid) --- */
+  /* --- Default Variant: icon-tiles (responsive grid featuring actual vector brand logos) --- */
   const allSkills = groups.flatMap((g) => g.skills);
   const padX = width >= 480 ? 24 : 16;
-  const tileW = width >= 480 ? 78 : 70;
-  const tileH = width >= 480 ? 74 : 66;
+  const tileW = width >= 480 ? 84 : 72;
+  const tileH = width >= 480 ? 78 : 70;
   const gap = width >= 480 ? 12 : 9;
   const maxColsByWidth = Math.max(3, Math.floor((width - padX * 2 + gap) / (tileW + gap)));
   const cols = Math.min(maxColsByWidth, Math.max(3, Math.min(8, allSkills.length)));
@@ -186,11 +259,8 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const gridTop = 58;
   const height = gridTop + rows * tileH + (rows - 1) * gap + 22;
 
-  const isMono =
-    doc.badgeColorMode === 'monochrome-dark' || doc.badgeColorMode === 'monochrome-light';
-
   const tileCss = doc.animation.enabled
-    ? `@keyframes ${uid}-tpop { 0%,100% { opacity: 0.92; } 50% { opacity: 1; } } .${uid}-tile { animation: ${uid}-tpop 4s ease-in-out infinite; }`
+    ? `@keyframes ${uid}-tpop { 0%,100% { opacity: 0.94; } 50% { opacity: 1; } } .${uid}-tile { animation: ${uid}-tpop 4s ease-in-out infinite; }`
     : '';
 
   const tiles: string[] = [
@@ -198,6 +268,10 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     `<text x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>`,
     `<text x="${width - padX}" y="35" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${allSkills.length} TECHNOLOGIES</text>`,
   ];
+
+  const logoSize = width >= 480 ? 30 : 26;
+  const logoScale = (logoSize / 24).toFixed(3);
+  const wellSize = width >= 480 ? 40 : 34;
 
   for (let row = 0; row < rows; row += 1) {
     const rowItems = allSkills.slice(row * cols, (row + 1) * cols);
@@ -207,23 +281,25 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
 
     rowItems.forEach((skill, idx) => {
       const x = startX + idx * (tileW + gap);
-      const chipBg = isMono
-        ? surfaceMode === 'dark'
-          ? '#262C36'
-          : '#1F2328'
-        : doc.badgeColorMode === 'accent-uniform'
+      const brand = getBrandIconMeta(skill.label);
+      const wellX = x + Math.round((tileW - wellSize) / 2);
+      const wellY = y + 9;
+      const logoX = wellX + Math.round((wellSize - logoSize) / 2);
+      const logoY = wellY + Math.round((wellSize - logoSize) / 2);
+
+      const accentTint =
+        doc.badgeColorMode === 'accent-uniform'
           ? palette.primary
-          : `#${skill.color}`;
-      const chipW = width >= 480 ? 38 : 34;
-      const chipH = width >= 480 ? 32 : 28;
-      const chipX = x + Math.round((tileW - chipW) / 2);
+          : doc.badgeColorMode === 'monochrome-dark' || doc.badgeColorMode === 'monochrome-light'
+            ? palette.border
+            : brand.color || `#${skill.color}`;
 
       tiles.push(
         `<g class="${uid}-tile">`,
         `  <rect x="${x}" y="${y}" width="${tileW}" height="${tileH}" rx="12" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.1"/>`,
-        `  <rect x="${chipX}" y="${y + 10}" width="${chipW}" height="${chipH}" rx="8" fill="${chipBg}" opacity="0.94"/>`,
-        `  <text x="${x + Math.round(tileW / 2)}" y="${y + 10 + Math.round(chipH * 0.68)}" text-anchor="middle" fill="#FFFFFF" font-family="${fonts.mono}" font-size="${width >= 480 ? 12.5 : 11.5}" font-weight="800">${escapeXml(skill.shortCode)}</text>`,
-        `  <text x="${x + Math.round(tileW / 2)}" y="${y + tileH - 10}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="${width >= 480 ? 10 : 9.5}" font-weight="600">${escapeXml(truncateText(skill.label, width >= 480 ? 11 : 9))}</text>`,
+        `  <rect x="${wellX}" y="${wellY}" width="${wellSize}" height="${wellSize}" rx="10" fill="${accentTint}" fill-opacity="${surfaceMode === 'dark' ? '0.16' : '0.12'}" stroke="${accentTint}" stroke-opacity="0.32" stroke-width="0.8"/>`,
+        `  <g transform="translate(${logoX}, ${logoY}) scale(${logoScale})">${brand.svgContent}</g>`,
+        `  <text x="${x + Math.round(tileW / 2)}" y="${y + tileH - 10}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${width >= 480 ? 10 : 9.5}" font-weight="600">${escapeXml(truncateText(skill.label, width >= 480 ? 11 : 9))}</text>`,
         `</g>`
       );
     });
@@ -236,6 +312,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
@@ -248,7 +325,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
 }
 
 /* ============================================================================
-   2. FEATURED PROJECTS WIDGET (CARDS GRID / SPOTLIGHT TABLE / COMPACT LIST)
+   2. FEATURED PROJECTS WIDGET (AUTO-LINKED GITHUB REPOS & LIVE DEMOS)
    ============================================================================ */
 
 export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
@@ -261,6 +338,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     .filter((p) => p.name.trim() || p.description.trim())
     .slice(0, maxItems);
   const variant = widget.variant || 'cards-grid';
+  const align = widget.align ?? doc.alignment;
 
   if (projects.length === 0) {
     const height = 128;
@@ -274,6 +352,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
@@ -284,6 +363,14 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     };
   }
 
+  const linksFooter = buildProjectLinksFooter(
+    projects,
+    profile.username,
+    palette,
+    align === 'center' ? 'center' : 'left'
+  );
+  const primaryHref = resolveProjectRepoUrl(projects[0], profile.username) || undefined;
+
   /* --- Variant: spotlight-table (Markdown table + clickable repo/demo Shields) --- */
   if (variant === 'spotlight-table') {
     const shieldsBase = 'https://' + 'img.shields.io/badge/';
@@ -292,20 +379,22 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     const accentHex = stripHash(palette.accent, '10B981');
 
     const rowsMd = projects.map((p) => {
-      const titleCell = p.url.trim()
-        ? `[**${escapeMdCell(p.name)}**](${p.url.trim()})`
+      const repoUrl = resolveProjectRepoUrl(p, profile.username);
+      const demoUrl = normalizeHttpUrl(p.demoUrl);
+      const titleCell = repoUrl
+        ? `[**${escapeMdCell(p.name)}**](${repoUrl})`
         : `**${escapeMdCell(p.name)}**`;
       const descCell = escapeMdCell(truncateText(p.description || 'Software project', 96));
       const stackCell = `\`${escapeMdCell(p.stack || 'Open Source')}\``;
       const links: string[] = [];
-      if (p.url.trim()) {
+      if (repoUrl) {
         links.push(
-          `<a href="${p.url.trim()}" target="_blank" rel="noopener noreferrer"><img src="${shieldsBase}CODE-REPO-${primaryHex}?style=flat-square&logo=github&logoColor=white&labelColor=${labelBg}" alt="Code" /></a>`
+          `<a href="${escapeXml(repoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${shieldsBase}CODE-REPO-${primaryHex}?style=flat-square&logo=github&logoColor=white&labelColor=${labelBg}" alt="Code" /></a>`
         );
       }
-      if (p.demoUrl.trim()) {
+      if (demoUrl) {
         links.push(
-          `<a href="${p.demoUrl.trim()}" target="_blank" rel="noopener noreferrer"><img src="${shieldsBase}LIVE-DEMO-${accentHex}?style=flat-square&logo=vercel&logoColor=white&labelColor=${labelBg}" alt="Demo" /></a>`
+          `<a href="${escapeXml(demoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${shieldsBase}LIVE-DEMO-${accentHex}?style=flat-square&logo=vercel&logoColor=white&labelColor=${labelBg}" alt="Demo" /></a>`
         );
       }
       const actionCell = links.length > 0 ? links.join(' ') : '—';
@@ -322,7 +411,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     };
   }
 
-  /* --- Variant: compact-list (sleek single-column animated SVG list) --- */
+  /* --- Variant: compact-list (sleek single-column animated SVG list + clickable links footer) --- */
   if (variant === 'compact-list') {
     const padX = width >= 480 ? 26 : 18;
     const rowH = 66;
@@ -333,12 +422,16 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       .map((proj, idx) => {
         const y = startY + idx * rowH;
         const maxDescChars = Math.max(28, Math.floor((width - padX * 2 - 20) / 6.7));
-        const badgeText = proj.stars ? `★ ${proj.stars}` : proj.category || 'REPO';
+        const badgeText = proj.stars
+          ? `★ ${proj.stars} · REPO ↗`
+          : proj.demoUrl.trim()
+            ? 'LIVE + REPO ↗'
+            : 'GITHUB ↗';
         return `
     ${idx > 0 ? `<line x1="${padX}" y1="${y - 6}" x2="${width - padX}" y2="${y - 6}" stroke="${palette.border}" stroke-opacity="0.7"/>` : ''}
     <circle cx="${padX + 6}" cy="${y + 14}" r="3.5" fill="${idx % 2 === 0 ? palette.primary : palette.accent}"/>
     <text x="${padX + 18}" y="${y + 18}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(proj.name, 34))}</text>
-    <text x="${width - padX}" y="${y + 18}" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700">${escapeXml(badgeText)}</text>
+    <text x="${width - padX}" y="${y + 18}" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(badgeText)}</text>
     <text x="${padX + 18}" y="${y + 38}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${scaledFont(11.5, doc.typography)}">${escapeXml(truncateText(proj.description || 'Software project built on GitHub.', maxDescChars))}</text>
     <text x="${padX + 18}" y="${y + 54}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(proj.stack || 'Open Source', maxDescChars))}</text>`;
       })
@@ -352,10 +445,13 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     return {
       kind: 'svg',
       altText: heading,
+      href: primaryHref,
+      footerMarkdown: linksFooter || undefined,
       svg: wrapAnimatedSvgCard({
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
@@ -366,12 +462,12 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     };
   }
 
-  /* --- Default Variant: cards-grid (2-col on >=680px, 1-col on narrower slots) --- */
+  /* --- Default Variant: cards-grid (2-col on >=680px, 1-col on narrower slots + clickable links) --- */
   const padX = width >= 480 ? 24 : 16;
   const cols = width >= 680 && projects.length > 1 ? 2 : 1;
   const gap = 14;
   const cardW = Math.floor((width - padX * 2 - (cols - 1) * gap) / cols);
-  const cardH = 136;
+  const cardH = 140;
   const rows = Math.ceil(projects.length / cols);
   const startY = 56;
   const height = startY + rows * cardH + (rows - 1) * gap + 22;
@@ -393,11 +489,15 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         doc.typography,
         2
       );
+      const repoUrl = resolveProjectRepoUrl(proj, profile.username);
+      const shortRepoHost = repoUrl
+        .replace(/^https?:\/\/(www\.)?/i, '')
+        .replace(/\/+$/, '');
       const rightTag = proj.stars
         ? `★ ${proj.stars}`
         : proj.demoUrl.trim()
           ? 'LIVE ↗'
-          : 'GITHUB →';
+          : 'REPO ↗';
 
       const descMarkup = descLines
         .map(
@@ -412,24 +512,27 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     <text x="${x + 18}" y="${y + 34}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(proj.name, Math.max(16, Math.floor((cardW - 105) / 8.2))))}</text>
     <text x="${x + cardW - 18}" y="${y + 33}" text-anchor="end" fill="${accentBarColor}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(rightTag)}</text>
     ${descMarkup}
-    <line x1="${x + 18}" y1="${y + cardH - 34}" x2="${x + cardW - 18}" y2="${y + cardH - 34}" stroke="${palette.border}" stroke-opacity="0.6"/>
-    <text x="${x + 18}" y="${y + cardH - 14}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(proj.stack || 'Open Source', Math.max(18, Math.floor((cardW - 36) / 6.6))))}</text>`;
+    <line x1="${x + 18}" y1="${y + cardH - 36}" x2="${x + cardW - 18}" y2="${y + cardH - 36}" stroke="${palette.border}" stroke-opacity="0.6"/>
+    <text x="${x + 18}" y="${y + cardH - 16}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(proj.stack || shortRepoHost || 'Open Source', Math.max(18, Math.floor((cardW - 36) / 6.6))))}</text>`;
     })
     .join('');
 
   const body = `
   <rect x="${padX}" y="20" width="4" height="18" rx="2" fill="${palette.primary}"/>
   <text x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>
-  <text x="${width - padX}" y="35" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${projects.length} FEATURED</text>
+  <text x="${width - padX}" y="35" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${projects.length} FEATURED · LINKS BELOW</text>
   ${cardsSvg}`;
 
   return {
     kind: 'svg',
     altText: heading,
+    href: primaryHref,
+    footerMarkdown: linksFooter || undefined,
     svg: wrapAnimatedSvgCard({
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
@@ -467,6 +570,7 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
@@ -571,6 +675,7 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: heading,
       palette,
       typography: doc.typography,

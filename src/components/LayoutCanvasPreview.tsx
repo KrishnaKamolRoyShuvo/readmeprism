@@ -463,8 +463,8 @@ export default function LayoutCanvasPreview({
           draggable={false}
         />
       );
-      if (slot.href && !editable && !compact) {
-        return (
+      const svgNode =
+        slot.href && !editable && !compact ? (
           <a
             href={slot.href}
             target="_blank"
@@ -473,9 +473,25 @@ export default function LayoutCanvasPreview({
           >
             {img}
           </a>
+        ) : (
+          img
+        );
+
+      if (slot.footerMarkdown) {
+        return (
+          <div className="space-y-2.5">
+            {svgNode}
+            <MarkdownSlotView
+              markdown={slot.footerMarkdown}
+              mediaLookup={mediaLookup}
+              palette={palette}
+              compact={compact}
+            />
+          </div>
         );
       }
-      return img;
+
+      return svgNode;
     }
 
     if (slot.kind === 'markdown' && slot.markdown) {
@@ -491,7 +507,6 @@ export default function LayoutCanvasPreview({
 
     return null;
   };
-
   return (
     <div
       className="w-full overflow-hidden rounded-2xl transition-colors"

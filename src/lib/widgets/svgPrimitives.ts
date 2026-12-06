@@ -31,6 +31,7 @@ export interface WidgetRenderOutput {
   kind: 'svg' | 'markdown';
   svg?: string;
   markdown?: string;
+  footerMarkdown?: string;
   altText: string;
   /** Optional click-through URL wrapping the SVG image */
   href?: string;

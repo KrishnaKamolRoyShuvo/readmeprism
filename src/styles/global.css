@@ -56,14 +56,22 @@ html.rp-theme-switching *::after {
 /* Hide default system cursor on desktop fine pointers when custom cursor is active */
 @media (pointer: fine) {
   html.rp-custom-cursor,
-  html.rp-custom-cursor a,
-  html.rp-custom-cursor button {
+  html.rp-custom-cursor *,
+  html.rp-custom-cursor *::before,
+  html.rp-custom-cursor *::after {
     cursor: none !important;
   }
   html.rp-custom-cursor input,
   html.rp-custom-cursor textarea,
-  html.rp-custom-cursor select {
+  html.rp-custom-cursor [contenteditable="true"] {
     cursor: text !important;
+  }
+  html.rp-custom-cursor input[type="range"],
+  html.rp-custom-cursor input[type="checkbox"],
+  html.rp-custom-cursor input[type="radio"],
+  html.rp-custom-cursor input[type="color"],
+  html.rp-custom-cursor select {
+    cursor: pointer !important;
   }
 }
 

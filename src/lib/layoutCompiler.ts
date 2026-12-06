@@ -30,9 +30,9 @@ export interface CompiledSlotPreview {
   assetPath?: string;
   darkAssetPath?: string;
   lightAssetPath?: string;
-  /** Active surfaceMode SVG markup for instant in-browser live preview */
   svg?: string;
   markdown?: string;
+  footerMarkdown?: string;
   href?: string;
   usedMediaIds: string[];
 }
@@ -122,6 +122,14 @@ export function collectDocumentMediaIds(doc: LayoutDocument): string[] {
   return [...ids];
 }
 
+
+
+function extractSvgHeight(svg?: string): number {
+  if (!svg) return 0;
+  const match = svg.match(/\bheight="(\d+(?:\.\d+)?)"/);
+  return match ? Math.round(Number.parseFloat(match[1])) : 0;
+}
+
 function renderSlotForSurface(
   profile: ProfileData,
   doc: LayoutDocument,
@@ -129,7 +137,8 @@ function renderSlotForSurface(
   slotSize: SlotSizeKey,
   targetSurface: SurfaceMode,
   mediaMap: Record<string, StoredMediaRecord>,
-  indexSeed: string
+  indexSeed: string,
+  targetHeight?: number
 ): WidgetRenderOutput {
   const palette = resolveSurfacePalette(doc.palette, doc.surfaceMode, targetSurface);
   return renderWidget({
@@ -138,6 +147,7 @@ function renderSlotForSurface(
     widget,
     slotSize,
     width: getSlotWidth(slotSize),
+    targetHeight,
     surfaceMode: targetSurface,
     palette,
     mediaMap,
@@ -173,21 +183,58 @@ export function compileLayoutDocument(
     const compiledSlots: CompiledSlotPreview[] = [];
     const cellHtmlFragments: string[] = [];
 
+    // Pass 1: measure natural heights for the row
+    const rawPrimaryOutputs = activeSlots.map((widget, slotIdx) =>
+      renderSlotForSurface(
+        profile,
+        doc,
+        widget,
+        slotSizes[slotIdx] ?? 'full',
+        doc.surfaceMode,
+        mediaMap,
+        `r${rowIdx + 1}c${slotIdx + 1}`
+      )
+    );
+
+    // Equalize heights whenever a split row contains two SVG widgets
+    let equalizedRowHeight: number | undefined;
+    if (
+      activeSlots.length === 2 &&
+      rawPrimaryOutputs[0]?.kind === 'svg' &&
+      rawPrimaryOutputs[1]?.kind === 'svg'
+    ) {
+      const h0 = extractSvgHeight(rawPrimaryOutputs[0].svg);
+      const h1 = extractSvgHeight(rawPrimaryOutputs[1].svg);
+      if (h0 > 0 && h1 > 0 && Math.abs(h0 - h1) > 2) {
+        equalizedRowHeight = Math.max(h0, h1);
+      }
+    }
+
+    // Pass 2: re-render any shorter side-by-side SVG to match equalizedRowHeight
     activeSlots.forEach((widget, slotIdx) => {
       totalWidgets += 1;
       const slotSize = slotSizes[slotIdx] ?? 'full';
       const widthPercent = widthPercents[slotIdx] ?? 100;
       const seed = `r${rowIdx + 1}c${slotIdx + 1}`;
 
-      const primaryOut = renderSlotForSurface(
-        profile,
-        doc,
-        widget,
-        slotSize,
-        doc.surfaceMode,
-        mediaMap,
-        seed
-      );
+      const initialOut = rawPrimaryOutputs[slotIdx];
+      const needsHeightPass =
+        equalizedRowHeight !== undefined &&
+        initialOut.kind === 'svg' &&
+        extractSvgHeight(initialOut.svg) < equalizedRowHeight;
+
+      const primaryOut = needsHeightPass
+        ? renderSlotForSurface(
+            profile,
+            doc,
+            widget,
+            slotSize,
+            doc.surfaceMode,
+            mediaMap,
+            seed,
+            equalizedRowHeight
+          )
+        : initialOut;
 
       const usedMediaIds = primaryOut.usedMediaIds ?? [];
       for (const id of usedMediaIds) referencedMediaIds.add(id);
@@ -223,11 +270,29 @@ export function compileLayoutDocument(
         const darkOut =
           doc.surfaceMode === 'dark'
             ? primaryOut
-            : renderSlotForSurface(profile, doc, widget, slotSize, 'dark', mediaMap, seed);
+            : renderSlotForSurface(
+                profile,
+                doc,
+                widget,
+                slotSize,
+                'dark',
+                mediaMap,
+                seed,
+                equalizedRowHeight
+              );
         const lightOut =
           doc.surfaceMode === 'light'
             ? primaryOut
-            : renderSlotForSurface(profile, doc, widget, slotSize, 'light', mediaMap, seed);
+            : renderSlotForSurface(
+                profile,
+                doc,
+                widget,
+                slotSize,
+                'light',
+                mediaMap,
+                seed,
+                equalizedRowHeight
+              );
 
         const darkPath = `assets/${slug}-dark.svg`;
         const lightPath = `assets/${slug}-light.svg`;
@@ -245,6 +310,7 @@ export function compileLayoutDocument(
           darkAssetPath: darkPath,
           lightAssetPath: lightPath,
           svg: primaryOut.svg,
+          footerMarkdown: primaryOut.footerMarkdown,
           href: primaryOut.href,
           usedMediaIds,
         });
@@ -272,6 +338,7 @@ export function compileLayoutDocument(
           altText: primaryOut.altText,
           assetPath,
           svg: primaryOut.svg,
+          footerMarkdown: primaryOut.footerMarkdown,
           href: primaryOut.href,
           usedMediaIds,
         });
@@ -300,9 +367,11 @@ export function compileLayoutDocument(
       } else {
         const alignAttr = (slot.widget.align ?? doc.alignment) === 'center' ? 'center' : 'left';
         markdownBlocks.push(`<p align="${alignAttr}">\n${fragment}\n</p>`);
+        if (slot.footerMarkdown) {
+          markdownBlocks.push(slot.footerMarkdown);
+        }
       }
     } else {
-      // Split 2-column GitHub-safe HTML table (50/50, 60/40, or 40/60)
       const tds = compiledSlots.map((slot, idx) => {
         const pct = slot.widthPercent;
         const fragment = cellHtmlFragments[idx] || '';
@@ -312,7 +381,8 @@ export function compileLayoutDocument(
         if (slot.kind === 'markdown') {
           return `    <td width="${pct}%" valign="top">\n\n${fragment}\n\n    </td>`;
         }
-        return `    <td width="${pct}%" valign="top" align="center">\n${fragment}\n    </td>`;
+        const footerPart = slot.footerMarkdown ? `\n\n${slot.footerMarkdown}\n` : '';
+        return `    <td width="${pct}%" valign="top" align="center">\n${fragment}${footerPart}\n    </td>`;
       });
 
       markdownBlocks.push(`<table>\n  <tr>\n${tds.join('\n')}\n  </tr>\n</table>`);
@@ -335,7 +405,6 @@ export function compileLayoutDocument(
     }
   }
 
-  // Quick URL sanity warning on user links
   const urlChecks: Array<[string, string]> = [
     ['Portfolio', profile.portfolio],
     ['LinkedIn', profile.linkedin],
@@ -344,7 +413,9 @@ export function compileLayoutDocument(
   for (const [label, rawUrl] of urlChecks) {
     const trimmed = rawUrl.trim();
     if (trimmed && !/^https?:\/\//i.test(trimmed)) {
-      warnings.push(`${label} URL ("${trimmed}") should start with https:// so GitHub links work properly.`);
+      warnings.push(
+        `${label} URL ("${trimmed}") should start with https:// so GitHub links work properly.`
+      );
     }
   }
 
