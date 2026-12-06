@@ -48,6 +48,7 @@ export default function Navbar({ base }: NavbarProps) {
   };
 
   const links = [
+    { label: 'Home', href: base },
     { label: 'Templates', href: `${base}templates/` },
     { label: 'Preview', href: `${base}preview/` },
     { label: 'Customize', href: `${base}customize/` },

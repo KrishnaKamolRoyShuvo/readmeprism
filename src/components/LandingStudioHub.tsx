@@ -199,7 +199,7 @@ export default function LandingStudioHub() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-12">
+    <div className="max-w-7xl mx-auto space-y-12">
       {/* ==================== STAGE 1: HERO + ZERO-FRICTION DATA ENTRY ==================== */}
       <section className="text-center space-y-6 pt-2">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] border border-[#6366F1]/25">
@@ -354,12 +354,12 @@ export default function LandingStudioHub() {
 
       {/* ==================== STAGE 2: LIVE ANIMATED TEMPLATE CAROUSEL ==================== */}
       <section id="builder" className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div className="space-y-1">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1 min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC]">
               Live Showcase Carousel · {activeIndex + 1} / {carouselTemplates.length}
             </span>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
               {activeTemplate.name}
             </h2>
             <p className="text-xs sm:text-sm text-[#656D76] dark:text-[#8B949E]">
@@ -367,7 +367,7 @@ export default function LandingStudioHub() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => handleStepCarousel(-1)}
@@ -403,8 +403,8 @@ export default function LandingStudioHub() {
           </div>
         </div>
 
-        {/* Category Jump Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {/* All Template Pills Visible Without Any Scrollbar */}
+        <div className="flex flex-wrap items-center gap-2">
           {carouselTemplates.map((tpl, idx) => {
             const isSelected = idx === activeIndex;
             return (
@@ -412,7 +412,7 @@ export default function LandingStudioHub() {
                 key={tpl.id}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                   isSelected
                     ? 'bg-[#6366F1] text-white shadow-sm'
                     : 'bg-white/75 dark:bg-[#161B22]/80 text-[#57606A] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/50'
@@ -424,17 +424,17 @@ export default function LandingStudioHub() {
           })}
         </div>
 
-        {/* Full Live Animated Preview Stage */}
-        <div className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/70 dark:bg-[#161B22]/75 backdrop-blur-md p-3 sm:p-5 space-y-3 shadow-xl">
+        {/* Spacious Full-View Live Animated Preview Stage (No Inner Scrollbar) */}
+        <div className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-4 sm:p-6 space-y-4 shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC]">
                 {activeCategoryLabel}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F3F4F6] dark:bg-[#21262D] text-[#57606A] dark:text-[#8B949E]">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#F3F4F6] dark:bg-[#21262D] text-[#57606A] dark:text-[#8B949E]">
                 {activeTemplate.document.surfaceMode === 'dark' ? 'Dark Theme' : 'Light Theme'}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
                 {activeCompiled.stats.svgCount} Self-Hosted Animated SVGs
               </span>
             </div>
@@ -445,7 +445,7 @@ export default function LandingStudioHub() {
             </span>
           </div>
 
-          <div className="max-h-[620px] overflow-y-auto rounded-2xl">
+          <div className="w-full rounded-2xl">
             <LayoutCanvasPreview
               bundle={activeCompiled}
               doc={activeTemplate.document}
