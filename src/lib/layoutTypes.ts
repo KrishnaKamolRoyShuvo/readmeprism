@@ -233,7 +233,11 @@ export type BorderAnimationEffect =
   | 'gradient-shimmer'
   | 'marching-dashes'
   | 'pulse-glow'
-  | 'hud-corners';
+  | 'hud-corners'
+  | 'rainbow-flow'
+  | 'dual-beam'
+  | 'cyber-brackets'
+  | 'breathe-halo';
 
 export type TextAnimationEffect =
   | 'none'
@@ -241,7 +245,10 @@ export type TextAnimationEffect =
   | 'gradient-flow'
   | 'shimmer'
   | 'glitch'
-  | 'soft-reveal';
+  | 'soft-reveal'
+  | 'neon-pulse'
+  | 'wave-float'
+  | 'tracking-expand';
 
 export type BackgroundMotionEffect =
   | 'none'
@@ -250,7 +257,10 @@ export type BackgroundMotionEffect =
   | 'starfield'
   | 'scanlines'
   | 'floating-particles'
-  | 'matrix-rain';
+  | 'matrix-rain'
+  | 'circuit-pulse'
+  | 'prism-beams'
+  | 'cyber-waves';
 
 export type AnimationSpeed = 'calm' | 'normal' | 'vivid';
 
@@ -274,6 +284,35 @@ export interface MediaAssetRef {
   frameStyle: MediaFrameStyle;
   altText?: string;
 }
+
+export interface AnimationConfig {
+  enabled: boolean;
+  speed: AnimationSpeed;
+  borderEffect: BorderAnimationEffect;
+  textEffect: TextAnimationEffect;
+  backgroundEffect: BackgroundMotionEffect;
+  /** Stroke thickness of the animated border in px (1 – 6, default 1.8) */
+  borderWidth?: number;
+  /** Optional dedicated corner radius for animated borders in px (0 – 28, falls back to typography.cardRadius) */
+  borderRadius?: number;
+}
+
+export interface StudioPalette {
+  canvasBg: string;
+  cardBg: string;
+  border: string;
+  text: string;
+  muted: string;
+  primary: string;
+  accent: string;
+  badgeLabelBg: string;
+  /** 'gradient' blends primary -> accent; 'single' locks accents to primary */
+  accentMode?: 'single' | 'gradient';
+  /** Custom gradient angle in degrees (0 – 360, default 135) */
+  gradientAngle?: number;
+}
+
+
 
 export interface TypographyConfig {
   fontId: FontPresetId;
@@ -396,6 +435,8 @@ export const DEFAULT_ANIMATION: AnimationConfig = {
   borderEffect: 'gradient-shimmer',
   textEffect: 'soft-reveal',
   backgroundEffect: 'aurora-orbs',
+  borderWidth: 1.8,
+  borderRadius: 12,
 };
 
 export function createWidgetNode(

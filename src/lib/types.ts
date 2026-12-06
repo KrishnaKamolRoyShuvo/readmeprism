@@ -49,7 +49,20 @@ export type FontPresetId =
   | 'editorial-serif'
   | 'classic-book'
   | 'geometric-display'
-  | 'technical-grotesk';
+  | 'technical-grotesk'
+  // 5 Modern Futuristic Fonts
+  | 'cyber-orbit'
+  | 'quantum-exo'
+  | 'neo-chakra'
+  | 'hyper-syne'
+  | 'aero-rajdhani'
+  // 6 Fancy & Expressive Fonts
+  | 'luxury-cinzel'
+  | 'royal-bodoni'
+  | 'signature-script'
+  | 'retro-arcade'
+  | 'art-deco'
+  | 'neon-righteous';
 
 export type CornerRadiusStyle = 'sharp' | 'rounded' | 'pill';
 export type TextureStyle = 'none' | 'grid' | 'dots' | 'orbs' | 'scanlines';
@@ -261,6 +274,7 @@ export interface FontPreset {
 }
 
 export const FONT_PRESETS: FontPreset[] = [
+  // Core Modern & Editorial (7)
   {
     id: 'modern-sans',
     name: 'Modern Sans',
@@ -286,7 +300,7 @@ export const FONT_PRESETS: FontPreset[] = [
     id: 'editorial-serif',
     name: 'Editorial Serif',
     tag: 'Magazine',
-    sans: "Georgia, 'Times New Roman', Times, serif",
+    sans: "Georgia, 'Playfair Display', 'Times New Roman', serif",
     mono: "'SFMono-Regular', Consolas, monospace",
   },
   {
@@ -300,7 +314,7 @@ export const FONT_PRESETS: FontPreset[] = [
     id: 'geometric-display',
     name: 'Geometric Display',
     tag: 'Bold',
-    sans: "'Trebuchet MS', 'Avenir Next', 'Segoe UI', sans-serif",
+    sans: "'Space Grotesk', 'Trebuchet MS', 'Avenir Next', 'Segoe UI', sans-serif",
     mono: "'SFMono-Regular', Consolas, monospace",
   },
   {
@@ -310,8 +324,88 @@ export const FONT_PRESETS: FontPreset[] = [
     sans: "Verdana, Geneva, Tahoma, sans-serif",
     mono: "'Courier New', Courier, monospace",
   },
-];
 
+  // 5 Modern Futuristic Fonts
+  {
+    id: 'cyber-orbit',
+    name: 'Orbitron Cyber',
+    tag: 'Futuristic',
+    sans: "'Orbitron', 'Eurostile', 'Trebuchet MS', sans-serif",
+    mono: "'Geist Mono', 'JetBrains Mono', Consolas, monospace",
+  },
+  {
+    id: 'quantum-exo',
+    name: 'Exo 2 Quantum',
+    tag: 'Futuristic',
+    sans: "'Exo 2', 'Avenir Next', 'Segoe UI', sans-serif",
+    mono: "'JetBrains Mono', 'SFMono-Regular', Consolas, monospace",
+  },
+  {
+    id: 'neo-chakra',
+    name: 'Chakra Petch HUD',
+    tag: 'Futuristic',
+    sans: "'Chakra Petch', 'Bahnschrift', 'Segoe UI', sans-serif",
+    mono: "'Geist Mono', Consolas, monospace",
+  },
+  {
+    id: 'hyper-syne',
+    name: 'Syne Hyper',
+    tag: 'Futuristic',
+    sans: "'Syne', 'Futura', 'Century Gothic', sans-serif",
+    mono: "'JetBrains Mono', Consolas, monospace",
+  },
+  {
+    id: 'aero-rajdhani',
+    name: 'Rajdhani Aero',
+    tag: 'Futuristic',
+    sans: "'Rajdhani', 'DIN Alternate', 'Trebuchet MS', sans-serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+
+  // 6 Fancy & Expressive Fonts
+  {
+    id: 'luxury-cinzel',
+    name: 'Cinzel Luxury',
+    tag: 'Fancy Serif',
+    sans: "'Cinzel', 'Trajan Pro', Georgia, serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  {
+    id: 'royal-bodoni',
+    name: 'Playfair Royal',
+    tag: 'Fancy Editorial',
+    sans: "'Playfair Display', Didot, 'Bodoni MT', Georgia, serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  {
+    id: 'signature-script',
+    name: 'Pacifico Signature',
+    tag: 'Fancy Script',
+    sans: "'Pacifico', 'Brush Script MT', 'Segoe Script', cursive",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  {
+    id: 'retro-arcade',
+    name: 'Silkscreen Pixel',
+    tag: 'Fancy Retro',
+    sans: "'Silkscreen', 'Courier New', monospace",
+    mono: "'Silkscreen', 'Courier New', monospace",
+  },
+  {
+    id: 'art-deco',
+    name: 'Poiret Art Deco',
+    tag: 'Fancy Deco',
+    sans: "'Poiret One', Futura, 'Century Gothic', sans-serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  {
+    id: 'neon-righteous',
+    name: 'Righteous Neon',
+    tag: 'Fancy Display',
+    sans: "'Righteous', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif",
+    mono: "'JetBrains Mono', Consolas, monospace",
+  },
+];
 export interface TemplatePreset {
   id: TemplateId;
   name: string;
