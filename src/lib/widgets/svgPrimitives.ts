@@ -16,8 +16,9 @@ export interface WidgetRenderContext {
   doc: LayoutDocument;
   widget: WidgetNode;
   slotSize: SlotSizeKey;
-  /** Target pixel width for this slot: 850 | 510 | 415 | 330 */
+  /** Target pixel width for this slot: 850 | 510 | 425 | 340 */
   width: number;
+  /** Equalized row height passed on second pass for side-by-side split rows */
   targetHeight?: number;
   surfaceMode: SurfaceMode;
   palette: StudioPalette;
@@ -27,10 +28,11 @@ export interface WidgetRenderContext {
 }
 
 export interface WidgetRenderOutput {
-  /** 'svg' produces an animated self-hosted SVG asset; 'markdown' renders inline HTML/MD (e.g. clickable Shields.io badges) */
+  /** 'svg' produces an animated self-hosted SVG asset; 'markdown' renders inline HTML/MD */
   kind: 'svg' | 'markdown';
   svg?: string;
   markdown?: string;
+  /** Optional clickable Markdown/HTML bar rendered directly below an SVG widget */
   footerMarkdown?: string;
   altText: string;
   /** Optional click-through URL wrapping the SVG image */
@@ -45,7 +47,8 @@ export interface FontStack {
   mono: string;
 }
 
-const FONT_STACKS: Partial<Record<FontPresetId, FontStack>> = {
+const FONT_STACKS: Record<FontPresetId, FontStack> = {
+  // Core (7)
   'modern-sans': {
     display: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
     body: "'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
@@ -80,6 +83,65 @@ const FONT_STACKS: Partial<Record<FontPresetId, FontStack>> = {
     display: "'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif",
     body: "'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif",
     mono: "'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace",
+  },
+
+  // 5 Modern Futuristic Fonts
+  'cyber-orbit': {
+    display: "'Orbitron', 'Eurostile', 'Trebuchet MS', sans-serif",
+    body: "'Exo 2', 'Segoe UI', sans-serif",
+    mono: "'Geist Mono', 'JetBrains Mono', Consolas, monospace",
+  },
+  'quantum-exo': {
+    display: "'Exo 2', 'Avenir Next', 'Segoe UI', sans-serif",
+    body: "'Exo 2', 'Segoe UI', system-ui, sans-serif",
+    mono: "'JetBrains Mono', 'SFMono-Regular', Consolas, monospace",
+  },
+  'neo-chakra': {
+    display: "'Chakra Petch', 'Bahnschrift', 'Segoe UI', sans-serif",
+    body: "'Chakra Petch', 'Segoe UI', sans-serif",
+    mono: "'Geist Mono', Consolas, monospace",
+  },
+  'hyper-syne': {
+    display: "'Syne', 'Futura', 'Century Gothic', sans-serif",
+    body: "'Space Grotesk', 'Segoe UI', sans-serif",
+    mono: "'JetBrains Mono', Consolas, monospace",
+  },
+  'aero-rajdhani': {
+    display: "'Rajdhani', 'DIN Alternate', 'Trebuchet MS', sans-serif",
+    body: "'Rajdhani', 'Segoe UI', sans-serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+
+  // 6 Fancy & Expressive Fonts
+  'luxury-cinzel': {
+    display: "'Cinzel', 'Trajan Pro', Georgia, serif",
+    body: "'Palatino Linotype', Georgia, serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  'royal-bodoni': {
+    display: "'Playfair Display', Didot, 'Bodoni MT', Georgia, serif",
+    body: "'Inter', 'Segoe UI', sans-serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  'signature-script': {
+    display: "'Pacifico', 'Brush Script MT', 'Segoe Script', cursive",
+    body: "'Sora', 'Segoe UI', sans-serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  'retro-arcade': {
+    display: "'Silkscreen', 'Courier New', monospace",
+    body: "'Silkscreen', 'Courier New', monospace",
+    mono: "'Silkscreen', 'Courier New', monospace",
+  },
+  'art-deco': {
+    display: "'Poiret One', Futura, 'Century Gothic', sans-serif",
+    body: "'Sora', 'Segoe UI', sans-serif",
+    mono: "'SFMono-Regular', Consolas, monospace",
+  },
+  'neon-righteous': {
+    display: "'Righteous', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif",
+    body: "'Space Grotesk', 'Segoe UI', sans-serif",
+    mono: "'JetBrains Mono', Consolas, monospace",
   },
 };
 
@@ -143,9 +205,6 @@ export function buildTextSpacingAttrs(typography: TypographyConfig): string {
   return parts.length > 0 ? ` ${parts.join(' ')}` : '';
 }
 
-/**
- * Wraps prose cleanly to fit an exact pixel width while accounting for fontSize and letterSpacing.
- */
 export function wrapTextLines(
   text: string,
   maxWidthPx: number,
@@ -188,15 +247,20 @@ export function wrapTextLines(
   return lines;
 }
 
-/**
- * Derives a high-contrast counterpart palette when Dual-Theme (<picture>) export is enabled.
- */
 export function resolveSurfacePalette(
   basePalette: StudioPalette,
   baseSurface: SurfaceMode,
   targetSurface: SurfaceMode
 ): StudioPalette {
-  if (baseSurface === targetSurface) return basePalette;
+  const effectiveAccent =
+    basePalette.accentMode === 'single' ? basePalette.primary : basePalette.accent;
+
+  if (baseSurface === targetSurface) {
+    return {
+      ...basePalette,
+      accent: effectiveAccent,
+    };
+  }
 
   if (targetSurface === 'light') {
     return {
@@ -206,8 +270,10 @@ export function resolveSurfacePalette(
       text: '#1F2328',
       muted: '#57606A',
       primary: basePalette.primary,
-      accent: basePalette.accent,
+      accent: effectiveAccent,
       badgeLabelBg: '#424A53',
+      accentMode: basePalette.accentMode,
+      gradientAngle: basePalette.gradientAngle,
     };
   }
 
@@ -218,8 +284,10 @@ export function resolveSurfacePalette(
     text: '#E6EDF3',
     muted: '#8B949E',
     primary: basePalette.primary,
-    accent: basePalette.accent,
+    accent: effectiveAccent,
     badgeLabelBg: '#21262D',
+    accentMode: basePalette.accentMode,
+    gradientAngle: basePalette.gradientAngle,
   };
 }
 
@@ -231,6 +299,22 @@ function getSpeedMultiplier(speed: AnimationSpeed): number {
 
 function sec(baseSeconds: number, speed: AnimationSpeed): string {
   return `${(baseSeconds * getSpeedMultiplier(speed)).toFixed(2)}s`;
+}
+
+function computeGradientCoords(angleDeg = 135): {
+  x1: string;
+  y1: string;
+  x2: string;
+  y2: string;
+} {
+  const rad = ((angleDeg % 360) * Math.PI) / 180;
+  const dx = Math.cos(rad);
+  const dy = Math.sin(rad);
+  const x1 = Math.round((0.5 - dx * 0.5) * 100);
+  const y1 = Math.round((0.5 - dy * 0.5) * 100);
+  const x2 = Math.round((0.5 + dx * 0.5) * 100);
+  const y2 = Math.round((0.5 + dy * 0.5) * 100);
+  return { x1: `${x1}%`, y1: `${y1}%`, x2: `${x2}%`, y2: `${y2}%` };
 }
 
 /**
@@ -255,23 +339,37 @@ export function buildSvgEffectsBundle(options: {
   const { uid, width, height, radius, palette, animation, surfaceMode } = options;
   const enabled = animation.enabled;
   const speed = animation.speed;
-  const perimeter = Math.round((width + height) * 2);
+  const effRadius = Math.max(0, Math.min(28, Math.round(animation.borderRadius ?? radius)));
+  const strokeW = Math.max(1, Math.min(6, Number(animation.borderWidth ?? 1.8)));
+  const inset = Math.max(1, Number((strokeW / 2 + 0.5).toFixed(1)));
+  const rectW = Math.max(10, Number((width - inset * 2).toFixed(1)));
+  const rectH = Math.max(10, Number((height - inset * 2).toFixed(1)));
+  const perimeter = Math.round((rectW + rectH) * 2);
+
+  const gradCoords = computeGradientCoords(palette.gradientAngle ?? 135);
+  const stopB = palette.accentMode === 'single' ? palette.primary : palette.accent;
 
   const cssRules: string[] = [];
   const defs: string[] = [
-    `<clipPath id="${uid}-clip"><rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${radius}"/></clipPath>`,
-    `<linearGradient id="${uid}-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+    `<clipPath id="${uid}-clip"><rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}"/></clipPath>`,
+    `<linearGradient id="${uid}-grad" x1="${gradCoords.x1}" y1="${gradCoords.y1}" x2="${gradCoords.x2}" y2="${gradCoords.y2}">
       <stop offset="0%" stop-color="${palette.primary}"/>
-      <stop offset="50%" stop-color="${palette.accent}"/>
+      <stop offset="50%" stop-color="${stopB}"/>
       <stop offset="100%" stop-color="${palette.primary}"/>
+    </linearGradient>`,
+    `<linearGradient id="${uid}-rainbow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="33%" stop-color="#A855F7"/>
+      <stop offset="66%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
     </linearGradient>`,
   ];
 
   let backgroundLayer = '';
-  let borderLayer = `<rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${radius}" fill="none" stroke="${palette.border}" stroke-width="1.2"/>`;
+  let borderLayer = `<rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.border}" stroke-width="${Math.max(1, Number((strokeW * 0.72).toFixed(1)))}"/>`;
   let titleClass = '';
 
-  /* --- Background Motion Effects --- */
+  /* --- Background Motion Effects (10 options) --- */
   if (animation.backgroundEffect === 'aurora-orbs') {
     defs.push(
       `<radialGradient id="${uid}-orb1" cx="50%" cy="50%" r="50%">
@@ -279,8 +377,8 @@ export function buildSvgEffectsBundle(options: {
         <stop offset="100%" stop-color="${palette.primary}" stop-opacity="0"/>
       </radialGradient>`,
       `<radialGradient id="${uid}-orb2" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="${palette.accent}" stop-opacity="${surfaceMode === 'dark' ? '0.22' : '0.14'}"/>
-        <stop offset="100%" stop-color="${palette.accent}" stop-opacity="0"/>
+        <stop offset="0%" stop-color="${stopB}" stop-opacity="${surfaceMode === 'dark' ? '0.22' : '0.14'}"/>
+        <stop offset="100%" stop-color="${stopB}" stop-opacity="0"/>
       </radialGradient>`
     );
     if (enabled) {
@@ -299,7 +397,7 @@ export function buildSvgEffectsBundle(options: {
   } else if (animation.backgroundEffect === 'drifting-grid') {
     defs.push(
       `<pattern id="${uid}-grid" width="28" height="28" patternUnits="userSpaceOnUse">
-        <path d="M 28 0 L 0 0 0 28" fill="none" stroke="${palette.primary}" stroke-opacity="${surfaceMode === 'dark' ? '0.12' : '0.09'}" stroke-width="1"/>
+        <path d="M 28 0 L 0 0 0 28" fill="none" stroke="${palette.primary}" stroke-opacity="${surfaceMode === 'dark' ? '0.13' : '0.09'}" stroke-width="1"/>
       </pattern>`
     );
     if (enabled) {
@@ -309,10 +407,13 @@ export function buildSvgEffectsBundle(options: {
       );
     }
     backgroundLayer = `<rect class="${uid}-grid-layer" x="-28" y="-28" width="${width + 56}" height="${height + 56}" fill="url(#${uid}-grid)"/>`;
-  } else if (animation.backgroundEffect === 'starfield' || animation.backgroundEffect === 'floating-particles') {
+  } else if (
+    animation.backgroundEffect === 'starfield' ||
+    animation.backgroundEffect === 'floating-particles'
+  ) {
     if (enabled) {
       cssRules.push(
-        `@keyframes ${uid}-twinkle { 0%,100% { opacity: 0.2; } 50% { opacity: 0.85; } }`,
+        `@keyframes ${uid}-twinkle { 0%,100% { opacity: 0.2; } 50% { opacity: 0.88; } }`,
         `.${uid}-p1 { animation: ${uid}-twinkle ${sec(3.4, speed)} ease-in-out infinite; }`,
         `.${uid}-p2 { animation: ${uid}-twinkle ${sec(4.8, speed)} ease-in-out infinite 1.1s; }`
       );
@@ -325,7 +426,7 @@ export function buildSvgEffectsBundle(options: {
     backgroundLayer = pts
       .map(
         ([rx, ry, r], i) =>
-          `<circle class="${i % 2 === 0 ? `${uid}-p1` : `${uid}-p2`}" cx="${Math.round(width * rx)}" cy="${Math.round(height * ry)}" r="${r}" fill="${i % 3 === 0 ? palette.accent : palette.primary}" opacity="0.5"/>`
+          `<circle class="${i % 2 === 0 ? `${uid}-p1` : `${uid}-p2`}" cx="${Math.round(width * rx)}" cy="${Math.round(height * ry)}" r="${r}" fill="${i % 3 === 0 ? stopB : palette.primary}" opacity="0.5"/>`
       )
       .join('\n    ');
   } else if (animation.backgroundEffect === 'scanlines') {
@@ -360,9 +461,48 @@ export function buildSvgEffectsBundle(options: {
       );
     }
     backgroundLayer = lines.join('\n    ');
+  } else if (animation.backgroundEffect === 'circuit-pulse') {
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-circ { 0% { stroke-dashoffset: 180; } 100% { stroke-dashoffset: 0; } }`,
+        `.${uid}-circuit-line { stroke-dasharray: 26 154; animation: ${uid}-circ ${sec(4.5, speed)} linear infinite; }`
+      );
+    }
+    const midY = Math.round(height * 0.52);
+    backgroundLayer = `
+    <g fill="none" stroke="${palette.border}" stroke-opacity="0.45" stroke-width="1.2">
+      <path d="M 0 ${midY} H ${Math.round(width * 0.28)} L ${Math.round(width * 0.34)} ${midY - 22} H ${width}"/>
+      <path d="M 0 ${height - 28} H ${Math.round(width * 0.62)} L ${Math.round(width * 0.68)} ${height - 46} H ${width}"/>
+    </g>
+    <g class="${uid}-circuit-line" fill="none" stroke="${palette.primary}" stroke-opacity="0.55" stroke-width="1.8">
+      <path d="M 0 ${midY} H ${Math.round(width * 0.28)} L ${Math.round(width * 0.34)} ${midY - 22} H ${width}"/>
+      <path d="M 0 ${height - 28} H ${Math.round(width * 0.62)} L ${Math.round(width * 0.68)} ${height - 46} H ${width}"/>
+    </g>`;
+  } else if (animation.backgroundEffect === 'prism-beams') {
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-beam { 0%,100% { opacity: 0.14; transform: translateX(-12px); } 50% { opacity: 0.28; transform: translateX(14px); } }`,
+        `.${uid}-pbeam { animation: ${uid}-beam ${sec(7.5, speed)} ease-in-out infinite; }`
+      );
+    }
+    backgroundLayer = `
+    <g class="${uid}-pbeam" opacity="0.2">
+      <polygon points="${Math.round(width * 0.08)},0 ${Math.round(width * 0.24)},0 ${Math.round(width * 0.42)},${height} ${Math.round(width * 0.26)},${height}" fill="url(#${uid}-grad)"/>
+      <polygon points="${Math.round(width * 0.58)},0 ${Math.round(width * 0.7)},0 ${Math.round(width * 0.88)},${height} ${Math.round(width * 0.76)},${height}" fill="${stopB}"/>
+    </g>`;
+  } else if (animation.backgroundEffect === 'cyber-waves') {
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-wshift { 0%,100% { transform: translateX(0px); } 50% { transform: translateX(-18px); } }`,
+        `.${uid}-cwave { animation: ${uid}-wshift ${sec(6.5, speed)} ease-in-out infinite; }`
+      );
+    }
+    const yBase = Math.max(48, height - 34);
+    backgroundLayer = `
+    <path class="${uid}-cwave" d="M -24 ${yBase} Q ${Math.round(width * 0.25)} ${yBase - 22} ${Math.round(width * 0.5)} ${yBase} T ${width + 24} ${yBase} L ${width + 24} ${height} L -24 ${height} Z" fill="url(#${uid}-grad)" opacity="${surfaceMode === 'dark' ? '0.14' : '0.1'}"/>`;
   }
 
-  /* --- Animated Border Effects --- */
+  /* --- Animated Border Effects (10 options, respecting borderWidth & borderRadius) --- */
   if (animation.borderEffect === 'neon-trace') {
     if (enabled) {
       cssRules.push(
@@ -371,8 +511,30 @@ export function buildSvgEffectsBundle(options: {
       );
     }
     borderLayer = `
-  <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${radius}" fill="none" stroke="${palette.border}" stroke-width="1.2"/>
-  <rect class="${uid}-border-trace" x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${radius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="2.2" stroke-linecap="round"/>`;
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.border}" stroke-width="1"/>
+  <rect class="${uid}-border-trace" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${strokeW}" stroke-linecap="round"/>`;
+  } else if (animation.borderEffect === 'dual-beam') {
+    const seg = Math.round(perimeter * 0.16);
+    const gap = Math.round(perimeter * 0.34);
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-dbeam { 0% { stroke-dashoffset: ${perimeter}; } 100% { stroke-dashoffset: 0; } }`,
+        `.${uid}-border-dbeam { stroke-dasharray: ${seg} ${gap}; animation: ${uid}-dbeam ${sec(4.8, speed)} linear infinite; }`
+      );
+    }
+    borderLayer = `
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.border}" stroke-width="1"/>
+  <rect class="${uid}-border-dbeam" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${strokeW}" stroke-linecap="round"/>`;
+  } else if (animation.borderEffect === 'rainbow-flow') {
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-rflow { 0% { stroke-dashoffset: ${perimeter}; } 100% { stroke-dashoffset: 0; } }`,
+        `.${uid}-border-rflow { stroke-dasharray: ${Math.round(perimeter * 0.65)} ${Math.round(perimeter * 0.35)}; animation: ${uid}-rflow ${sec(5.2, speed)} linear infinite; }`
+      );
+    }
+    borderLayer = `
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-rainbow)" stroke-opacity="0.35" stroke-width="${Math.max(1, Number((strokeW * 0.7).toFixed(1)))}"/>
+  <rect class="${uid}-border-rflow" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-rainbow)" stroke-width="${strokeW}" stroke-linecap="round"/>`;
   } else if (animation.borderEffect === 'gradient-shimmer') {
     if (enabled) {
       cssRules.push(
@@ -380,7 +542,7 @@ export function buildSvgEffectsBundle(options: {
         `.${uid}-border-shim { animation: ${uid}-shim ${sec(3.8, speed)} ease-in-out infinite; }`
       );
     }
-    borderLayer = `<rect class="${uid}-border-shim" x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${radius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="1.6"/>`;
+    borderLayer = `<rect class="${uid}-border-shim" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${strokeW}"/>`;
   } else if (animation.borderEffect === 'marching-dashes') {
     if (enabled) {
       cssRules.push(
@@ -388,15 +550,25 @@ export function buildSvgEffectsBundle(options: {
         `.${uid}-border-march { animation: ${uid}-march ${sec(2.4, speed)} linear infinite; }`
       );
     }
-    borderLayer = `<rect class="${uid}-border-march" x="1.5" y="1.5" width="${width - 3}" height="${height - 3}" rx="${radius}" fill="none" stroke="${palette.primary}" stroke-width="1.5" stroke-dasharray="10 8"/>`;
+    borderLayer = `<rect class="${uid}-border-march" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.primary}" stroke-width="${strokeW}" stroke-dasharray="10 8"/>`;
   } else if (animation.borderEffect === 'pulse-glow') {
     if (enabled) {
       cssRules.push(
-        `@keyframes ${uid}-pulse { 0%,100% { stroke-opacity: 0.35; stroke-width: 1.4; } 50% { stroke-opacity: 0.95; stroke-width: 2.4; } }`,
+        `@keyframes ${uid}-pulse { 0%,100% { stroke-opacity: 0.35; } 50% { stroke-opacity: 1; } }`,
         `.${uid}-border-pulse { animation: ${uid}-pulse ${sec(3.2, speed)} ease-in-out infinite; }`
       );
     }
-    borderLayer = `<rect class="${uid}-border-pulse" x="1.5" y="1.5" width="${width - 3}" height="${height - 3}" rx="${radius}" fill="none" stroke="${palette.primary}" stroke-width="1.6"/>`;
+    borderLayer = `<rect class="${uid}-border-pulse" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.primary}" stroke-width="${strokeW}"/>`;
+  } else if (animation.borderEffect === 'breathe-halo') {
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-halo { 0%,100% { stroke-opacity: 0.16; } 50% { stroke-opacity: 0.5; } }`,
+        `.${uid}-border-halo { animation: ${uid}-halo ${sec(3.6, speed)} ease-in-out infinite; }`
+      );
+    }
+    borderLayer = `
+  <rect class="${uid}-border-halo" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${Number((strokeW + 2.8).toFixed(1))}"/>
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${strokeW}"/>`;
   } else if (animation.borderEffect === 'hud-corners') {
     const c = 18;
     if (enabled) {
@@ -406,21 +578,37 @@ export function buildSvgEffectsBundle(options: {
       );
     }
     borderLayer = `
-  <rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${Math.min(radius, 6)}" fill="none" stroke="${palette.border}" stroke-width="1"/>
-  <g class="${uid}-hud-c" fill="none" stroke="${palette.primary}" stroke-width="2.4" stroke-linecap="square">
-    <path d="M 2 ${c} L 2 2 L ${c} 2"/>
-    <path d="M ${width - c} 2 L ${width - 2} 2 L ${width - 2} ${c}"/>
-    <path d="M 2 ${height - c} L 2 ${height - 2} L ${c} ${height - 2}"/>
-    <path d="M ${width - c} ${height - 2} L ${width - 2} ${height - 2} L ${width - 2} ${height - c}"/>
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${Math.min(effRadius, 8)}" fill="none" stroke="${palette.border}" stroke-width="1"/>
+  <g class="${uid}-hud-c" fill="none" stroke="${palette.primary}" stroke-width="${Math.max(2, strokeW)}" stroke-linecap="square">
+    <path d="M ${inset} ${c} L ${inset} ${inset} L ${c} ${inset}"/>
+    <path d="M ${width - c} ${inset} L ${width - inset} ${inset} L ${width - inset} ${c}"/>
+    <path d="M ${inset} ${height - c} L ${inset} ${height - inset} L ${c} ${height - inset}"/>
+    <path d="M ${width - c} ${height - inset} L ${width - inset} ${height - inset} L ${width - inset} ${height - c}"/>
+  </g>`;
+  } else if (animation.borderEffect === 'cyber-brackets') {
+    const b = 26;
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-cbrk { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }`,
+        `.${uid}-cbrk { animation: ${uid}-cbrk ${sec(2.8, speed)} ease-in-out infinite; }`
+      );
+    }
+    borderLayer = `
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.border}" stroke-width="1"/>
+  <g class="${uid}-cbrk" fill="none" stroke="url(#${uid}-grad)" stroke-width="${Math.max(2, strokeW)}" stroke-linecap="round">
+    <path d="M ${inset + 6} ${b} L ${inset + 6} ${inset + 6} L ${b + 10} ${inset + 6}"/>
+    <path d="M ${width - b - 10} ${inset + 6} L ${width - inset - 6} ${inset + 6} L ${width - inset - 6} ${b}"/>
+    <path d="M ${inset + 6} ${height - b} L ${inset + 6} ${height - inset - 6} L ${b + 10} ${height - inset - 6}"/>
+    <path d="M ${width - b - 10} ${height - inset - 6} L ${width - inset - 6} ${height - inset - 6} L ${width - inset - 6} ${height - b}"/>
   </g>`;
   }
 
-  /* --- Animated Text Effects --- */
+  /* --- Animated Text Effects (9 options) --- */
   if (enabled && animation.textEffect !== 'none') {
     titleClass = `${uid}-title-fx`;
     if (animation.textEffect === 'shimmer') {
       cssRules.push(
-        `@keyframes ${uid}-tshim { 0%,100% { opacity: 0.82; } 50% { opacity: 1; } }`,
+        `@keyframes ${uid}-tshim { 0%,100% { opacity: 0.78; } 50% { opacity: 1; } }`,
         `.${titleClass} { animation: ${uid}-tshim ${sec(3, speed)} ease-in-out infinite; }`
       );
     } else if (animation.textEffect === 'glitch') {
@@ -438,6 +626,21 @@ export function buildSvgEffectsBundle(options: {
         `@keyframes ${uid}-tflow { 0%,100% { fill: ${palette.text}; } 50% { fill: ${palette.primary}; } }`,
         `.${titleClass} { animation: ${uid}-tflow ${sec(4.5, speed)} ease-in-out infinite; }`
       );
+    } else if (animation.textEffect === 'neon-pulse') {
+      cssRules.push(
+        `@keyframes ${uid}-tneon { 0%,100% { fill: ${palette.text}; opacity: 0.92; } 50% { fill: ${stopB}; opacity: 1; } }`,
+        `.${titleClass} { animation: ${uid}-tneon ${sec(2.8, speed)} ease-in-out infinite; }`
+      );
+    } else if (animation.textEffect === 'wave-float') {
+      cssRules.push(
+        `@keyframes ${uid}-tfloat { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-2.5px); } }`,
+        `.${titleClass} { animation: ${uid}-tfloat ${sec(3.4, speed)} ease-in-out infinite; }`
+      );
+    } else if (animation.textEffect === 'tracking-expand') {
+      cssRules.push(
+        `@keyframes ${uid}-ttrack { 0%,100% { letter-spacing: 0px; } 50% { letter-spacing: 1.4px; } }`,
+        `.${titleClass} { animation: ${uid}-ttrack ${sec(4.2, speed)} ease-in-out infinite; }`
+      );
     }
   }
 
@@ -453,16 +656,11 @@ export function buildSvgEffectsBundle(options: {
   };
 }
 
-/**
- * Convenience wrapper that frames any widget's interior SVG markup inside a responsive,
- * animated card with scoped defs, background motion, and border animation.
- */
 export function wrapAnimatedSvgCard(options: {
   uid: string;
   width: number;
   height: number;
   targetHeight?: number;
-  /** Set true if the widget already laid out its interior to match targetHeight */
   contentFillsHeight?: boolean;
   ariaLabel: string;
   palette: StudioPalette;
@@ -472,7 +670,6 @@ export function wrapAnimatedSvgCard(options: {
   extraDefs?: string;
   extraStyles?: string;
   body: string;
-  /** Override background fill (defaults to palette.cardBg) */
   bgFill?: string;
 }): string {
   const {
@@ -499,7 +696,10 @@ export function wrapAnimatedSvgCard(options: {
       ? Math.round((finalHeight - height) / 2)
       : 0;
 
-  const radius = Math.max(0, Math.min(24, Math.round(typography.cardRadius ?? 12)));
+  const radius = Math.max(
+    0,
+    Math.min(28, Math.round(animation.borderRadius ?? typography.cardRadius ?? 12))
+  );
   const fx = buildSvgEffectsBundle({
     uid,
     width,

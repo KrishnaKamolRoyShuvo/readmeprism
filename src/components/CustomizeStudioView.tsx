@@ -127,10 +127,14 @@ const WIDGET_VARIANTS: Record<WidgetType, Array<{ id: string; label: string }>> 
 const BORDER_EFFECTS: Array<{ id: AnimationConfig['borderEffect']; label: string }> = [
   { id: 'none', label: 'Static Border' },
   { id: 'neon-trace', label: 'Neon Trace' },
+  { id: 'dual-beam', label: 'Dual Beam Orbit' },
+  { id: 'rainbow-flow', label: 'Prism Rainbow' },
   { id: 'gradient-shimmer', label: 'Gradient Shimmer' },
   { id: 'marching-dashes', label: 'Marching Dashes' },
   { id: 'pulse-glow', label: 'Pulse Glow' },
+  { id: 'breathe-halo', label: 'Breathe Halo' },
   { id: 'hud-corners', label: 'HUD Corners' },
+  { id: 'cyber-brackets', label: 'Cyber Brackets' },
 ];
 
 const TEXT_EFFECTS: Array<{ id: AnimationConfig['textEffect']; label: string }> = [
@@ -138,6 +142,9 @@ const TEXT_EFFECTS: Array<{ id: AnimationConfig['textEffect']; label: string }> 
   { id: 'soft-reveal', label: 'Soft Reveal' },
   { id: 'shimmer', label: 'Shimmer' },
   { id: 'gradient-flow', label: 'Gradient Flow' },
+  { id: 'neon-pulse', label: 'Neon Pulse' },
+  { id: 'wave-float', label: 'Wave Float' },
+  { id: 'tracking-expand', label: 'Tracking Expand' },
   { id: 'typewriter', label: 'Typewriter' },
   { id: 'glitch', label: 'Cyber Glitch' },
 ];
@@ -150,6 +157,45 @@ const BG_EFFECTS: Array<{ id: AnimationConfig['backgroundEffect']; label: string
   { id: 'floating-particles', label: 'Floating Particles' },
   { id: 'scanlines', label: 'CRT Scanlines' },
   { id: 'matrix-rain', label: 'Matrix Rain' },
+  { id: 'circuit-pulse', label: 'Circuit Pulse' },
+  { id: 'prism-beams', label: 'Prism Beams' },
+  { id: 'cyber-waves', label: 'Cyber Waves' },
+];
+
+const GRADIENT_THEME_PRESETS: Array<{
+  id: string;
+  name: string;
+  primary: string;
+  accent: string;
+  angle: number;
+}> = [
+  { id: 'cyber-cyan', name: 'Cyber Cyan', primary: '#38BDF8', accent: '#2DD4BF', angle: 135 },
+  { id: 'prism-indigo', name: 'Prism Indigo', primary: '#818CF8', accent: '#34D399', angle: 135 },
+  { id: 'neon-vapor', name: 'Neon Vapor', primary: '#06B6D4', accent: '#EC4899', angle: 120 },
+  { id: 'solar-flare', name: 'Solar Flare', primary: '#F97316', accent: '#FACC15', angle: 135 },
+  { id: 'royal-amethyst', name: 'Royal Amethyst', primary: '#A855F7', accent: '#F43F5E', angle: 135 },
+  { id: 'matrix-emerald', name: 'Matrix Emerald', primary: '#22C55E', accent: '#06B6D4', angle: 90 },
+  { id: 'crimson-pulse', name: 'Crimson Pulse', primary: '#EF4444', accent: '#F59E0B', angle: 135 },
+  { id: 'arctic-aurora', name: 'Arctic Aurora', primary: '#60A5FA', accent: '#C084FC', angle: 145 },
+  { id: 'obsidian-gold', name: 'Obsidian Gold', primary: '#F59E0B', accent: '#FDE68A', angle: 135 },
+  { id: 'rose-quartz', name: 'Rose Quartz', primary: '#FB7185', accent: '#A78BFA', angle: 135 },
+  { id: 'electric-lime', name: 'Electric Lime', primary: '#84CC16', accent: '#10B981', angle: 120 },
+  { id: 'cobalt-plasma', name: 'Cobalt Plasma', primary: '#3B82F6', accent: '#22D3EE', angle: 135 },
+];
+
+const SINGLE_COLOR_PRESETS: Array<{ name: string; hex: string }> = [
+  { name: 'Sky Blue', hex: '#38BDF8' },
+  { name: 'Electric Indigo', hex: '#6366F1' },
+  { name: 'Emerald', hex: '#10B981' },
+  { name: 'Neon Cyan', hex: '#06B6D4' },
+  { name: 'Violet', hex: '#A855F7' },
+  { name: 'Hot Pink', hex: '#EC4899' },
+  { name: 'Sunset Orange', hex: '#F97316' },
+  { name: 'Amber Gold', hex: '#F59E0B' },
+  { name: 'Crimson', hex: '#EF4444' },
+  { name: 'Lime', hex: '#84CC16' },
+  { name: 'Teal', hex: '#14B8A6' },
+  { name: 'Pure Silver', hex: '#E5E7EB' },
 ];
 
 const BADGE_MODES: Array<{ id: BadgeColorMode; label: string }> = [
@@ -158,6 +204,15 @@ const BADGE_MODES: Array<{ id: BadgeColorMode; label: string }> = [
   { id: 'monochrome-dark', label: 'Mono Dark' },
   { id: 'monochrome-light', label: 'Mono Light' },
 ];
+
+function normalizeHexOrNull(raw: string): string | null {
+  const clean = raw.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) return `#${clean.toUpperCase()}`;
+  return null;
+}
+
+const [hexPrimaryInput, setHexPrimaryInput] = useState('#38BDF8');
+const [hexAccentInput, setHexAccentInput] = useState('#2DD4BF');
 
 const CV_TOGGLE_ITEMS: Array<{ key: keyof CvMergeToggles; label: string }> = [
   { key: 'headline', label: 'Role & Focus' },
@@ -283,6 +338,10 @@ export default function CustomizeStudioView() {
     () => studio.activeDocument ?? templateDef.document,
     [studio.activeDocument, templateDef.document]
   );
+  useEffect(() => {
+    setHexPrimaryInput(activeDoc.palette.primary);
+    setHexAccentInput(activeDoc.palette.accent);
+  }, [activeDoc.palette.primary, activeDoc.palette.accent]);
 
   const baseDoc: LayoutDocument = useMemo(
     () => studio.baseDocument ?? templateDef.document,
@@ -1159,6 +1218,7 @@ export default function CustomizeStudioView() {
             )}
 
             {/* ==================== TAB 2: THEME & TYPOGRAPHY ==================== */}
+            {/* ==================== TAB 2: THEME & TYPOGRAPHY ==================== */}
             {activeTab === 'theme' && (
               <div className="space-y-5">
                 {/* Surface Mode & Dual Theme */}
@@ -1205,18 +1265,277 @@ export default function CustomizeStudioView() {
                   </label>
                 </div>
 
-                {/* Color Presets */}
+                {/* Single Color vs Gradient Mode + Custom HEX Inputs */}
+                <div className="space-y-3 rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                      Accent Style
+                    </span>
+                    <div className="inline-flex rounded-lg border border-[#D0D7DE] dark:border-[#30363D] overflow-hidden">
+                      {(
+                        [
+                          ['gradient', 'Gradient'],
+                          ['single', 'Single Color'],
+                        ] as const
+                      ).map(([modeId, label]) => {
+                        const isSelected = (activeDoc.palette.accentMode ?? 'gradient') === modeId;
+                        return (
+                          <button
+                            key={modeId}
+                            type="button"
+                            onClick={() =>
+                              mutateDoc((d) => ({
+                                ...d,
+                                palette: {
+                                  ...d.palette,
+                                  accentMode: modeId,
+                                  accent: modeId === 'single' ? d.palette.primary : d.palette.accent,
+                                },
+                              }))
+                            }
+                            className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#6366F1] text-white'
+                                : 'bg-white dark:bg-[#161B22] text-[#57606A] dark:text-[#8B949E]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Live Swatch Bar */}
+                  <div
+                    className="h-7 rounded-lg border border-white/15 shadow-inner"
+                    style={{
+                      background:
+                        (activeDoc.palette.accentMode ?? 'gradient') === 'single'
+                          ? activeDoc.palette.primary
+                          : `linear-gradient(${activeDoc.palette.gradientAngle ?? 135}deg, ${activeDoc.palette.primary}, ${activeDoc.palette.accent})`,
+                    }}
+                  />
+
+                  {/* Custom #HEX Inputs */}
+                  <div
+                    className={`grid gap-2 ${
+                      (activeDoc.palette.accentMode ?? 'gradient') === 'single'
+                        ? 'grid-cols-1'
+                        : 'grid-cols-2'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-semibold text-[#656D76] dark:text-[#8B949E]">
+                        {(activeDoc.palette.accentMode ?? 'gradient') === 'single'
+                          ? 'Single Color (#HEX)'
+                          : 'Gradient Start (#HEX)'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value={activeDoc.palette.primary}
+                          onChange={(e) => {
+                            const val = e.target.value.toUpperCase();
+                            setHexPrimaryInput(val);
+                            mutateDoc((d) => ({
+                              ...d,
+                              palette: {
+                                ...d.palette,
+                                primary: val,
+                                accent:
+                                  d.palette.accentMode === 'single' ? val : d.palette.accent,
+                              },
+                            }));
+                          }}
+                          className="w-7 h-7 rounded cursor-pointer bg-transparent border-0 shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={hexPrimaryInput}
+                          maxLength={7}
+                          placeholder="#38BDF8"
+                          onChange={(e) => {
+                            const raw = e.target.value.toUpperCase();
+                            setHexPrimaryInput(raw);
+                            const valid = normalizeHexOrNull(raw);
+                            if (valid) {
+                              mutateDoc((d) => ({
+                                ...d,
+                                palette: {
+                                  ...d.palette,
+                                  primary: valid,
+                                  accent:
+                                    d.palette.accentMode === 'single' ? valid : d.palette.accent,
+                                },
+                              }));
+                            }
+                          }}
+                          className="w-full min-w-0 px-2 py-1 rounded-lg font-mono text-[11px] bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                        />
+                      </div>
+                    </div>
+
+                    {(activeDoc.palette.accentMode ?? 'gradient') === 'gradient' && (
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-semibold text-[#656D76] dark:text-[#8B949E]">
+                          Gradient End (#HEX)
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="color"
+                            value={activeDoc.palette.accent}
+                            onChange={(e) => {
+                              const val = e.target.value.toUpperCase();
+                              setHexAccentInput(val);
+                              mutateDoc((d) => ({
+                                ...d,
+                                palette: { ...d.palette, accent: val },
+                              }));
+                            }}
+                            className="w-7 h-7 rounded cursor-pointer bg-transparent border-0 shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={hexAccentInput}
+                            maxLength={7}
+                            placeholder="#2DD4BF"
+                            onChange={(e) => {
+                              const raw = e.target.value.toUpperCase();
+                              setHexAccentInput(raw);
+                              const valid = normalizeHexOrNull(raw);
+                              if (valid) {
+                                mutateDoc((d) => ({
+                                  ...d,
+                                  palette: { ...d.palette, accent: valid },
+                                }));
+                              }
+                            }}
+                            className="w-full min-w-0 px-2 py-1 rounded-lg font-mono text-[11px] bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Gradient Angle Slider */}
+                  {(activeDoc.palette.accentMode ?? 'gradient') === 'gradient' && (
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[10.5px]">
+                        <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                          Gradient Angle
+                        </span>
+                        <span className="font-mono font-bold text-[#6366F1]">
+                          {activeDoc.palette.gradientAngle ?? 135}°
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={360}
+                        step={15}
+                        value={activeDoc.palette.gradientAngle ?? 135}
+                        onChange={(e) =>
+                          mutateDoc((d) => ({
+                            ...d,
+                            palette: {
+                              ...d.palette,
+                              gradientAngle: Number(e.target.value),
+                            },
+                          }))
+                        }
+                        className="w-full accent-[#6366F1]"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Curated Gradient OR Single Color Swatches */}
+                {(activeDoc.palette.accentMode ?? 'gradient') === 'gradient' ? (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                      Gradient Presets ({GRADIENT_THEME_PRESETS.length})
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {GRADIENT_THEME_PRESETS.map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() =>
+                            mutateDoc((d) => ({
+                              ...d,
+                              palette: {
+                                ...d.palette,
+                                accentMode: 'gradient',
+                                primary: g.primary,
+                                accent: g.accent,
+                                gradientAngle: g.angle,
+                              },
+                            }))
+                          }
+                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] hover:border-[#6366F1]/60 text-left cursor-pointer"
+                        >
+                          <span
+                            className="w-5 h-5 rounded-md shrink-0 border border-white/20"
+                            style={{
+                              background: `linear-gradient(${g.angle}deg, ${g.primary}, ${g.accent})`,
+                            }}
+                          />
+                          <span className="text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                            {g.name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                      Single Color Presets ({SINGLE_COLOR_PRESETS.length})
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {SINGLE_COLOR_PRESETS.map((c) => (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          onClick={() =>
+                            mutateDoc((d) => ({
+                              ...d,
+                              palette: {
+                                ...d.palette,
+                                accentMode: 'single',
+                                primary: c.hex,
+                                accent: c.hex,
+                              },
+                            }))
+                          }
+                          className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] hover:border-[#6366F1]/60 text-left cursor-pointer"
+                        >
+                          <span
+                            className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20"
+                            style={{ backgroundColor: c.hex }}
+                          />
+                          <span className="text-[10.5px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                            {c.name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Full Theme Surface Presets */}
                 <div className="space-y-2">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
-                    Palette Presets
+                    Full Canvas Themes
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {COLOR_PRESETS.slice(0, 8).map((preset) => (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {COLOR_PRESETS.slice(0, 6).map((preset) => (
                       <button
                         key={preset.id}
                         type="button"
                         onClick={() => applyColorPreset(preset)}
-                        className="flex items-center gap-2 px-2.5 py-2 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] hover:border-[#6366F1]/60 text-left cursor-pointer"
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] hover:border-[#6366F1]/60 text-left cursor-pointer"
                       >
                         <span className="flex items-center -space-x-1 shrink-0">
                           <span
@@ -1236,16 +1555,14 @@ export default function CustomizeStudioView() {
                   </div>
                 </div>
 
-                {/* Custom Color Pickers */}
-                <div className="grid grid-cols-3 gap-2">
+                {/* Surface Color Pickers */}
+                <div className="grid grid-cols-2 gap-2">
                   {(
                     [
-                      ['primary', 'Primary'],
-                      ['accent', 'Accent'],
-                      ['canvasBg', 'Canvas'],
+                      ['canvasBg', 'Canvas BG'],
                       ['cardBg', 'Card BG'],
                       ['border', 'Border'],
-                      ['text', 'Text'],
+                      ['text', 'Body Text'],
                     ] as const
                   ).map(([key, label]) => (
                     <label
@@ -1298,11 +1615,11 @@ export default function CustomizeStudioView() {
                   </div>
                 </div>
 
-                {/* Typography & Spacing Controls */}
+                {/* 18 Curated Fonts + Spacing Controls */}
                 <div className="space-y-3 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
-                      Typography & Spacing
+                      Typography ({FONT_PRESETS.length} Fonts) & Spacing
                     </span>
                     <button
                       type="button"
@@ -1313,7 +1630,7 @@ export default function CustomizeStudioView() {
                     </button>
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <label className="block text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
                       Font Family
                     </label>
@@ -1324,14 +1641,44 @@ export default function CustomizeStudioView() {
                           fontId: e.target.value as TypographyConfig['fontId'],
                         })
                       }
-                      className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      className="w-full px-2.5 py-2 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
                     >
-                      {FONT_PRESETS.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name} ({f.tag})
-                        </option>
-                      ))}
+                      <optgroup label="Modern Futuristic (5)">
+                        {FONT_PRESETS.filter((f) => f.tag === 'Futuristic').map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name} · {f.tag}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Fancy & Expressive (6)">
+                        {FONT_PRESETS.filter((f) => f.tag.startsWith('Fancy')).map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name} · {f.tag}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Core Editorial & Mono (7)">
+                        {FONT_PRESETS.filter(
+                          (f) => f.tag !== 'Futuristic' && !f.tag.startsWith('Fancy')
+                        ).map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name} · {f.tag}
+                          </option>
+                        ))}
+                      </optgroup>
                     </select>
+
+                    {/* Live Font Specimen Preview */}
+                    <div
+                      className="rounded-xl px-3 py-2 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3] truncate"
+                      style={{
+                        fontFamily:
+                          FONT_PRESETS.find((f) => f.id === activeDoc.typography.fontId)?.sans ||
+                          'inherit',
+                      }}
+                    >
+                      {combinedProfile.name || 'Krishna Kamol Roy Shuvo'} — Aa Bb 0123
+                    </div>
                   </div>
 
                   {(
@@ -1342,12 +1689,12 @@ export default function CustomizeStudioView() {
                         'letterSpacing',
                         'Letter Spacing',
                         -0.5,
-                        2.0,
+                        2.5,
                         0.1,
                         (v: number) => `${v.toFixed(1)}px`,
                       ],
                       ['wordSpacing', 'Word Spacing', 0, 6, 0.5, (v: number) => `${v.toFixed(1)}px`],
-                      ['cardRadius', 'Card Corner Radius', 0, 24, 2, (v: number) => `${v}px`],
+                      ['cardRadius', 'Card Corner Radius', 0, 28, 2, (v: number) => `${v}px`],
                       ['sectionGap', 'Section Gap', 8, 36, 2, (v: number) => `${v}px`],
                     ] as const
                   ).map(([key, label, min, max, step, fmt]) => (
@@ -1366,9 +1713,18 @@ export default function CustomizeStudioView() {
                         max={max}
                         step={step}
                         value={activeDoc.typography[key]}
-                        onChange={(e) =>
-                          updateTypography({ [key]: Number(e.target.value) })
-                        }
+                        onChange={(e) => {
+                          const num = Number(e.target.value);
+                          if (key === 'cardRadius') {
+                            mutateDoc((d) => ({
+                              ...d,
+                              typography: { ...d.typography, cardRadius: num },
+                              animation: { ...d.animation, borderRadius: num },
+                            }));
+                          } else {
+                            updateTypography({ [key]: num });
+                          }
+                        }}
                         className="w-full accent-[#6366F1]"
                       />
                     </div>
@@ -1419,9 +1775,65 @@ export default function CustomizeStudioView() {
                   </div>
                 </div>
 
+                {/* Motion Border Width & Corner Radius Sliders */}
+                <div className="rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Motion Border Geometry
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px]">
+                      <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                        Border Stroke Width
+                      </span>
+                      <span className="font-mono font-bold text-[#6366F1]">
+                        {(activeDoc.animation.borderWidth ?? 1.8).toFixed(1)}px
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={6}
+                      step={0.2}
+                      value={activeDoc.animation.borderWidth ?? 1.8}
+                      onChange={(e) =>
+                        updateAnimation({ borderWidth: Number(e.target.value) })
+                      }
+                      className="w-full accent-[#6366F1]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px]">
+                      <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                        Motion Border Radius
+                      </span>
+                      <span className="font-mono font-bold text-[#6366F1]">
+                        {activeDoc.animation.borderRadius ?? activeDoc.typography.cardRadius}px
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={28}
+                      step={2}
+                      value={activeDoc.animation.borderRadius ?? activeDoc.typography.cardRadius}
+                      onChange={(e) => {
+                        const r = Number(e.target.value);
+                        mutateDoc((d) => ({
+                          ...d,
+                          typography: { ...d.typography, cardRadius: r },
+                          animation: { ...d.animation, borderRadius: r },
+                        }));
+                      }}
+                      className="w-full accent-[#6366F1]"
+                    />
+                  </div>
+                </div>
+
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
-                    Card Border Animation
+                    Card Border Animation ({BORDER_EFFECTS.length})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {BORDER_EFFECTS.map((fx) => (
@@ -1443,7 +1855,7 @@ export default function CustomizeStudioView() {
 
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
-                    Headline Text Motion
+                    Headline Text Motion ({TEXT_EFFECTS.length})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {TEXT_EFFECTS.map((fx) => (
@@ -1465,7 +1877,7 @@ export default function CustomizeStudioView() {
 
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
-                    Background Atmosphere
+                    Background Atmosphere ({BG_EFFECTS.length})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {BG_EFFECTS.map((fx) => (
