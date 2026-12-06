@@ -18,6 +18,7 @@ export interface WidgetRenderContext {
   slotSize: SlotSizeKey;
   /** Target pixel width for this slot: 850 | 510 | 415 | 330 */
   width: number;
+  targetHeight?: number;
   surfaceMode: SurfaceMode;
   palette: StudioPalette;
   mediaMap: Record<string, StoredMediaRecord>;
@@ -459,6 +460,9 @@ export function wrapAnimatedSvgCard(options: {
   uid: string;
   width: number;
   height: number;
+  targetHeight?: number;
+  /** Set true if the widget already laid out its interior to match targetHeight */
+  contentFillsHeight?: boolean;
   ariaLabel: string;
   palette: StudioPalette;
   typography: TypographyConfig;
@@ -474,6 +478,8 @@ export function wrapAnimatedSvgCard(options: {
     uid,
     width,
     height,
+    targetHeight,
+    contentFillsHeight = false,
     ariaLabel,
     palette,
     typography,
@@ -485,11 +491,18 @@ export function wrapAnimatedSvgCard(options: {
     bgFill,
   } = options;
 
+  const finalHeight =
+    targetHeight && targetHeight > height ? Math.round(targetHeight) : Math.round(height);
+  const padY =
+    !contentFillsHeight && finalHeight > height
+      ? Math.round((finalHeight - height) / 2)
+      : 0;
+
   const radius = Math.max(0, Math.min(24, Math.round(typography.cardRadius ?? 12)));
   const fx = buildSvgEffectsBundle({
     uid,
     width,
-    height,
+    height: finalHeight,
     radius,
     palette,
     animation,
@@ -503,16 +516,19 @@ export function wrapAnimatedSvgCard(options: {
     .filter(Boolean)
     .join(' ');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeXml(ariaLabel)}">
+  const positionedBody =
+    padY > 0 ? `<g transform="translate(0, ${padY})">${body}</g>` : body;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${finalHeight}" viewBox="0 0 ${width} ${finalHeight}" role="img" aria-label="${escapeXml(ariaLabel)}">
   ${combinedStyles ? `<style>${combinedStyles}</style>` : ''}
   <defs>
     ${fx.defsBlock}
     ${extraDefs}
   </defs>
   <g clip-path="url(#${uid}-clip)">
-    <rect x="0" y="0" width="${width}" height="${height}" fill="${bgFill ?? palette.cardBg}"/>
+    <rect x="0" y="0" width="${width}" height="${finalHeight}" fill="${bgFill ?? palette.cardBg}"/>
     ${fx.backgroundLayer}
-    ${body}
+    ${positionedBody}
   </g>
   ${fx.borderLayer}
 </svg>`;

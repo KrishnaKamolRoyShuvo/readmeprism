@@ -558,7 +558,7 @@ export function renderSocialsWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
 }
 
 /* ============================================================================
-   3. ABOUT ME WIDGET (RESPONSIVE TO 850 / 510 / 415 / 330 PX)
+   3. ABOUT ME WIDGET (RESPONSIVE TO 850 / 510 / 425 / 340 PX + EQUAL HEIGHT)
    ============================================================================ */
 
 export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
@@ -593,10 +593,16 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
 
   /* --- Variant: terminal-neofetch --- */
   if (variant === 'terminal-neofetch') {
-    const bioLines = wrapTextLines(bioText, width - padX * 2, scaledFont(12, doc.typography), doc.typography, 3);
+    const bioLines = wrapTextLines(
+      bioText,
+      width - padX * 2,
+      scaledFont(12, doc.typography),
+      doc.typography,
+      3
+    );
     const kvStartY = 66 + bioLines.length * lineAdvance(12, doc.typography) + 12;
     const rowH = 22;
-    const height = Math.max(195, Math.round(kvStartY + facts.length * rowH + 22));
+    const height = Math.max(210, Math.round(kvStartY + facts.length * rowH + 22));
 
     const bioSvg = bioLines
       .map(
@@ -627,6 +633,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
@@ -642,7 +649,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
     const bioLines = wrapTextLines(bioText, width - padX * 2 - 16, bodyFont, doc.typography, 5);
     const textStartY = 66;
     const metaY = textStartY + bioLines.length * lineH + 14;
-    const height = Math.max(150, Math.round(metaY + 26));
+    const height = Math.max(160, Math.round(metaY + 26));
 
     const linesSvg = bioLines
       .map(
@@ -669,6 +676,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
@@ -679,7 +687,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
     };
   }
 
-  /* --- Default Variant: editorial-card (2-col on full width, stacked on half/narrow) --- */
+  /* --- Default Variant: editorial-card (2-col on full width, stacked on split slots) --- */
   const isWide = width >= 680;
   const bioColW = isWide ? Math.round(width * 0.56) - padX : width - padX * 2;
   const bioLines = wrapTextLines(bioText, bioColW, bodyFont, doc.typography, isWide ? 5 : 4);
@@ -722,6 +730,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
@@ -732,12 +741,22 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
     };
   }
 
-  // Stacked layout for 510px / 415px / 330px split slots
+  // Stacked layout for 510px / 425px / 340px split slots — expands cleanly to equalized row height
   const bioStartY = 66;
-  const factsStartY = bioStartY + bioLines.length * lineH + 14;
-  const rowH = 22;
+  const factsStartY = bioStartY + bioLines.length * lineH + 16;
+  const baseRowH = 22;
   const visibleFacts = facts.slice(0, 4);
-  const height = Math.max(195, Math.round(factsStartY + visibleFacts.length * rowH + 18));
+  const naturalHeight = Math.max(220, Math.round(factsStartY + visibleFacts.length * baseRowH + 18));
+  const height =
+    ctx.targetHeight && ctx.targetHeight > naturalHeight
+      ? Math.round(ctx.targetHeight)
+      : naturalHeight;
+
+  const extraSpace = Math.max(0, height - naturalHeight);
+  const effectiveRowH =
+    visibleFacts.length > 0
+      ? Math.min(30, baseRowH + Math.floor(extraSpace / visibleFacts.length))
+      : baseRowH;
 
   const bioSvg = bioLines
     .map(
@@ -748,7 +767,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
 
   const factsSvg = visibleFacts
     .map((f, i) => {
-      const y = factsStartY + i * rowH;
+      const y = factsStartY + i * effectiveRowH;
       return `
     <circle cx="${padX + 4}" cy="${y - 4}" r="3" fill="${palette.accent}"/>
     <text x="${padX + 14}" y="${y}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11"><tspan fill="${palette.text}" font-weight="700">${escapeXml(f.k)}:</tspan> ${escapeXml(truncateText(f.v, Math.max(16, Math.floor((width - padX * 2 - 72) / 6.6))))}</text>`;
@@ -769,6 +788,8 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
+      contentFillsHeight: true,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
@@ -780,7 +801,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
 }
 
 /* ============================================================================
-   4. STATUS / CURRENTLY BUILDING WIDGET (LIVE PULSING BEACON)
+   4. STATUS / CURRENTLY BUILDING WIDGET (LIVE PULSING BEACON + EQUAL HEIGHT)
    ============================================================================ */
 
 export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
@@ -791,7 +812,8 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const status =
     resolveDropdownValue(profile.statusPreset, profile.statusCustom) ||
     'Open to Full-Time Roles & Collaborations';
-  const focus = profile.focusArea.trim() || profile.skills.slice(0, 3).join(', ') || 'Full-Stack Engineering';
+  const focus =
+    profile.focusArea.trim() || profile.skills.slice(0, 3).join(', ') || 'Full-Stack Engineering';
   const latestProject = profile.projects[0]?.name || 'Open-Source Tools';
   const location = profile.location.trim() || 'Remote Worldwide';
   const heading = widget.title?.trim() || 'Currently Building';
@@ -834,6 +856,7 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
@@ -845,9 +868,9 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     };
   }
 
-  // Compact / Half / Narrow card
-  const height = 195;
-  const maxChars = Math.max(20, Math.floor((width - padX * 2) / 7.2));
+  // Compact / Half / Narrow card — evenly distributes all 4 tiles across the equalized row height
+  const height = Math.max(220, Math.round(ctx.targetHeight ?? 220));
+  const maxChars = Math.max(20, Math.floor((width - padX * 2 - 22) / 7.0));
   const rows = [
     { k: 'STATUS', v: status, color: palette.accent },
     { k: 'FOCUS', v: focus, color: palette.primary },
@@ -855,12 +878,23 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     { k: 'BASE', v: location, color: palette.muted },
   ];
 
+  const listTop = 60;
+  const listBottom = height - 14;
+  const slotGap = 7;
+  const tileH = Math.max(
+    30,
+    Math.floor((listBottom - listTop - slotGap * (rows.length - 1)) / rows.length)
+  );
+
   const rowsSvg = rows
     .map((r, idx) => {
-      const y = 74 + idx * 30;
+      const y = listTop + idx * (tileH + slotGap);
+      const labelY = y + Math.round(tileH * 0.38);
+      const valueY = y + Math.round(tileH * 0.8);
       return `
-  <text x="${padX}" y="${y}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10" font-weight="700">${r.k}</text>
-  <text x="${padX}" y="${y + 15}" fill="${r.color}" font-family="${fonts.body}" font-size="${scaledFont(12.5, doc.typography)}" font-weight="600"${spacingAttrs}>${escapeXml(truncateText(r.v, maxChars))}</text>`;
+  <rect x="${padX}" y="${y}" width="${width - padX * 2}" height="${tileH}" rx="8" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
+  <text x="${padX + 12}" y="${labelY}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="9.5" font-weight="700" letter-spacing="0.8">${r.k}</text>
+  <text x="${padX + 12}" y="${valueY}" fill="${r.color}" font-family="${fonts.body}" font-size="${scaledFont(12, doc.typography)}" font-weight="600"${spacingAttrs}>${escapeXml(truncateText(r.v, maxChars))}</text>`;
     })
     .join('');
 
@@ -878,6 +912,8 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
+      contentFillsHeight: true,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
@@ -888,7 +924,6 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     }),
   };
 }
-
 /* ============================================================================
    5. CUSTOM MEDIA / QUOTE / FOOTER BANNER WIDGET
    ============================================================================ */

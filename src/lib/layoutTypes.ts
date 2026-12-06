@@ -46,8 +46,8 @@ export type SlotSizeKey = 'full' | 'wide60' | 'half50' | 'narrow40';
 export const SLOT_PIXEL_WIDTHS: Record<SlotSizeKey, number> = {
   full: 850,
   wide60: 510,
-  half50: 415,
-  narrow40: 330,
+  half50: 425,
+  narrow40: 340,
 };
 
 export const ROW_SLOT_SIZES: Record<RowLayoutKind, SlotSizeKey[]> = {
