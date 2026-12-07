@@ -273,6 +273,19 @@ export type MediaFrameStyle =
 
 export type MediaPurpose = 'avatar' | 'hero-banner' | 'about-visual' | 'widget-media';
 
+export type MediaAspectPreset = '1:1' | '4:5' | '16:9' | '21:9' | 'auto';
+
+export interface MediaCropConfig {
+  /** Zoom scale 1.0 – 2.5 (default 1.0) */
+  zoom: number;
+  /** Horizontal focal point 0 – 100% (default 50) */
+  panX: number;
+  /** Vertical focal point 0 – 100% (default 50) */
+  panY: number;
+  /** Target visible crop aspect ratio */
+  aspect: MediaAspectPreset;
+}
+
 export interface MediaAssetRef {
   id: string;
   purpose: MediaPurpose;
@@ -283,6 +296,7 @@ export interface MediaAssetRef {
   height?: number;
   frameStyle: MediaFrameStyle;
   altText?: string;
+  crop?: MediaCropConfig;
 }
 
 export interface AnimationConfig {
@@ -385,6 +399,7 @@ export interface LayoutDocument {
   animation: AnimationConfig;
   /** Optional custom uploaded avatar/banner overrides */
   heroMediaId?: string;
+  heroMediaPosition?: 'right' | 'left';
   avatarMediaId?: string;
   rows: LayoutRow[];
 }

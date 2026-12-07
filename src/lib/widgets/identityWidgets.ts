@@ -1,7 +1,11 @@
 import { resolveDropdownValue, type BadgeColorMode, type ProfileData } from '../types';
-import type { StudioPalette } from '../layoutTypes';
+import type {
+  MediaCropConfig,
+  MediaFrameStyle,
+  StudioPalette,
+} from '../layoutTypes';
 import { getGreetingFirstName } from '../brandIcons';
-import { buildAssetZipPath } from '../mediaStore';
+import { buildAssetZipPath, type StoredMediaRecord } from '../mediaStore';
 import {
   buildTextSpacingAttrs,
   escapeXml,
@@ -150,8 +154,127 @@ function buildThemedSocialShieldUrl(
   return `${base}${label}-${message}-${item.brandColor}?${params.toString()}`;
 }
 
+function computeCroppedImageRect(
+  boxX: number,
+  boxY: number,
+  boxW: number,
+  boxH: number,
+  natW: number,
+  natH: number,
+  crop?: MediaCropConfig
+): { x: number; y: number; w: number; h: number } {
+  const zoom = Math.max(1, Math.min(2.5, crop?.zoom ?? 1));
+  const panX = Math.max(0, Math.min(100, crop?.panX ?? 50));
+  const panY = Math.max(0, Math.min(100, crop?.panY ?? 50));
+
+  const safeNatW = natW > 0 ? natW : boxW;
+  const safeNatH = natH > 0 ? natH : boxH;
+  const natRatio = safeNatW / safeNatH;
+  const boxRatio = boxW / boxH;
+
+  let baseW = boxW;
+  let baseH = boxH;
+  if (natRatio > boxRatio) {
+    baseH = boxH;
+    baseW = boxH * natRatio;
+  } else {
+    baseW = boxW;
+    baseH = boxW / natRatio;
+  }
+
+  const drawW = baseW * zoom;
+  const drawH = baseH * zoom;
+  const slackX = Math.max(0, drawW - boxW);
+  const slackY = Math.max(0, drawH - boxH);
+
+  return {
+    x: Number((boxX - slackX * (panX / 100)).toFixed(1)),
+    y: Number((boxY - slackY * (panY / 100)).toFixed(1)),
+    w: Number(drawW.toFixed(1)),
+    h: Number(drawH.toFixed(1)),
+  };
+}
+
+function buildFramedSvgMedia(options: {
+  clipId: string;
+  rec: StoredMediaRecord;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  palette: StudioPalette;
+  uid: string;
+  frameOverride?: MediaFrameStyle;
+  caption?: string;
+  fontMono?: string;
+}): { defs: string; markup: string } {
+  const { clipId, rec, x, y, w, h, palette, uid, frameOverride, caption, fontMono } = options;
+  const frame: MediaFrameStyle = frameOverride ?? rec.ref.frameStyle ?? 'rounded';
+
+  const isPolaroid = frame === 'polaroid';
+  const pad = isPolaroid ? 8 : 0;
+  const bottomExtra = isPolaroid ? 22 : 0;
+  const innerX = x + pad;
+  const innerY = y + pad;
+  const innerW = Math.max(24, w - pad * 2);
+  const innerH = Math.max(24, h - pad - bottomExtra);
+
+  const isCircle = frame === 'circle';
+  const radius = isCircle
+    ? Math.round(Math.min(innerW, innerH) / 2)
+    : frame === 'none'
+      ? 0
+      : frame === 'polaroid'
+        ? 4
+        : 14;
+
+  const draw = computeCroppedImageRect(
+    innerX,
+    innerY,
+    innerW,
+    innerH,
+    rec.ref.width || innerW,
+    rec.ref.height || innerH,
+    rec.ref.crop
+  );
+
+  const clipShape = isCircle
+    ? `<circle cx="${innerX + innerW / 2}" cy="${innerY + innerH / 2}" r="${Math.min(innerW, innerH) / 2}"/>`
+    : `<rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" rx="${radius}"/>`;
+
+  const defs = `<clipPath id="${clipId}">${clipShape}</clipPath>`;
+
+  const bgMat = isPolaroid
+    ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#F8FAFC" stroke="${palette.border}" stroke-width="1.2"/>`
+    : frame === 'glow-border'
+      ? `<rect x="${innerX - 3}" y="${innerY - 3}" width="${innerW + 6}" height="${innerH + 6}" rx="${radius + 3}" fill="none" stroke="url(#${uid}-grad)" stroke-width="3" stroke-opacity="0.9"/>`
+      : '';
+
+  const outline = isCircle
+    ? `<circle cx="${innerX + innerW / 2}" cy="${innerY + innerH / 2}" r="${Math.min(innerW, innerH) / 2}" fill="none" stroke="${frame === 'glow-border' ? `url(#${uid}-grad)` : palette.primary}" stroke-width="${frame === 'glow-border' ? 2.6 : 1.6}" stroke-opacity="0.85"/>`
+    : frame === 'none'
+      ? ''
+      : `<rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" rx="${radius}" fill="none" stroke="${frame === 'glow-border' ? `url(#${uid}-grad)` : palette.border}" stroke-width="${frame === 'glow-border' ? 2.2 : 1.2}"/>`;
+
+  const polaroidCaption =
+    isPolaroid && (caption || rec.ref.altText)
+      ? `<text x="${x + w / 2}" y="${y + h - 7}" text-anchor="middle" fill="#334155" font-family="${fontMono || 'monospace'}" font-size="10" font-weight="700">${escapeXml(truncateText(caption || rec.ref.altText || '', 22))}</text>`
+      : '';
+
+  const markup = `
+  ${bgMat}
+  <g clip-path="url(#${clipId})">
+    <rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" fill="${palette.canvasBg}"/>
+    <image href="${rec.dataUrl}" x="${draw.x}" y="${draw.y}" width="${draw.w}" height="${draw.h}" preserveAspectRatio="none"/>
+  </g>
+  ${outline}
+  ${polaroidCaption}`;
+
+  return { defs, markup };
+}
+
 /* ============================================================================
-   1. HERO BANNER WIDGET (8 DISTINCT ANIMATED VARIANTS + CUSTOM MEDIA SUPPORT)
+   1. HERO BANNER WIDGET (8 DISTINCT ANIMATED VARIANTS + INVISIBLE MEDIA SLOT)
    ============================================================================ */
 
 export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
@@ -163,56 +286,71 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   const status = resolveDropdownValue(profile.statusPreset, profile.statusCustom);
   const education = resolveDropdownValue(profile.educationPreset, profile.educationCustom);
 
-  // If user uploaded a custom Hero Banner image or animated GIF, emit native <img> so GIFs animate cleanly on GitHub
-  const customHeroId = widget.mediaAssetId || doc.heroMediaId;
-  if (customHeroId && mediaMap[customHeroId]) {
-    const rec = mediaMap[customHeroId];
-    const assetPath = buildAssetZipPath(rec.ref);
-    const alignAttr = (widget.align ?? doc.alignment) === 'center' ? 'center' : 'left';
-    const caption = widget.customText?.trim();
-    const mdParts = [
-      `<p align="${alignAttr}">`,
-      `  <img src="./${assetPath}" alt="${escapeXml(rec.ref.altText || displayName)}" width="100%" />`,
-      `</p>`,
-    ];
-    if (caption) {
-      mdParts.push(`<p align="${alignAttr}"><sub>${escapeXml(caption)}</sub></p>`);
-    }
-    return {
-      kind: 'markdown',
-      markdown: mdParts.join('\n'),
-      altText: `${displayName} Hero Banner`,
-      usedMediaIds: [customHeroId],
-    };
-  }
-
   const fonts = getFontStack(doc.typography.fontId);
   const spacingAttrs = buildTextSpacingAttrs(doc.typography);
   const align = widget.align ?? doc.alignment;
-  const isCenter = align === 'center';
   const variant = widget.variant || 'aurora-wave';
   const titleClass =
     doc.animation.enabled && doc.animation.textEffect !== 'none' ? `${uid}-title-fx` : '';
 
-  const titleSize = scaledFont(width >= 700 ? 34 : 26, doc.typography);
-  const roleSize = scaledFont(width >= 700 ? 15.5 : 13.5, doc.typography);
+  // Creative invisible-until-uploaded Hero portrait/GIF slot
+  const customHeroId = widget.mediaAssetId || doc.heroMediaId;
+  const heroRec = customHeroId ? mediaMap[customHeroId] : undefined;
+  const hasHeroMedia = Boolean(heroRec);
+  const mediaPos: 'right' | 'left' = doc.heroMediaPosition ?? 'right';
+
+  // When Hero media is present, reserve a framed slot and keep text cleanly on the opposite side
+  const slotW = hasHeroMedia ? (width >= 700 ? 156 : 112) : 0;
+  const slotH = hasHeroMedia ? (width >= 700 ? 156 : 112) : 0;
+  const slotPadX = 28;
+  const textAreaLeft = hasHeroMedia && mediaPos === 'left' ? slotPadX + slotW + 26 : 36;
+  const textAreaRight =
+    hasHeroMedia && mediaPos === 'right' ? width - slotW - slotPadX - 24 : width - 36;
+  const textAreaW = Math.max(240, textAreaRight - textAreaLeft);
+  const isCenter = !hasHeroMedia && align === 'center';
+
+  const makeHeroSlot = (cardHeight: number, topOffset = 0): { defs: string; markup: string } => {
+    if (!heroRec) return { defs: '', markup: '' };
+    const sx = mediaPos === 'left' ? slotPadX : width - slotW - slotPadX;
+    const sy = Math.max(
+      topOffset + 12,
+      Math.round(topOffset + (cardHeight - topOffset - slotH) / 2)
+    );
+    return buildFramedSvgMedia({
+      clipId: `${uid}-heromedia`,
+      rec: heroRec,
+      x: sx,
+      y: sy,
+      w: slotW,
+      h: slotH,
+      palette,
+      uid,
+      caption: profile.username ? `@${profile.username}` : displayName,
+      fontMono: fonts.mono,
+    });
+  };
+
+  const titleSize = scaledFont(width >= 700 ? (hasHeroMedia ? 30 : 34) : 24, doc.typography);
+  const roleSize = scaledFont(width >= 700 ? 15 : 13, doc.typography);
   const metaSize = scaledFont(11.5, doc.typography);
   const handle = profile.username.trim() || 'developer';
 
-  const metaItems = [
-    profile.location.trim(),
-    profile.focusArea.trim(),
-    education,
-  ].filter(Boolean);
-  const metaLine = truncateText(metaItems.join('  ·  '), width >= 700 ? 84 : 46);
-  const tagline = truncateText(widget.customText?.trim() || role, width >= 700 ? 72 : 42);
+  const maxTitleChars = Math.max(16, Math.floor(textAreaW / (titleSize * 0.58)));
+  const maxTagChars = Math.max(24, Math.floor(textAreaW / (roleSize * 0.56)));
+  const maxMetaChars = Math.max(26, Math.floor(textAreaW / 7.2));
+
+  const metaItems = [profile.location.trim(), profile.focusArea.trim(), education].filter(Boolean);
+  const metaLine = truncateText(metaItems.join('  ·  '), maxMetaChars);
+  const tagline = truncateText(widget.customText?.trim() || role, maxTagChars);
 
   /* --- Variant: terminal-window --- */
   if (variant === 'terminal-window') {
-    const height = 216;
+    const height = 220;
+    const slot = makeHeroSlot(height, 36);
     const blinkStyle = doc.animation.enabled
       ? `@keyframes ${uid}-blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } } .${uid}-cur { animation: ${uid}-blink 1.1s steps(1,end) infinite; }`
       : '';
+    const tx = hasHeroMedia && mediaPos === 'left' ? textAreaLeft : 30;
     const body = `
     <rect x="0" y="0" width="${width}" height="36" fill="${palette.canvasBg}"/>
     <line x1="0" y1="36" x2="${width}" y2="36" stroke="${palette.border}" stroke-width="1"/>
@@ -221,12 +359,13 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <circle cx="58" cy="18" r="5.5" fill="#27C93F"/>
     <text x="${Math.round(width / 2)}" y="22" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">${escapeXml(handle)}@github: ~/readme</text>
 
-    <text x="30" y="72" fill="${palette.primary}" font-family="${fonts.mono}" font-size="13" font-weight="700">$ whoami --verbose</text>
-    <text class="${titleClass}" x="30" y="112" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(28, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, 34))}</text>
-    <text x="30" y="144" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>&gt; ${escapeXml(tagline)}</text>
-    ${metaLine ? `<text x="30" y="174" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
-    <text x="30" y="198" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12">$</text>
-    <rect class="${uid}-cur" x="44" y="187" width="8" height="14" rx="1.5" fill="${palette.primary}"/>`;
+    <text x="${tx}" y="72" fill="${palette.primary}" font-family="${fonts.mono}" font-size="13" font-weight="700">$ whoami --verbose</text>
+    <text class="${titleClass}" x="${tx}" y="112" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(hasHeroMedia ? 25 : 28, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+    <text x="${tx}" y="144" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>&gt; ${escapeXml(tagline)}</text>
+    ${metaLine ? `<text x="${tx}" y="174" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
+    <text x="${tx}" y="198" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12">$</text>
+    <rect class="${uid}-cur" x="${tx + 14}" y="187" width="8" height="14" rx="1.5" fill="${palette.primary}"/>
+    ${slot.markup}`;
 
     return {
       kind: 'svg',
@@ -240,6 +379,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        extraDefs: slot.defs,
         extraStyles: blinkStyle,
         body,
       }),
@@ -249,11 +389,14 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   /* --- Variant: monochrome-landscape --- */
   if (variant === 'monochrome-landscape') {
     const height = 228;
+    const slot = makeHeroSlot(height, 0);
     const isDark = surfaceMode === 'dark';
     const skyTop = isDark ? '#CBD5E1' : '#E2E8F0';
     const skyBot = '#F8FAFC';
     const mtnBack = isDark ? '#1E242D' : '#334155';
     const mtnFront = isDark ? '#0B0E14' : '#0F172A';
+    const textX = hasHeroMedia ? textAreaLeft : Math.round(width / 2);
+    const anchor = hasHeroMedia ? 'start' : 'middle';
 
     const extraDefs = `
     <linearGradient id="${uid}-sky" x1="0" y1="0" x2="0" y2="1">
@@ -263,15 +406,17 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <linearGradient id="${uid}-river" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#CBD5E1" stop-opacity="0.72"/>
-    </linearGradient>`;
+    </linearGradient>
+    ${slot.defs}`;
 
     const body = `
     <rect x="0" y="0" width="${width}" height="${height}" fill="url(#${uid}-sky)"/>
-    <text class="${titleClass}" x="${Math.round(width / 2)}" y="68" text-anchor="middle" fill="#1E293B" font-family="${fonts.mono}" font-size="${scaledFont(23, doc.typography)}" font-weight="700"${spacingAttrs}>Welcome to ${escapeXml(firstName)}&apos;s GitHub</text>
-    <text x="${Math.round(width / 2)}" y="96" text-anchor="middle" fill="#475569" font-family="${fonts.mono}" font-size="14" font-weight="600">&lt;/&gt;  ${escapeXml(truncateText(role, 46))}</text>
+    <text class="${titleClass}" x="${textX}" y="68" text-anchor="${anchor}" fill="#1E293B" font-family="${fonts.mono}" font-size="${scaledFont(23, doc.typography)}" font-weight="700"${spacingAttrs}>Welcome to ${escapeXml(firstName)}&apos;s GitHub</text>
+    <text x="${textX}" y="96" text-anchor="${anchor}" fill="#475569" font-family="${fonts.mono}" font-size="14" font-weight="600">&lt;/&gt;  ${escapeXml(truncateText(role, maxTagChars))}</text>
     <path d="M0 150 Q ${Math.round(width * 0.18)} 110, ${Math.round(width * 0.37)} 146 T ${Math.round(width * 0.76)} 132 T ${width} 126 L ${width} ${height} L 0 ${height} Z" fill="${mtnBack}"/>
     <path d="M0 170 Q ${Math.round(width * 0.25)} 138, ${Math.round(width * 0.52)} 164 T ${width} 152 L ${width} ${height} L 0 ${height} Z" fill="${mtnFront}"/>
-    <path d="M ${Math.round(width * 0.56)} 150 C ${Math.round(width * 0.49)} 166, ${Math.round(width * 0.67)} 174, ${Math.round(width * 0.54)} 192 C ${Math.round(width * 0.45)} 206, ${Math.round(width * 0.61)} 214, ${Math.round(width * 0.49)} ${height} L ${Math.round(width * 0.56)} ${height} C ${Math.round(width * 0.66)} 214, ${Math.round(width * 0.52)} 206, ${Math.round(width * 0.62)} 192 C ${Math.round(width * 0.73)} 174, ${Math.round(width * 0.55)} 164, ${Math.round(width * 0.61)} 150 Z" fill="url(#${uid}-river)"/>`;
+    <path d="M ${Math.round(width * 0.56)} 150 C ${Math.round(width * 0.49)} 166, ${Math.round(width * 0.67)} 174, ${Math.round(width * 0.54)} 192 C ${Math.round(width * 0.45)} 206, ${Math.round(width * 0.61)} 214, ${Math.round(width * 0.49)} ${height} L ${Math.round(width * 0.56)} ${height} C ${Math.round(width * 0.66)} 214, ${Math.round(width * 0.52)} 206, ${Math.round(width * 0.62)} 192 C ${Math.round(width * 0.73)} 174, ${Math.round(width * 0.55)} 164, ${Math.round(width * 0.61)} 150 Z" fill="url(#${uid}-river)"/>
+    ${slot.markup}`;
 
     return {
       kind: 'svg',
@@ -294,6 +439,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   /* --- Variant: cyber-hud --- */
   if (variant === 'cyber-hud') {
     const height = 224;
+    const slot = makeHeroSlot(height, 26);
     const scanCss = doc.animation.enabled
       ? `@keyframes ${uid}-sweep { 0% { transform: translateX(-140px); } 100% { transform: translateX(${width + 140}px); } } .${uid}-beam { animation: ${uid}-sweep 4.5s linear infinite; }`
       : '';
@@ -302,9 +448,10 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
       <stop offset="0%" stop-color="${palette.primary}" stop-opacity="0"/>
       <stop offset="50%" stop-color="${palette.primary}" stop-opacity="0.24"/>
       <stop offset="100%" stop-color="${palette.primary}" stop-opacity="0"/>
-    </linearGradient>`;
+    </linearGradient>
+    ${slot.defs}`;
 
-    const textX = isCenter ? Math.round(width / 2) : 40;
+    const textX = isCenter ? Math.round(width / 2) : textAreaLeft;
     const anchor = isCenter ? 'middle' : 'start';
 
     const body = `
@@ -313,10 +460,11 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <path d="M 24 44 L 180 44 L 194 30 L ${width - 24} 30" fill="none" stroke="${palette.primary}" stroke-opacity="0.35" stroke-width="1"/>
     <text x="32" y="24" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" letter-spacing="1.8">SYS // ONLINE :: @${escapeXml(handle.toUpperCase())}</text>
     <text x="${width - 32}" y="24" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${profile.publicRepos} REPOS · ${profile.skills.length} STACK</text>
-    <text class="${titleClass}" x="${textX}" y="106" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${titleSize}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, 36))}</text>
+    <text class="${titleClass}" x="${textX}" y="106" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${titleSize}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
     <text x="${textX}" y="142" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700"${spacingAttrs}>${escapeXml(tagline)}</text>
     ${metaLine ? `<text x="${textX}" y="176" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
-    <line x1="28" y1="${height - 22}" x2="${width - 28}" y2="${height - 22}" stroke="${palette.border}" stroke-dasharray="4 6"/>`;
+    <line x1="28" y1="${height - 22}" x2="${width - 28}" y2="${height - 22}" stroke="${palette.border}" stroke-dasharray="4 6"/>
+    ${slot.markup}`;
 
     return {
       kind: 'svg',
@@ -340,15 +488,18 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   /* --- Variant: brutalist-poster --- */
   if (variant === 'brutalist-poster') {
     const height = 216;
+    const slot = makeHeroSlot(height, 14);
+    const tx = hasHeroMedia && mediaPos === 'left' ? textAreaLeft : 34;
     const body = `
     <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.canvasBg}"/>
     <rect x="24" y="24" width="${width - 54}" height="${height - 54}" rx="4" fill="${palette.primary}"/>
     <rect x="16" y="16" width="${width - 54}" height="${height - 54}" rx="4" fill="${palette.cardBg}" stroke="${palette.text}" stroke-width="2.5"/>
-    <rect x="34" y="34" width="124" height="24" rx="2" fill="${palette.accent}"/>
-    <text x="96" y="50" text-anchor="middle" fill="#0B0E14" font-family="${fonts.mono}" font-size="11" font-weight="800">PORTFOLIO</text>
-    <text class="${titleClass}" x="34" y="106" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(34, doc.typography)}" font-weight="900"${spacingAttrs}>${escapeXml(truncateText(displayName, 32))}</text>
-    <text x="34" y="138" fill="${palette.text}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700"${spacingAttrs}>${escapeXml(tagline)}</text>
-    ${metaLine ? `<text x="34" y="164" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}`;
+    <rect x="${tx}" y="34" width="124" height="24" rx="2" fill="${palette.accent}"/>
+    <text x="${tx + 62}" y="50" text-anchor="middle" fill="#0B0E14" font-family="${fonts.mono}" font-size="11" font-weight="800">PORTFOLIO</text>
+    <text class="${titleClass}" x="${tx}" y="106" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(hasHeroMedia ? 29 : 34, doc.typography)}" font-weight="900"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+    <text x="${tx}" y="138" fill="${palette.text}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700"${spacingAttrs}>${escapeXml(tagline)}</text>
+    ${metaLine ? `<text x="${tx}" y="164" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
+    ${slot.markup}`;
 
     return {
       kind: 'svg',
@@ -362,6 +513,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        extraDefs: slot.defs,
         body,
       }),
     };
@@ -370,19 +522,22 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   /* --- Variant: pixel-retro --- */
   if (variant === 'pixel-retro') {
     const height = 218;
+    const slot = makeHeroSlot(height, 18);
     const level = Math.min(99, Math.max(10, profile.publicRepos + profile.skills.length * 2));
     const xpFill = Math.round(Math.min(1, (level % 25) / 25 + 0.25) * 180);
+    const cx = hasHeroMedia ? Math.round(textAreaLeft + textAreaW / 2) : Math.round(width / 2);
     const body = `
     <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.canvasBg}"/>
     <rect x="18" y="18" width="10" height="10" fill="${palette.primary}"/>
     <rect x="32" y="18" width="10" height="10" fill="${palette.accent}"/>
     <rect x="46" y="18" width="10" height="10" fill="${palette.primary}" opacity="0.5"/>
     <text x="${width - 26}" y="28" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="12" font-weight="800">LVL ${level} DEV</text>
-    <text class="${titleClass}" x="${Math.round(width / 2)}" y="96" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(30, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName.toUpperCase(), 32))}</text>
-    <text x="${Math.round(width / 2)}" y="130" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700">${escapeXml(tagline)}</text>
-    <rect x="${Math.round(width / 2) - 90}" y="152" width="180" height="12" fill="${palette.cardBg}" stroke="${palette.border}" stroke-width="1.5"/>
-    <rect x="${Math.round(width / 2) - 88}" y="154" width="${xpFill}" height="8" fill="${palette.accent}"/>
-    <text x="${Math.round(width / 2)}" y="188" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">PRESS START · ${escapeXml(truncateText(status || metaLine || `@${handle}`, 48))}</text>`;
+    <text class="${titleClass}" x="${cx}" y="96" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(hasHeroMedia ? 26 : 30, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName.toUpperCase(), maxTitleChars))}</text>
+    <text x="${cx}" y="130" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700">${escapeXml(tagline)}</text>
+    <rect x="${cx - 90}" y="152" width="180" height="12" fill="${palette.cardBg}" stroke="${palette.border}" stroke-width="1.5"/>
+    <rect x="${cx - 88}" y="154" width="${xpFill}" height="8" fill="${palette.accent}"/>
+    <text x="${cx}" y="188" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">PRESS START · ${escapeXml(truncateText(status || metaLine || `@${handle}`, 38))}</text>
+    ${slot.markup}`;
 
     return {
       kind: 'svg',
@@ -396,6 +551,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        extraDefs: slot.defs,
         body,
       }),
     };
@@ -403,14 +559,17 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
 
   /* --- Variant: minimal-editorial --- */
   if (variant === 'minimal-editorial') {
-    const height = 188;
-    const textX = isCenter ? Math.round(width / 2) : 42;
+    const height = 196;
+    const slot = makeHeroSlot(height, 0);
+    const textX = isCenter ? Math.round(width / 2) : textAreaLeft;
     const anchor = isCenter ? 'middle' : 'start';
+    const lineStart = isCenter ? Math.round(width / 2) - 42 : textAreaLeft;
     const body = `
-    <text x="${textX}" y="52" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700" letter-spacing="2.2">${escapeXml(truncateText(role.toUpperCase(), 54))}</text>
-    <text class="${titleClass}" x="${textX}" y="102" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(36, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, 36))}</text>
-    <line x1="${isCenter ? Math.round(width / 2) - 42 : 42}" y1="122" x2="${isCenter ? Math.round(width / 2) + 42 : 126}" y2="122" stroke="${palette.accent}" stroke-width="2.5" stroke-linecap="round"/>
-    <text x="${textX}" y="152" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${metaSize}"${spacingAttrs}>${escapeXml(metaLine || `@${handle}`)}</text>`;
+    <text x="${textX}" y="52" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700" letter-spacing="2.2">${escapeXml(truncateText(role.toUpperCase(), maxTagChars))}</text>
+    <text class="${titleClass}" x="${textX}" y="104" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(hasHeroMedia ? 31 : 36, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+    <line x1="${lineStart}" y1="124" x2="${lineStart + 84}" y2="124" stroke="${palette.accent}" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="${textX}" y="156" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${metaSize}"${spacingAttrs}>${escapeXml(metaLine || `@${handle}`)}</text>
+    ${slot.markup}`;
 
     return {
       kind: 'svg',
@@ -425,6 +584,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
         animation: doc.animation,
         surfaceMode,
         bgFill: palette.canvasBg,
+        extraDefs: slot.defs,
         body,
       }),
     };
@@ -432,12 +592,44 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
 
   /* --- Variant: bento-split --- */
   if (variant === 'bento-split') {
-    const height = 212;
-    const rightX = Math.round(width * 0.68);
-    const rightW = width - rightX - 24;
+    const height = 216;
     const pulseCss = doc.animation.enabled
       ? `@keyframes ${uid}-dot { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } } .${uid}-live { animation: ${uid}-dot 2.2s ease-in-out infinite; }`
       : '';
+
+    if (hasHeroMedia && heroRec) {
+      const slot = makeHeroSlot(height, 0);
+      const tx = mediaPos === 'left' ? textAreaLeft : 34;
+      const body = `
+      <circle class="${uid}-live" cx="${tx + 5}" cy="44" r="4" fill="${palette.accent}"/>
+      <text x="${tx + 17}" y="48" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">@${escapeXml(handle)} · ${escapeXml(truncateText(status || 'Shipping software', 28))}</text>
+      <text class="${titleClass}" x="${tx}" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(30, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+      <text x="${tx}" y="130" fill="${palette.primary}" font-family="${fonts.body}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>${escapeXml(tagline)}</text>
+      ${metaLine ? `<text x="${tx}" y="160" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
+      <text x="${tx}" y="190" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12" font-weight="700">${profile.publicRepos} <tspan fill="${palette.muted}" font-weight="500">Repos</tspan>   ·   <tspan fill="${palette.accent}">${profile.skills.length}</tspan> <tspan fill="${palette.muted}" font-weight="500">Skills</tspan></text>
+      ${slot.markup}`;
+
+      return {
+        kind: 'svg',
+        altText: `${displayName} Bento Hero`,
+        svg: wrapAnimatedSvgCard({
+          uid,
+          width,
+          height,
+          ariaLabel: `${displayName} — ${role}`,
+          palette,
+          typography: doc.typography,
+          animation: doc.animation,
+          surfaceMode,
+          extraDefs: slot.defs,
+          extraStyles: pulseCss,
+          body,
+        }),
+      };
+    }
+
+    const rightX = Math.round(width * 0.68);
+    const rightW = width - rightX - 24;
     const body = `
     <text x="34" y="48" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">@${escapeXml(handle)}</text>
     <text class="${titleClass}" x="34" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(32, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, 26))}</text>
@@ -473,7 +665,8 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
 
   /* --- Default Variant: aurora-wave --- */
   const height = 220;
-  const textX = isCenter ? Math.round(width / 2) : 40;
+  const slot = makeHeroSlot(height, 0);
+  const textX = isCenter ? Math.round(width / 2) : textAreaLeft;
   const anchor = isCenter ? 'middle' : 'start';
   const waveCss = doc.animation.enabled
     ? `@keyframes ${uid}-wv { 0%,100% { transform: translateX(0px); } 50% { transform: translateX(-18px); } } .${uid}-wave { animation: ${uid}-wv 7s ease-in-out infinite; }`
@@ -483,9 +676,10 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   <rect x="0" y="0" width="${width}" height="4" fill="url(#${uid}-grad)"/>
   <path class="${uid}-wave" d="M -20 ${height - 34} Q ${Math.round(width * 0.28)} ${height - 62}, ${Math.round(width * 0.55)} ${height - 32} T ${width + 40} ${height - 42} L ${width + 40} ${height + 10} L -20 ${height + 10} Z" fill="url(#${uid}-grad)" opacity="0.18"/>
   <text x="${textX}" y="48" text-anchor="${anchor}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="11.5" font-weight="700" letter-spacing="1.4">${escapeXml(status ? `● ${status.toUpperCase()}` : `@${handle.toUpperCase()}`)}</text>
-  <text class="${titleClass}" x="${textX}" y="102" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${titleSize}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, 36))}</text>
+  <text class="${titleClass}" x="${textX}" y="102" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${titleSize}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
   <text x="${textX}" y="138" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.body}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>${escapeXml(tagline)}</text>
-  ${metaLine ? `<text x="${textX}" y="170" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}`;
+  ${metaLine ? `<text x="${textX}" y="170" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
+  ${slot.markup}`;
 
   return {
     kind: 'svg',
@@ -499,6 +693,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      extraDefs: slot.defs,
       extraStyles: waveCss,
       body,
     }),
@@ -523,7 +718,12 @@ export function renderSocialsWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
   }
 
   if (widget.variant === 'minimal-links') {
-    const links = items.map((item) => `<a href="${item.href}" target="_blank" rel="noopener noreferrer"><strong>${escapeXml(item.label)}</strong></a>`).join(' &nbsp;·&nbsp; ');
+    const links = items
+      .map(
+        (item) =>
+          `<a href="${item.href}" target="_blank" rel="noopener noreferrer"><strong>${escapeXml(item.label)}</strong></a>`
+      )
+      .join(' &nbsp;·&nbsp; ');
     return {
       kind: 'markdown',
       markdown: `<p align="${alignAttr}">${links}</p>`,
@@ -924,6 +1124,7 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     }),
   };
 }
+
 /* ============================================================================
    5. CUSTOM MEDIA / QUOTE / FOOTER BANNER WIDGET
    ============================================================================ */
@@ -935,25 +1136,92 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
   const handle = profile.username.trim() || 'developer';
   const status = resolveDropdownValue(profile.statusPreset, profile.statusCustom);
 
-  // If user attached a custom image, photo, or animated GIF from IndexedDB, render native <img>
+  // Uploaded photo, banner, or animated GIF with crop/pan/zoom, framing, and equal-height support
   if (widget.mediaAssetId && mediaMap[widget.mediaAssetId]) {
     const rec = mediaMap[widget.mediaAssetId];
-    const assetPath = buildAssetZipPath(rec.ref);
-    const alignAttr = (widget.align ?? doc.alignment) === 'center' ? 'center' : 'left';
+    const isGif = rec.ref.mimeType === 'image/gif';
+    const frameStyle = rec.ref.frameStyle ?? 'rounded';
     const caption = widget.customText?.trim();
-    const lines = [
-      `<p align="${alignAttr}">`,
-      `  <img src="./${assetPath}" alt="${escapeXml(rec.ref.altText || 'Custom Media')}" width="100%" />`,
-      `</p>`,
-    ];
-    if (caption) {
-      lines.push(`<p align="${alignAttr}"><sub>${escapeXml(caption)}</sub></p>`);
+
+    // Full-width unframed animated GIFs emit native <img> so GitHub Camo plays large GIFs smoothly
+    if (isGif && width >= 700 && frameStyle === 'none' && (rec.ref.crop?.zoom ?? 1) === 1) {
+      const assetPath = buildAssetZipPath(rec.ref);
+      const alignAttr = (widget.align ?? doc.alignment) === 'center' ? 'center' : 'left';
+      const lines = [
+        `<p align="${alignAttr}">`,
+        `  <img src="./${assetPath}" alt="${escapeXml(rec.ref.altText || 'Custom GIF')}" width="100%" />`,
+        `</p>`,
+      ];
+      if (caption) {
+        lines.push(`<p align="${alignAttr}"><sub>${escapeXml(caption)}</sub></p>`);
+      }
+      return {
+        kind: 'markdown',
+        markdown: lines.join('\n'),
+        altText: rec.ref.altText || 'Custom GIF',
+        usedMediaIds: [widget.mediaAssetId],
+      };
     }
+
+    const pad = width >= 500 ? 18 : 14;
+    const innerW = width - pad * 2;
+    const aspect = rec.ref.crop?.aspect ?? (width >= 680 ? '16:9' : '1:1');
+
+    let targetInnerH = Math.round(innerW * 0.56);
+    if (aspect === '1:1') targetInnerH = Math.min(innerW, 280);
+    else if (aspect === '4:5') targetInnerH = Math.min(Math.round(innerW * 1.15), 320);
+    else if (aspect === '16:9') targetInnerH = Math.round(innerW * (9 / 16));
+    else if (aspect === '21:9') targetInnerH = Math.round(innerW * (9 / 21));
+    else if (rec.ref.width && rec.ref.height) {
+      targetInnerH = Math.max(
+        150,
+        Math.min(340, Math.round(innerW * (rec.ref.height / rec.ref.width)))
+      );
+    }
+
+    const captionSpace = caption && frameStyle !== 'polaroid' ? 24 : 0;
+    const naturalHeight = Math.max(180, targetInnerH + pad * 2 + captionSpace);
+    const finalHeight =
+      ctx.targetHeight && ctx.targetHeight > naturalHeight
+        ? Math.round(ctx.targetHeight)
+        : naturalHeight;
+    const boxH = Math.max(120, finalHeight - pad * 2 - captionSpace);
+
+    const framed = buildFramedSvgMedia({
+      clipId: `${uid}-mb`,
+      rec,
+      x: pad,
+      y: pad,
+      w: innerW,
+      h: boxH,
+      palette,
+      uid,
+      caption,
+      fontMono: fonts.mono,
+    });
+
+    const captionMarkup =
+      caption && frameStyle !== 'polaroid'
+        ? `<text x="${Math.round(width / 2)}" y="${finalHeight - 10}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">${escapeXml(truncateText(caption, 64))}</text>`
+        : '';
+
     return {
-      kind: 'markdown',
-      markdown: lines.join('\n'),
+      kind: 'svg',
       altText: rec.ref.altText || 'Custom Media',
-      usedMediaIds: [widget.mediaAssetId],
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height: finalHeight,
+        targetHeight: ctx.targetHeight,
+        contentFillsHeight: true,
+        ariaLabel: rec.ref.altText || 'Custom Media',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        extraDefs: framed.defs,
+        body: `${framed.markup}\n${captionMarkup}`,
+      }),
     };
   }
 
@@ -981,6 +1249,7 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: 'Footer Visual Banner',
         palette,
         typography: doc.typography,
@@ -1017,6 +1286,7 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: 'Quote Banner',
         palette,
         typography: doc.typography,
@@ -1043,6 +1313,7 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: 'Footer Banner',
       palette,
       typography: doc.typography,
