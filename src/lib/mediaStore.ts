@@ -354,7 +354,7 @@ export async function listMediaRecords(): Promise<StoredMediaRecord[]> {
 
 export async function updateMediaRef(
   id: string,
-  patch: Partial<Pick<MediaAssetRef, 'frameStyle' | 'altText' | 'purpose'>>
+  patch: Partial<Pick<MediaAssetRef, 'frameStyle' | 'altText' | 'purpose' | 'crop'>>
 ): Promise<StoredMediaRecord | null> {
   const existing = await getMediaRecord(id);
   if (!existing) return null;

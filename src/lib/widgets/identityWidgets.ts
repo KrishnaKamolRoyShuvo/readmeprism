@@ -250,11 +250,12 @@ function buildFramedSvgMedia(options: {
       ? `<rect x="${innerX - 3}" y="${innerY - 3}" width="${innerW + 6}" height="${innerH + 6}" rx="${radius + 3}" fill="none" stroke="url(#${uid}-grad)" stroke-width="3" stroke-opacity="0.9"/>`
       : '';
 
+  const isGlow = frame === 'glow-border';
   const outline = isCircle
-    ? `<circle cx="${innerX + innerW / 2}" cy="${innerY + innerH / 2}" r="${Math.min(innerW, innerH) / 2}" fill="none" stroke="${frame === 'glow-border' ? `url(#${uid}-grad)` : palette.primary}" stroke-width="${frame === 'glow-border' ? 2.6 : 1.6}" stroke-opacity="0.85"/>`
+    ? `<circle cx="${innerX + innerW / 2}" cy="${innerY + innerH / 2}" r="${Math.min(innerW, innerH) / 2}" fill="none" stroke="${palette.primary}" stroke-width="1.8" stroke-opacity="0.85"/>`
     : frame === 'none'
       ? ''
-      : `<rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" rx="${radius}" fill="none" stroke="${frame === 'glow-border' ? `url(#${uid}-grad)` : palette.border}" stroke-width="${frame === 'glow-border' ? 2.2 : 1.2}"/>`;
+      : `<rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" rx="${radius}" fill="none" stroke="${isGlow ? `url(#${uid}-grad)` : palette.border}" stroke-width="${isGlow ? 2.2 : 1.2}"/>`;
 
   const polaroidCaption =
     isPolaroid && (caption || rec.ref.altText)
