@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type {
   CompiledLayoutBundle,
   CompiledRowPreview,
@@ -11,6 +11,7 @@ import {
   type WidgetNode,
 } from '../lib/layoutTypes';
 import { buildAssetZipPath, type StoredMediaRecord } from '../lib/mediaStore';
+
 
 export interface LayoutCanvasPreviewProps {
   bundle: CompiledLayoutBundle;
