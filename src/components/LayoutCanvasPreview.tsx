@@ -503,6 +503,7 @@ export default function LayoutCanvasPreview({
 
   return (
     <div
+    data-cursor-surface={surfaceMode}
       className="w-full overflow-hidden rounded-2xl transition-colors"
       style={{
         backgroundColor: palette.canvasBg,

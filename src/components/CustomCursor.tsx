@@ -18,7 +18,12 @@ function parseAlpha(raw?: string): number {
   return Number.isNaN(val) ? 1 : val;
 }
 
-function getColorLuminance(cssColor: string): { lum: number; alpha: number } | null {
+interface ParsedBgColor {
+  isNearBlack: boolean;
+  alpha: number;
+}
+
+function parseBgNearBlack(cssColor: string): ParsedBgColor | null {
   if (!cssColor || cssColor === 'transparent' || cssColor === 'none') return null;
 
   // Standard rgb() / rgba()
@@ -26,22 +31,26 @@ function getColorLuminance(cssColor: string): { lum: number; alpha: number } | n
     /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/i
   );
   if (rgb) {
-    const r = parseFloat(rgb[1]);
-    const g = parseFloat(rgb[2]);
-    const b = parseFloat(rgb[3]);
+    const r = parseFloat(rgb[1]) / 255;
+    const g = parseFloat(rgb[2]) / 255;
+    const b = parseFloat(rgb[3]) / 255;
     const alpha = parseAlpha(rgb[4]);
-    return { lum: (0.299 * r + 0.587 * g + 0.114 * b) / 255, alpha };
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const maxChannel = Math.max(r, g, b);
+    // True only for black / dark charcoal / midnight surfaces (ignores #7375F4, #6366F1, etc.)
+    return { isNearBlack: lum < 0.22 && maxChannel < 0.32, alpha };
   }
 
-  // Tailwind v4 oklch(L C H / A) — L is perceptual lightness (0 to 1)
+  // Tailwind v4 oklch(L C H / A)
   const oklch = cssColor.match(
-    /^oklch\(\s*([\d.]+%?)\s+[\d.]+\s+[\d.]+(?:\s*\/\s*([\d.]+%?))?\s*\)/i
+    /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+[\d.]+(?:\s*\/\s*([\d.]+%?))?\s*\)/i
   );
   if (oklch) {
     const rawL = oklch[1];
     const lum = rawL.endsWith('%') ? parseFloat(rawL) / 100 : parseFloat(rawL);
-    const alpha = parseAlpha(oklch[2]);
-    return { lum, alpha };
+    const chroma = parseFloat(oklch[2]);
+    const alpha = parseAlpha(oklch[3]);
+    return { isNearBlack: lum < 0.28 && chroma < 0.06, alpha };
   }
 
   // Modern color(srgb r g b / a)
@@ -53,31 +62,33 @@ function getColorLuminance(cssColor: string): { lum: number; alpha: number } | n
     const g = parseFloat(srgb[2]);
     const b = parseFloat(srgb[3]);
     const alpha = parseAlpha(srgb[4]);
-    return { lum: 0.299 * r + 0.587 * g + 0.114 * b, alpha };
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const maxChannel = Math.max(r, g, b);
+    return { isNearBlack: lum < 0.22 && maxChannel < 0.32, alpha };
   }
 
   return null;
 }
 
 /**
- * Walks up from the hovered element (including inline SVG children) to detect
- * whether the visible background directly behind the cursor is dark.
+ * Switches the Day-mode horse to white ONLY when hovering over:
+ * 1) A dark-mode README template canvas (data-cursor-surface="dark"), or
+ * 2) A genuinely black / near-black UI background (like #0D1117, #161B22, #1F2328).
+ * Keeps the black horse on colorful buttons like #7375F4 / #6366F1.
  */
 function isOverDarkBackground(startEl: Element | null): boolean {
   let node: Element | null = startEl;
 
   while (node && node !== document.documentElement) {
+    const explicitSurface = node.getAttribute('data-cursor-surface');
+    if (explicitSurface === 'dark') return true;
+    if (explicitSurface === 'light') return false;
+
     const style = window.getComputedStyle(node);
-    const bg = getColorLuminance(style.backgroundColor);
+    const bg = parseBgNearBlack(style.backgroundColor);
 
-    if (bg && bg.alpha >= 0.35) {
-      return bg.lum < 0.5;
-    }
-
-    // Handle dark CSS gradient buttons/cards where backgroundColor is transparent
-    if (style.backgroundImage && style.backgroundImage !== 'none') {
-      const fg = getColorLuminance(style.color);
-      if (fg && fg.lum > 0.72) return true;
+    if (bg && bg.alpha >= 0.45) {
+      return bg.isNearBlack;
     }
 
     node = node.parentElement;
