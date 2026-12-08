@@ -12,7 +12,6 @@ import {
 } from '../lib/layoutTypes';
 import { buildAssetZipPath, type StoredMediaRecord } from '../lib/mediaStore';
 
-
 export interface LayoutCanvasPreviewProps {
   bundle: CompiledLayoutBundle;
   doc: LayoutDocument;
@@ -32,8 +31,17 @@ export interface LayoutCanvasPreviewProps {
   onRemoveWidget?: (widgetId: string) => void;
 }
 
-function svgToDataUri(svg: string): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+function prepareInlineSvg(svg: string, scope: string): string {
+  let out = svg;
+  const clipMatch = out.match(/id="([a-zA-Z0-9_-]+)-clip"/);
+  if (clipMatch && clipMatch[1]) {
+    const uid = clipMatch[1];
+    out = out.split(`${uid}-`).join(`${scope}-${uid}-`);
+  }
+  return out.replace(
+    /<svg\b([^>]*)>/i,
+    '<svg$1 style="width:100%;height:auto;display:block;">'
+  );
 }
 
 function decodeHtmlEntities(text: string): string {
@@ -80,13 +88,6 @@ function getRatioLabel(layout: RowLayoutKind): string {
   return 'Full';
 }
 
-/**
- * Parses inline tokens emitted inside our controlled Markdown cells:
- *  - <a href="..."><img src="..." alt="..." /></a>
- *  - <img src="..." alt="..." />
- *  - <a href="..."><strong>Label</strong></a>
- *  - [**Title**](url), **Bold**, `code`
- */
 function renderInlineTokens(
   raw: string,
   mediaLookup: Record<string, string>,
@@ -114,7 +115,6 @@ function renderInlineTokens(
     }
 
     if (match[1] && match[2]) {
-      // Linked badge or image
       const href = decodeHtmlEntities(match[1]);
       const src = resolvePreviewSrc(decodeHtmlEntities(match[2]), mediaLookup);
       const alt = decodeHtmlEntities(match[3] || '');
@@ -143,7 +143,6 @@ function renderInlineTokens(
         </a>
       );
     } else if (match[4]) {
-      // Standalone image or badge
       const src = resolvePreviewSrc(decodeHtmlEntities(match[4]), mediaLookup);
       const alt = decodeHtmlEntities(match[5] || '');
       const isShield = src.includes('img.shields.io');
@@ -163,7 +162,6 @@ function renderInlineTokens(
         />
       );
     } else if (match[6]) {
-      // Text hyperlink
       const href = decodeHtmlEntities(match[6]);
       const label = decodeHtmlEntities(match[7] || '');
       nodes.push(
@@ -180,7 +178,6 @@ function renderInlineTokens(
         </a>
       );
     } else if (match[8] && match[9]) {
-      // Markdown [**Title**](url)
       nodes.push(
         <a
           key={`ml-${keyIdx++}`}
@@ -195,14 +192,12 @@ function renderInlineTokens(
         </a>
       );
     } else if (match[10]) {
-      // **Bold**
       nodes.push(
         <strong key={`b-${keyIdx++}`} style={{ color: palette.text }}>
           {match[10]}
         </strong>
       );
     } else if (match[11]) {
-      // `inline code`
       nodes.push(
         <code
           key={`c-${keyIdx++}`}
@@ -254,7 +249,6 @@ function MarkdownSlotView({
   return (
     <div className="space-y-2.5">
       {blocks.map((block, bIdx) => {
-        // 1. Markdown Pipe Table (e.g. Spotlight Projects Table)
         const lines = block.split('\n').map((l) => l.trim());
         if (
           lines.length >= 2 &&
@@ -326,7 +320,6 @@ function MarkdownSlotView({
           );
         }
 
-        // 2. Centered HTML Heading: <h3 align="center">Title</h3>
         const h3HtmlMatch = block.match(/^<h[23]\s+align="([^"]+)"[^>]*>([\s\S]*?)<\/h[23]>$/i);
         if (h3HtmlMatch) {
           const alignClass = h3HtmlMatch[1] === 'center' ? 'text-center' : 'text-left';
@@ -341,7 +334,6 @@ function MarkdownSlotView({
           );
         }
 
-        // 3. Markdown Heading: ### Title
         if (/^#{2,4}\s+/.test(block)) {
           const titleText = block.replace(/^#{2,4}\s+/, '').trim();
           return (
@@ -355,7 +347,6 @@ function MarkdownSlotView({
           );
         }
 
-        // 4. Categorized Shields Block (**Category**\n<p align="...">...</p>)
         const catMatch = block.match(/^\*\*([^*]+)\*\*\n<p\s+align="([^"]+)"[^>]*>([\s\S]*?)<\/p>$/i);
         if (catMatch) {
           const justify = catMatch[2] === 'center' ? 'justify-center' : 'justify-start';
@@ -374,7 +365,6 @@ function MarkdownSlotView({
           );
         }
 
-        // 5. HTML Paragraph Block (<p align="...">...</p>, including badges, links, custom media, captions)
         const pMatch = block.match(/^<p\s+align="([^"]+)"[^>]*>([\s\S]*?)<\/p>$/i);
         if (pMatch) {
           const align = pMatch[1];
@@ -418,7 +408,6 @@ function MarkdownSlotView({
           );
         }
 
-        // 6. Fallback plain text / inline tokens
         return (
           <div
             key={`txt-${bIdx}`}
@@ -449,19 +438,22 @@ export default function LayoutCanvasPreview({
   onRemoveWidget,
 }: LayoutCanvasPreviewProps) {
   const { palette, surfaceMode, typography } = doc;
+  const rawScopeId = useId();
+  const scopePrefix = `s${rawScopeId.replace(/[^a-zA-Z0-9_-]/g, '') || 'rp'}`;
   const mediaLookup = buildMediaPathLookup(mediaMap);
   const gapPx = compact
     ? Math.max(6, Math.round((typography.sectionGap || 16) * 0.55))
     : Math.max(8, Math.min(36, typography.sectionGap || 16));
 
-  const renderSlotContent = (slot: CompiledSlotPreview) => {
+  const renderSlotContent = (slot: CompiledSlotPreview, slotKey: string) => {
     if (slot.kind === 'svg' && slot.svg) {
-      const img = (
-        <img
-          src={svgToDataUri(slot.svg)}
-          alt={slot.altText}
-          className="w-full h-auto block select-none"
-          draggable={false}
+      const inlineMarkup = prepareInlineSvg(slot.svg, `${scopePrefix}-${slotKey}`);
+      const svgEl = (
+        <div
+          role="img"
+          aria-label={slot.altText}
+          className="w-full block select-none overflow-hidden"
+          dangerouslySetInnerHTML={{ __html: inlineMarkup }}
         />
       );
       const svgNode =
@@ -472,10 +464,10 @@ export default function LayoutCanvasPreview({
             rel="noopener noreferrer"
             className="block transition-opacity hover:opacity-95"
           >
-            {img}
+            {svgEl}
           </a>
         ) : (
-          img
+          svgEl
         );
 
       if (slot.footerMarkdown) {
@@ -508,6 +500,7 @@ export default function LayoutCanvasPreview({
 
     return null;
   };
+
   return (
     <div
       className="w-full overflow-hidden rounded-2xl transition-colors"
@@ -678,7 +671,7 @@ export default function LayoutCanvasPreview({
                   className={`grid ${gridClass} items-stretch`}
                   style={{ gap: compact ? '8px' : '12px' }}
                 >
-                  {slots.map((slot) => {
+                  {slots.map((slot, slotIdx) => {
                     const isSelected = editable && selectedWidgetId === slot.widget.id;
                     const meta = WIDGET_CATALOG[slot.widget.type];
 
@@ -727,7 +720,7 @@ export default function LayoutCanvasPreview({
                             )}
                           </div>
                         )}
-                        {renderSlotContent(slot)}
+                        {renderSlotContent(slot, `r${rowIndex}c${slotIdx}`)}
                       </div>
                     );
                   })}
