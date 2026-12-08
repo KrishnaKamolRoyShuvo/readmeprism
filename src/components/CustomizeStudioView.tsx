@@ -211,8 +211,7 @@ function normalizeHexOrNull(raw: string): string | null {
   return null;
 }
 
-const [hexPrimaryInput, setHexPrimaryInput] = useState('#38BDF8');
-const [hexAccentInput, setHexAccentInput] = useState('#2DD4BF');
+
 
 const CV_TOGGLE_ITEMS: Array<{ key: keyof CvMergeToggles; label: string }> = [
   { key: 'headline', label: 'Role & Focus' },
@@ -268,6 +267,7 @@ function buildPaletteForSurface(
 export default function CustomizeStudioView() {
   const [studio, setStudio] = useState<StudioSessionState>(() => createEmptyStudioState());
   const [hydrated, setHydrated] = useState(false);
+  const [hexPrimaryInput, setHexPrimaryInput] = useState('#38BDF8');const [hexAccentInput, setHexAccentInput] = useState('#2DD4BF');
 
   const [activeTab, setActiveTab] = useState<StudioTab>('layout');
   const [viewMode, setViewMode] = useState<StudioViewMode>('edit');
