@@ -6,17 +6,107 @@ interface CustomCursorProps {
   base: string;
 }
 
-// Independent native artwork facing directions
+// Independent native artwork facing directions (shared by black & white versions)
 const WALK_FACES_RIGHT = true;
 const RUN_FACES_RIGHT = false;
 
+function parseAlpha(raw?: string): number {
+  if (!raw) return 1;
+  const trimmed = raw.trim();
+  if (trimmed.endsWith('%')) return parseFloat(trimmed) / 100;
+  const val = parseFloat(trimmed);
+  return Number.isNaN(val) ? 1 : val;
+}
+
+function getColorLuminance(cssColor: string): { lum: number; alpha: number } | null {
+  if (!cssColor || cssColor === 'transparent' || cssColor === 'none') return null;
+
+  // Standard rgb() / rgba()
+  const rgb = cssColor.match(
+    /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/i
+  );
+  if (rgb) {
+    const r = parseFloat(rgb[1]);
+    const g = parseFloat(rgb[2]);
+    const b = parseFloat(rgb[3]);
+    const alpha = parseAlpha(rgb[4]);
+    return { lum: (0.299 * r + 0.587 * g + 0.114 * b) / 255, alpha };
+  }
+
+  // Tailwind v4 oklch(L C H / A) — L is perceptual lightness (0 to 1)
+  const oklch = cssColor.match(
+    /^oklch\(\s*([\d.]+%?)\s+[\d.]+\s+[\d.]+(?:\s*\/\s*([\d.]+%?))?\s*\)/i
+  );
+  if (oklch) {
+    const rawL = oklch[1];
+    const lum = rawL.endsWith('%') ? parseFloat(rawL) / 100 : parseFloat(rawL);
+    const alpha = parseAlpha(oklch[2]);
+    return { lum, alpha };
+  }
+
+  // Modern color(srgb r g b / a)
+  const srgb = cssColor.match(
+    /^color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)/i
+  );
+  if (srgb) {
+    const r = parseFloat(srgb[1]);
+    const g = parseFloat(srgb[2]);
+    const b = parseFloat(srgb[3]);
+    const alpha = parseAlpha(srgb[4]);
+    return { lum: 0.299 * r + 0.587 * g + 0.114 * b, alpha };
+  }
+
+  return null;
+}
+
+/**
+ * Walks up from the hovered element (including inline SVG children) to detect
+ * whether the visible background directly behind the cursor is dark.
+ */
+function isOverDarkBackground(startEl: Element | null): boolean {
+  let node: Element | null = startEl;
+
+  while (node && node !== document.documentElement) {
+    const style = window.getComputedStyle(node);
+    const bg = getColorLuminance(style.backgroundColor);
+
+    if (bg && bg.alpha >= 0.35) {
+      return bg.lum < 0.5;
+    }
+
+    // Handle dark CSS gradient buttons/cards where backgroundColor is transparent
+    if (style.backgroundImage && style.backgroundImage !== 'none') {
+      const fg = getColorLuminance(style.color);
+      if (fg && fg.lum > 0.72) return true;
+    }
+
+    node = node.parentElement;
+  }
+
+  return false;
+}
+
 export default function CustomCursor({ base }: CustomCursorProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
-  const runWrapRef = useRef<HTMLDivElement | null>(null);
+
+  // Black Day-Mode cursor refs
   const walkWrapRef = useRef<HTMLDivElement | null>(null);
-  const runAnimRef = useRef<DotLottie | null>(null);
+  const runWrapRef = useRef<HTMLDivElement | null>(null);
   const walkAnimRef = useRef<DotLottie | null>(null);
+  const runAnimRef = useRef<DotLottie | null>(null);
   const runReadyRef = useRef(false);
+
+  // White Day-Mode cursor refs (shown automatically over dark backgrounds)
+  const walkWhiteWrapRef = useRef<HTMLDivElement | null>(null);
+  const runWhiteWrapRef = useRef<HTMLDivElement | null>(null);
+  const walkWhiteAnimRef = useRef<DotLottie | null>(null);
+  const runWhiteAnimRef = useRef<DotLottie | null>(null);
+  const walkWhiteReadyRef = useRef(false);
+  const runWhiteReadyRef = useRef(false);
+
+  // Cached hover-background detection (avoids recalculating while on the same element)
+  const lastTargetRef = useRef<Element | null>(null);
+  const overDarkRef = useRef(false);
 
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -38,11 +128,18 @@ export default function CustomCursor({ base }: CustomCursorProps) {
   useEffect(() => {
     if (isDark) {
       runReadyRef.current = false;
+      walkWhiteReadyRef.current = false;
+      runWhiteReadyRef.current = false;
       runAnimRef.current = null;
       walkAnimRef.current = null;
+      runWhiteAnimRef.current = null;
+      walkWhiteAnimRef.current = null;
       motionRef.current.isRunning = false;
       motionRef.current.pace = 0;
       motionRef.current.targetPace = 0;
+      motionRef.current.lastRunSpeed = -1;
+    } else {
+      lastTargetRef.current = null;
     }
   }, [isDark]);
 
@@ -83,11 +180,16 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       m.lastX = e.clientX;
       m.lastY = e.clientY;
 
-      const target = e.target as HTMLElement | null;
+      const target = e.target as Element | null;
       const isTextField = Boolean(
         target && target.closest('input, textarea, select, [contenteditable="true"]')
       );
       setOnInput(isTextField);
+
+      if (target !== lastTargetRef.current) {
+        lastTargetRef.current = target;
+        overDarkRef.current = isOverDarkBackground(target);
+      }
     };
 
     const onDown = () => setIsPressed(true);
@@ -118,18 +220,47 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       m.pace += (m.targetPace - m.pace) * lerpRate;
       if (m.pace < 0.01) m.pace = 0;
 
-      const shouldRun = runReadyRef.current && (idleMs < 150 || m.pace > 0.16);
+      const hasRunAsset = runReadyRef.current || runWhiteReadyRef.current;
+      const shouldRun = hasRunAsset && (idleMs < 150 || m.pace > 0.16);
       m.isRunning = shouldRun;
 
-      if (runWrapRef.current && walkWrapRef.current) {
-        runWrapRef.current.style.visibility = shouldRun ? 'visible' : 'hidden';
-        walkWrapRef.current.style.visibility = shouldRun ? 'hidden' : 'visible';
+      const onDarkBg = overDarkRef.current;
+      const useWhiteRun = onDarkBg && runWhiteReadyRef.current;
+      const useWhiteWalk = onDarkBg && walkWhiteReadyRef.current;
+
+      if (walkWrapRef.current) {
+        walkWrapRef.current.style.visibility =
+          !shouldRun && !useWhiteWalk ? 'visible' : 'hidden';
+        // Fallback inversion if white walk asset hasn't loaded yet
+        walkWrapRef.current.style.filter =
+          !shouldRun && onDarkBg && !useWhiteWalk ? 'invert(1) brightness(1.15)' : 'none';
       }
 
-      if (shouldRun && runAnimRef.current) {
-        const runSpeed = Number(Math.min(1.5, Math.max(0.5, 0.42 + m.pace * 0.78)).toFixed(2));
+      if (runWrapRef.current) {
+        runWrapRef.current.style.visibility =
+          shouldRun && !useWhiteRun ? 'visible' : 'hidden';
+        // Fallback inversion if white run asset hasn't loaded yet
+        runWrapRef.current.style.filter =
+          shouldRun && onDarkBg && !useWhiteRun ? 'invert(1) brightness(1.15)' : 'none';
+      }
+
+      if (walkWhiteWrapRef.current) {
+        walkWhiteWrapRef.current.style.visibility =
+          !shouldRun && useWhiteWalk ? 'visible' : 'hidden';
+      }
+
+      if (runWhiteWrapRef.current) {
+        runWhiteWrapRef.current.style.visibility =
+          shouldRun && useWhiteRun ? 'visible' : 'hidden';
+      }
+
+      if (shouldRun) {
+        const runSpeed = Number(
+          Math.min(1.5, Math.max(0.5, 0.42 + m.pace * 0.78)).toFixed(2)
+        );
         if (Math.abs(runSpeed - m.lastRunSpeed) >= 0.04) {
-          runAnimRef.current.setSpeed(runSpeed);
+          runAnimRef.current?.setSpeed(runSpeed);
+          runWhiteAnimRef.current?.setSpeed(runSpeed);
           m.lastRunSpeed = runSpeed;
         }
       }
@@ -182,6 +313,37 @@ export default function CustomCursor({ base }: CustomCursorProps) {
     if (instance.isLoaded) startLoop();
   };
 
+  const attachWalkWhiteInstance = (instance: DotLottie | null) => {
+    walkWhiteAnimRef.current = instance;
+    if (!instance) return;
+    const startLoop = () => {
+      instance.setLoop(true);
+      instance.setSpeed(1);
+      instance.play();
+      walkWhiteReadyRef.current = true;
+    };
+    instance.addEventListener('load', startLoop);
+    instance.addEventListener('loadError', () => {
+      walkWhiteReadyRef.current = false;
+    });
+    if (instance.isLoaded) startLoop();
+  };
+
+  const attachRunWhiteInstance = (instance: DotLottie | null) => {
+    runWhiteAnimRef.current = instance;
+    if (!instance) return;
+    const startLoop = () => {
+      instance.setLoop(true);
+      instance.play();
+      runWhiteReadyRef.current = true;
+    };
+    instance.addEventListener('load', startLoop);
+    instance.addEventListener('loadError', () => {
+      runWhiteReadyRef.current = false;
+    });
+    if (instance.isLoaded) startLoop();
+  };
+
   if (!enabled) return null;
 
   const flipWalk = WALK_FACES_RIGHT ? !movingRight : movingRight;
@@ -197,7 +359,6 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       {isDark ? (
         /* NIGHT MODE: -15% smaller (37x37) + exact (0,0) beam-tip click alignment */
         <div className="relative w-0 h-0">
-          {/* Exact (0, 0) click hotspot dot so button clicks are 100% aligned */}
           <span
             className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FDE047] shadow-[0_0_8px_#FDE047] transition-all duration-100"
             style={{
@@ -206,7 +367,6 @@ export default function CustomCursor({ base }: CustomCursorProps) {
             }}
           />
 
-          {/* Flashlight positioned so its top-left beam tip meets (0, 0) */}
           <div
             className="relative transition-transform duration-150"
             style={{
@@ -267,7 +427,7 @@ export default function CustomCursor({ base }: CustomCursorProps) {
           </div>
         </div>
       ) : (
-        /* DAY MODE: Centered on pointer, independent facing directions & scaled sizes */
+        /* DAY MODE: Automatically swaps between Black & White horses depending on background */
         <div
           className="relative w-0 h-0 transition-transform duration-150"
           style={{
@@ -282,6 +442,7 @@ export default function CustomCursor({ base }: CustomCursorProps) {
             }}
           />
 
+          {/* Black Walk (Light backgrounds) */}
           <div
             ref={walkWrapRef}
             className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[53px] h-[53px]"
@@ -301,6 +462,7 @@ export default function CustomCursor({ base }: CustomCursorProps) {
             </div>
           </div>
 
+          {/* Black Run (Light backgrounds) */}
           <div
             ref={runWrapRef}
             className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[76px] h-[76px]"
@@ -316,6 +478,46 @@ export default function CustomCursor({ base }: CustomCursorProps) {
                 autoplay
                 className="w-full h-full"
                 dotLottieRefCallback={attachRunInstance}
+              />
+            </div>
+          </div>
+
+          {/* White Walk (Dark backgrounds) */}
+          <div
+            ref={walkWhiteWrapRef}
+            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[53px] h-[53px]"
+            style={{ visibility: 'hidden' }}
+          >
+            <div
+              className="w-full h-full transition-transform duration-150"
+              style={{ transform: flipWalk ? 'scaleX(-1)' : 'scaleX(1)' }}
+            >
+              <DotLottieReact
+                src={`${base}lottie/horse-walk-white.lottie`}
+                loop
+                autoplay
+                className="w-full h-full"
+                dotLottieRefCallback={attachWalkWhiteInstance}
+              />
+            </div>
+          </div>
+
+          {/* White Run (Dark backgrounds) */}
+          <div
+            ref={runWhiteWrapRef}
+            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[76px] h-[76px]"
+            style={{ visibility: 'hidden' }}
+          >
+            <div
+              className="w-full h-full transition-transform duration-150"
+              style={{ transform: flipRun ? 'scaleX(-1)' : 'scaleX(1)' }}
+            >
+              <DotLottieReact
+                src={`${base}lottie/horse-run-white.lottie`}
+                loop
+                autoplay
+                className="w-full h-full"
+                dotLottieRefCallback={attachRunWhiteInstance}
               />
             </div>
           </div>
