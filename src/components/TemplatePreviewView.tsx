@@ -19,6 +19,7 @@ import {
 import { loadMediaMap, type StoredMediaRecord } from '../lib/mediaStore';
 import { fetchGitHubProfile } from '../lib/github';
 import { parseCVFile } from '../lib/cvParser';
+import { formatFriendlyError } from '../lib/errorMessages';
 import { downloadReadmeZip } from '../lib/zipExport';
 import {
   createEmptyStudioState,
@@ -27,6 +28,7 @@ import {
   loadStudioState,
   resolveStudioProfile,
   studioUrl,
+  subscribeStudioState,
   summarizeCvAdditions,
   updateStudioState,
   type StudioSessionState,
@@ -42,10 +44,15 @@ export default function TemplatePreviewView() {
 
   const [ghInput, setGhInput] = useState('');
   const [ghLoading, setGhLoading] = useState(false);
-  const [ghMessage, setGhMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [ghMessage, setGhMessage] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+    canRetry?: boolean;
+  } | null>(null);
 
   const [cvLoading, setCvLoading] = useState(false);
   const [cvMessage, setCvMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const cvInputRef = useRef<HTMLInputElement | null>(null);
 
   const [compareMode, setCompareMode] = useState<PreviewCompareMode>('single');
@@ -82,6 +89,10 @@ export default function TemplatePreviewView() {
       setGhInput(synced.githubPatch.username);
     }
     setHydrated(true);
+
+    return subscribeStudioState((next) => {
+      setStudio(next);
+    });
   }, []);
 
   const templateDef = useMemo(
@@ -154,8 +165,7 @@ export default function TemplatePreviewView() {
     return compileLayoutDocument(combinedProfile, baseDoc, mediaMap);
   }, [compareMode, canCompareDesign, combinedProfile, baseDoc, mediaMap]);
 
-  const handleGitHubImport = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const runGitHubImport = async () => {
     if (!ghInput.trim()) return;
     setGhLoading(true);
     setGhMessage(null);
@@ -172,13 +182,20 @@ export default function TemplatePreviewView() {
         text: `Loaded @${result.patch.username || ghInput.trim()} (${result.repoCount} repos, ${result.languageCount} tech signals).`,
       });
     } catch (err) {
+      const friendly = formatFriendlyError(err, 'github');
       setGhMessage({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Could not fetch GitHub profile.',
+        text: friendly.message,
+        canRetry: friendly.canRetry,
       });
     } finally {
       setGhLoading(false);
     }
+  };
+
+  const handleGitHubImport = async (e: SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await runGitHubImport();
   };
 
   const handleCvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -187,7 +204,9 @@ export default function TemplatePreviewView() {
     setCvLoading(true);
     setCvMessage(null);
     try {
-      const parsed = await parseCVFile(file);
+      const parsed = await parseCVFile(file, {
+        useAI: Boolean(studio.aiCvEnhancementEnabled),
+      });
       const next = updateStudioState((prev) => ({
         ...prev,
         cvPatch: parsed.patch,
@@ -195,14 +214,19 @@ export default function TemplatePreviewView() {
         cvImportedAt: Date.now(),
       }));
       setStudio(next);
+      const summaryText =
+        parsed.extractedSummary.slice(0, 4).join(', ') || file.name;
       setCvMessage({
         type: 'ok',
-        text: `CV added via ${parsed.source === 'ai' ? 'AI parser' : 'local parser'}: ${parsed.extractedSummary.slice(0, 4).join(', ') || file.name}.`,
+        text: parsed.fallbackReason
+          ? `CV parsed locally (${summaryText}). ${parsed.fallbackReason}`
+          : `CV added via ${parsed.source === 'ai' ? 'AI parser' : 'local parser'}: ${summaryText}.`,
       });
     } catch (err) {
+      const friendly = formatFriendlyError(err, 'cv');
       setCvMessage({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to parse CV file.',
+        text: friendly.message,
       });
     } finally {
       setCvLoading(false);
@@ -237,23 +261,41 @@ export default function TemplatePreviewView() {
   };
 
   const handleCopyMarkdown = async () => {
+    setExportError(null);
     try {
       await navigator.clipboard.writeText(activeBundle.readmeMarkdown);
       setCopyFeedback(true);
       window.setTimeout(() => setCopyFeedback(false), 1800);
     } catch {
-      // Fallback ignored if clipboard blocked
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = activeBundle.readmeMarkdown;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setCopyFeedback(true);
+        window.setTimeout(() => setCopyFeedback(false), 1800);
+      } catch {
+        setExportError('Clipboard access was blocked. Use "Inspect README.md" to copy manually.');
+      }
     }
   };
 
   const handleDownloadZip = async () => {
     setExportingZip(true);
+    setExportError(null);
     try {
       await downloadReadmeZip(
         activeBundle,
         combinedProfile.username || 'developer',
         combinedProfile.name
       );
+    } catch (err) {
+      const friendly = formatFriendlyError(err, 'export');
+      setExportError(friendly.message);
     } finally {
       setExportingZip(false);
     }
@@ -364,15 +406,28 @@ export default function TemplatePreviewView() {
               </button>
             </div>
             {ghMessage && (
-              <p
-                className={`text-[11px] font-medium ${
-                  ghMessage.type === 'ok'
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
-                }`}
-              >
-                {ghMessage.text}
-              </p>
+              ghMessage.type === 'ok' ? (
+                <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                  {ghMessage.text}
+                </p>
+              ) : (
+                <div
+                  role="alert"
+                  className="flex items-center justify-between gap-2 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                >
+                  <span>{ghMessage.text}</span>
+                  {ghMessage.canRetry && (
+                    <button
+                      type="button"
+                      disabled={ghLoading}
+                      onClick={runGitHubImport}
+                      className="px-2 py-0.5 rounded bg-rose-600 text-white hover:bg-rose-700 cursor-pointer shrink-0"
+                    >
+                      Retry
+                    </button>
+                  )}
+                </div>
+              )
             )}
           </form>
 
@@ -404,7 +459,7 @@ export default function TemplatePreviewView() {
               <input
                 ref={cvInputRef}
                 type="file"
-                accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
                 onChange={handleCvUpload}
                 className="hidden"
               />
@@ -431,8 +486,25 @@ export default function TemplatePreviewView() {
               </div>
             )}
 
+            <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[#656D76] dark:text-[#8B949E]">
+              <input
+                type="checkbox"
+                checked={Boolean(studio.aiCvEnhancementEnabled)}
+                onChange={(e) => {
+                  const next = updateStudioState((prev) => ({
+                    ...prev,
+                    aiCvEnhancementEnabled: e.target.checked,
+                  }));
+                  setStudio(next);
+                }}
+                className="accent-[#6366F1]"
+              />
+              <span>Enhance CV with Free AI (local-only by default)</span>
+            </label>
+
             {cvMessage && (
               <p
+                role={cvMessage.type === 'err' ? 'alert' : undefined}
                 className={`text-[11px] font-medium ${
                   cvMessage.type === 'ok'
                     ? 'text-emerald-700 dark:text-emerald-400'
@@ -440,6 +512,11 @@ export default function TemplatePreviewView() {
                 }`}
               >
                 {cvMessage.text}
+              </p>
+            )}
+            {exportError && (
+              <p role="alert" className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                {exportError}
               </p>
             )}
           </div>

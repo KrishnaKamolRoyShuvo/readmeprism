@@ -9,6 +9,7 @@ import {
 import {
   COLOR_PRESETS,
   FONT_PRESETS,
+  resolveDropdownValue,
   type BadgeColorMode,
   type ColorPreset,
   type HeaderAlign,
@@ -44,8 +45,10 @@ import {
 } from '../lib/mediaStore';
 import { fetchGitHubProfile } from '../lib/github';
 import { parseCVFile } from '../lib/cvParser';
+import { formatFriendlyError } from '../lib/errorMessages';
 import { downloadReadmeZip } from '../lib/zipExport';
 import {
+  clearStudioSessionData,
   createEmptyStudioState,
   deepClone,
   deleteSavedDraft,
@@ -57,6 +60,7 @@ import {
   resolveStudioProfile,
   saveNamedDraft,
   studioUrl,
+  subscribeStudioState,
   summarizeCvAdditions,
   updateStudioState,
   type CvMergeToggles,
@@ -285,7 +289,11 @@ export default function CustomizeStudioView() {
   // GitHub, CV, Drafts state
   const [ghInput, setGhInput] = useState('');
   const [ghLoading, setGhLoading] = useState(false);
-  const [ghMsg, setGhMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [ghMsg, setGhMsg] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+    canRetry?: boolean;
+  } | null>(null);
   const [cvLoading, setCvLoading] = useState(false);
   const [cvMsg, setCvMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const cvInputRef = useRef<HTMLInputElement | null>(null);
@@ -329,6 +337,10 @@ export default function CustomizeStudioView() {
       })
       .catch(() => {});
     setHydrated(true);
+
+    return subscribeStudioState((next) => {
+      setStudio(next);
+    });
   }, []);
 
   const templateDef = useMemo(
@@ -747,8 +759,7 @@ export default function CustomizeStudioView() {
     if (viewMode === 'compare-design') setViewMode('edit');
   };
 
-  const handleGitHubSync = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const runGitHubSync = async () => {
     if (!ghInput.trim()) return;
     setGhLoading(true);
     setGhMsg(null);
@@ -765,13 +776,20 @@ export default function CustomizeStudioView() {
         text: `Synced @${res.patch.username || ghInput.trim()} (${res.repoCount} repos).`,
       });
     } catch (err) {
+      const friendly = formatFriendlyError(err, 'github');
       setGhMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'GitHub sync failed.',
+        text: friendly.message,
+        canRetry: friendly.canRetry,
       });
     } finally {
       setGhLoading(false);
     }
+  };
+
+  const handleGitHubSync = async (e: SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await runGitHubSync();
   };
 
   const handleCvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -780,7 +798,9 @@ export default function CustomizeStudioView() {
     setCvLoading(true);
     setCvMsg(null);
     try {
-      const parsed = await parseCVFile(file);
+      const parsed = await parseCVFile(file, {
+        useAI: Boolean(studio.aiCvEnhancementEnabled),
+      });
       const next = updateStudioState((prev) => ({
         ...prev,
         cvPatch: parsed.patch,
@@ -790,17 +810,40 @@ export default function CustomizeStudioView() {
       setStudio(next);
       setCvMsg({
         type: 'ok',
-        text: `Added CV (${parsed.source === 'ai' ? 'AI' : 'Local'}): ${file.name}`,
+        text: parsed.fallbackReason
+          ? `Added CV locally (${file.name}). ${parsed.fallbackReason}`
+          : `Added CV (${parsed.source === 'ai' ? 'AI' : 'Local'}): ${file.name}`,
       });
     } catch (err) {
+      const friendly = formatFriendlyError(err, 'cv');
       setCvMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'CV parsing failed.',
+        text: friendly.message,
       });
     } finally {
       setCvLoading(false);
       if (cvInputRef.current) cvInputRef.current.value = '';
     }
+  };
+
+  const handleRemoveCv = () => {
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      cvPatch: null,
+      cvFilename: null,
+      cvImportedAt: null,
+    }));
+    setStudio(next);
+    setCvMsg(null);
+  };
+
+  const handleClearSessionData = () => {
+    const clean = clearStudioSessionData();
+    setStudio(clean);
+    setGhInput('');
+    setGhMsg(null);
+    setCvMsg(null);
+    setConfigMsg('Cleared local session data.');
   };
 
   const toggleCvField = (key: keyof CvMergeToggles) => {
@@ -870,7 +913,20 @@ export default function CustomizeStudioView() {
       setCopyOk(true);
       window.setTimeout(() => setCopyOk(false), 1800);
     } catch {
-      // Clipboard blocked
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = activeBundle.readmeMarkdown;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setCopyOk(true);
+        window.setTimeout(() => setCopyOk(false), 1800);
+      } catch {
+        setConfigMsg('Clipboard access was blocked. Open Inspect MD to copy manually.');
+      }
     }
   };
 
@@ -882,6 +938,9 @@ export default function CustomizeStudioView() {
         combinedProfile.username || 'developer',
         combinedProfile.name
       );
+    } catch (err) {
+      const friendly = formatFriendlyError(err, 'export');
+      setConfigMsg(friendly.message);
     } finally {
       setExportingZip(false);
     }
@@ -2062,40 +2121,80 @@ export default function CustomizeStudioView() {
                     </button>
                   </div>
                   {ghMsg && (
-                    <p
-                      className={`text-[11px] ${
-                        ghMsg.type === 'ok'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-rose-600 dark:text-rose-400'
-                      }`}
-                    >
-                      {ghMsg.text}
-                    </p>
+                    ghMsg.type === 'ok' ? (
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                        {ghMsg.text}
+                      </p>
+                    ) : (
+                      <div
+                        role="alert"
+                        className="flex items-center justify-between gap-2 text-[11px] text-rose-600 dark:text-rose-400"
+                      >
+                        <span>{ghMsg.text}</span>
+                        {ghMsg.canRetry && (
+                          <button
+                            type="button"
+                            disabled={ghLoading}
+                            onClick={runGitHubSync}
+                            className="px-2 py-0.5 rounded bg-rose-600 text-white hover:bg-rose-700 cursor-pointer shrink-0"
+                          >
+                            Retry
+                          </button>
+                        )}
+                      </div>
+                    )
                   )}
                 </form>
 
                 {/* CV Upload & Granular Merge Toggles */}
                 <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
                       CV / Resume Data
                     </span>
                     <input
                       ref={cvInputRef}
                       type="file"
-                      accept=".pdf,.docx,.txt"
+                      accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
                       onChange={handleCvUpload}
                       className="hidden"
                     />
-                    <button
-                      type="button"
-                      disabled={cvLoading}
-                      onClick={() => cvInputRef.current?.click()}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1] cursor-pointer"
-                    >
-                      {cvLoading ? 'Parsing...' : studio.cvPatch ? 'Replace CV' : 'Upload CV'}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {studio.cvPatch && (
+                        <button
+                          type="button"
+                          onClick={handleRemoveCv}
+                          className="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={cvLoading}
+                        onClick={() => cvInputRef.current?.click()}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1] cursor-pointer"
+                      >
+                        {cvLoading ? 'Parsing...' : studio.cvPatch ? 'Replace CV' : 'Upload CV'}
+                      </button>
+                    </div>
                   </div>
+
+                  <label className="flex items-center gap-1.5 text-[11px] text-[#656D76] dark:text-[#8B949E] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(studio.aiCvEnhancementEnabled)}
+                      onChange={(e) => {
+                        const next = updateStudioState((prev) => ({
+                          ...prev,
+                          aiCvEnhancementEnabled: e.target.checked,
+                        }));
+                        setStudio(next);
+                      }}
+                      className="accent-[#6366F1]"
+                    />
+                    <span>Enhance CV with Free AI (local-only by default)</span>
+                  </label>
 
                   {cvMsg && (
                     <p
@@ -2142,7 +2241,14 @@ export default function CustomizeStudioView() {
                   {(
                     [
                       ['name', 'Display Name', combinedProfile.name],
-                      ['roleCustom', 'Headline / Role', combinedProfile.roleCustom],
+                      [
+                        'roleCustom',
+                        'Headline / Role',
+                        resolveDropdownValue(
+                          combinedProfile.rolePreset,
+                          combinedProfile.roleCustom
+                        ),
+                      ],
                       ['location', 'Location', combinedProfile.location],
                       ['portfolio', 'Portfolio URL', combinedProfile.portfolio],
                       ['linkedin', 'LinkedIn URL', combinedProfile.linkedin],
@@ -2221,6 +2327,14 @@ export default function CustomizeStudioView() {
                       Import Config
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={handleClearSessionData}
+                    className="w-full py-1.5 rounded-lg text-[11px] font-semibold border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                  >
+                    Clear Session Data
+                  </button>
 
                   {configMsg && (
                     <p className="text-[11px] font-medium text-[#6366F1] dark:text-[#A5B4FC]">
