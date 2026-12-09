@@ -5,6 +5,7 @@ import {
 import { getBrandIconMeta } from '../brandIcons';
 import type { ProjectItem } from '../types';
 import type { StudioPalette } from '../layoutTypes';
+import { escapeMarkdownLinkUrl, sanitizeHref } from '../sanitize';
 import {
   buildTextSpacingAttrs,
   escapeXml,
@@ -36,10 +37,7 @@ function encodeShieldsPart(text: string): string {
 }
 
 function normalizeHttpUrl(raw: string): string {
-  const clean = String(raw || '').trim();
-  if (!clean) return '';
-  if (/^https?:\/\//i.test(clean)) return clean;
-  return `https://${clean}`;
+  return sanitizeHref(raw, { allowMailto: false });
 }
 
 /**
@@ -381,8 +379,9 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     const rowsMd = projects.map((p) => {
       const repoUrl = resolveProjectRepoUrl(p, profile.username);
       const demoUrl = normalizeHttpUrl(p.demoUrl);
-      const titleCell = repoUrl
-        ? `[**${escapeMdCell(p.name)}**](${repoUrl})`
+      const safeMdRepoUrl = repoUrl ? escapeMarkdownLinkUrl(repoUrl, { allowMailto: false }) : '';
+      const titleCell = safeMdRepoUrl
+        ? `[**${escapeMdCell(p.name)}**](${safeMdRepoUrl})`
         : `**${escapeMdCell(p.name)}**`;
       const descCell = escapeMdCell(truncateText(p.description || 'Software project', 96));
       const stackCell = `\`${escapeMdCell(p.stack || 'Open Source')}\``;

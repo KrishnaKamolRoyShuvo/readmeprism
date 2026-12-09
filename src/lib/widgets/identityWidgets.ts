@@ -6,6 +6,7 @@ import type {
 } from '../layoutTypes';
 import { getGreetingFirstName } from '../brandIcons';
 import { buildAssetZipPath, type StoredMediaRecord } from '../mediaStore';
+import { sanitizeHref } from '../sanitize';
 import {
   buildTextSpacingAttrs,
   escapeXml,
@@ -266,7 +267,7 @@ function buildFramedSvgMedia(options: {
   ${bgMat}
   <g clip-path="url(#${clipId})">
     <rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" fill="${palette.canvasBg}"/>
-    <image href="${rec.dataUrl}" x="${draw.x}" y="${draw.y}" width="${draw.w}" height="${draw.h}" preserveAspectRatio="none"/>
+    <image href="${escapeXml(rec.dataUrl)}" x="${draw.x}" y="${draw.y}" width="${draw.w}" height="${draw.h}" preserveAspectRatio="none"/>
   </g>
   ${outline}
   ${polaroidCaption}`;
@@ -720,10 +721,12 @@ export function renderSocialsWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
 
   if (widget.variant === 'minimal-links') {
     const links = items
-      .map(
-        (item) =>
-          `<a href="${item.href}" target="_blank" rel="noopener noreferrer"><strong>${escapeXml(item.label)}</strong></a>`
-      )
+      .map((item) => {
+        const safe = sanitizeHref(item.href, { allowMailto: true });
+        return safe
+          ? `<a href="${escapeXml(safe)}" target="_blank" rel="noopener noreferrer"><strong>${escapeXml(item.label)}</strong></a>`
+          : `<strong>${escapeXml(item.label)}</strong>`;
+      })
       .join(' &nbsp;·&nbsp; ');
     return {
       kind: 'markdown',
@@ -747,7 +750,10 @@ export function renderSocialsWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
         doc.badgeColorMode,
         palette
       );
-      return `  <a href="${item.href}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${escapeXml(item.label)}" /></a>`;
+      const safe = sanitizeHref(item.href, { allowMailto: true });
+      return safe
+        ? `  <a href="${escapeXml(safe)}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${escapeXml(item.label)}" /></a>`
+        : `  <img src="${url}" alt="${escapeXml(item.label)}" />`;
     })
     .join('\n');
 

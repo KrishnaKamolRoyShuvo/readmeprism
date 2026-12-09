@@ -20,6 +20,7 @@ import {
   type WidgetRenderOutput,
 } from './widgets';
 import type { GeneratedBundle } from './svgEngine';
+import { sanitizeHref } from './sanitize';
 
 export interface CompiledSlotPreview {
   widget: WidgetNode;
@@ -79,8 +80,9 @@ function buildImgTag(
   indent = ''
 ): string {
   const img = `<img src="./${src}" alt="${escapeAttr(alt)}" width="100%" />`;
-  if (href && href.trim()) {
-    return `${indent}<a href="${escapeAttr(href.trim())}" target="_blank" rel="noopener noreferrer">${img}</a>`;
+  const safeHref = href ? sanitizeHref(href, { allowMailto: true }) : '';
+  if (safeHref) {
+    return `${indent}<a href="${escapeAttr(safeHref)}" target="_blank" rel="noopener noreferrer">${img}</a>`;
   }
   return `${indent}${img}`;
 }
@@ -101,8 +103,9 @@ function buildPictureBlock(
     `${indent}</picture>`,
   ].join('\n');
 
-  if (href && href.trim()) {
-    return `${indent}<a href="${escapeAttr(href.trim())}" target="_blank" rel="noopener noreferrer">\n${inner}\n${indent}</a>`;
+  const safeHref = href ? sanitizeHref(href, { allowMailto: true }) : '';
+  if (safeHref) {
+    return `${indent}<a href="${escapeAttr(safeHref)}" target="_blank" rel="noopener noreferrer">\n${inner}\n${indent}</a>`;
   }
   return inner;
 }
