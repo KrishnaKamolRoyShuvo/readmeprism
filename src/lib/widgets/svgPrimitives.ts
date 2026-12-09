@@ -10,6 +10,7 @@ import {
   type WidgetNode,
 } from '../layoutTypes';
 import type { StoredMediaRecord } from '../mediaStore';
+import { sanitizeHexColor, sanitizePalette } from '../sanitize';
 
 export interface WidgetRenderContext {
   profile: ProfileData;
@@ -256,39 +257,66 @@ export function resolveSurfacePalette(
     basePalette.accentMode === 'single' ? basePalette.primary : basePalette.accent;
 
   if (baseSurface === targetSurface) {
-    return {
-      ...basePalette,
-      accent: effectiveAccent,
-    };
+    return sanitizePalette(
+      {
+        ...basePalette,
+        accent: effectiveAccent,
+      },
+      basePalette
+    );
   }
 
   if (targetSurface === 'light') {
-    return {
-      canvasBg: '#FFFFFF',
-      cardBg: '#F6F8FA',
-      border: '#D0D7DE',
-      text: '#1F2328',
-      muted: '#57606A',
-      primary: basePalette.primary,
-      accent: effectiveAccent,
-      badgeLabelBg: '#424A53',
-      accentMode: basePalette.accentMode,
-      gradientAngle: basePalette.gradientAngle,
-    };
+    return sanitizePalette(
+      {
+        canvasBg: '#FFFFFF',
+        cardBg: '#F6F8FA',
+        border: '#D0D7DE',
+        text: '#1F2328',
+        muted: '#57606A',
+        primary: basePalette.primary,
+        accent: effectiveAccent,
+        badgeLabelBg: '#424A53',
+        accentMode: basePalette.accentMode,
+        gradientAngle: basePalette.gradientAngle,
+      },
+      {
+        canvasBg: '#FFFFFF',
+        cardBg: '#F6F8FA',
+        border: '#D0D7DE',
+        text: '#1F2328',
+        muted: '#57606A',
+        primary: '#4F46E5',
+        accent: '#0EA5E9',
+        badgeLabelBg: '#424A53',
+      }
+    );
   }
 
-  return {
-    canvasBg: '#0D1117',
-    cardBg: '#161B22',
-    border: '#30363D',
-    text: '#E6EDF3',
-    muted: '#8B949E',
-    primary: basePalette.primary,
-    accent: effectiveAccent,
-    badgeLabelBg: '#21262D',
-    accentMode: basePalette.accentMode,
-    gradientAngle: basePalette.gradientAngle,
-  };
+  return sanitizePalette(
+    {
+      canvasBg: '#0D1117',
+      cardBg: '#161B22',
+      border: '#30363D',
+      text: '#E6EDF3',
+      muted: '#8B949E',
+      primary: basePalette.primary,
+      accent: effectiveAccent,
+      badgeLabelBg: '#21262D',
+      accentMode: basePalette.accentMode,
+      gradientAngle: basePalette.gradientAngle,
+    },
+    {
+      canvasBg: '#0D1117',
+      cardBg: '#161B22',
+      border: '#30363D',
+      text: '#E6EDF3',
+      muted: '#8B949E',
+      primary: '#818CF8',
+      accent: '#34D399',
+      badgeLabelBg: '#21262D',
+    }
+  );
 }
 
 function getSpeedMultiplier(speed: AnimationSpeed): number {
@@ -720,6 +748,10 @@ export function wrapAnimatedSvgCard(options: {
   const positionedBody =
     padY > 0 ? `<g transform="translate(0, ${padY})">${body}</g>` : body;
 
+  const safeBgFill = bgFill
+    ? sanitizeHexColor(bgFill, palette.cardBg)
+    : sanitizeHexColor(palette.cardBg, '#161B22');
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${finalHeight}" viewBox="0 0 ${width} ${finalHeight}" role="img" aria-label="${escapeXml(ariaLabel)}">
   ${combinedStyles ? `<style>${combinedStyles}</style>` : ''}
   <defs>
@@ -727,7 +759,7 @@ export function wrapAnimatedSvgCard(options: {
     ${extraDefs}
   </defs>
   <g clip-path="url(#${uid}-clip)">
-    <rect x="0" y="0" width="${width}" height="${finalHeight}" fill="${bgFill ?? palette.cardBg}"/>
+    <rect x="0" y="0" width="${width}" height="${finalHeight}" fill="${safeBgFill}"/>
     ${fx.backgroundLayer}
     ${positionedBody}
   </g>
