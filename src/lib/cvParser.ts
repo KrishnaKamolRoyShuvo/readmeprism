@@ -1,6 +1,67 @@
 import { EDUCATION_OPTIONS, ROLE_OPTIONS, type ProfileData } from './types';
 import { parseCVWithAI } from './geminiClient';
 
+const MAX_CV_BYTES = 10 * 1024 * 1024; // 10 MB safety limit
+
+interface PdfToken {
+  x: number;
+  y: number;
+  w: number;
+  str: string;
+}
+
+function reconstructLinesFromTokens(tokens: PdfToken[]): string {
+  const lines: Array<{ y: number; items: Array<{ x: number; str: string }> }> = [];
+  for (const tok of tokens) {
+    const existingLine = lines.find((l) => Math.abs(l.y - tok.y) <= 3.5);
+    if (existingLine) {
+      existingLine.items.push({ x: tok.x, str: tok.str });
+    } else {
+      lines.push({ y: tok.y, items: [{ x: tok.x, str: tok.str }] });
+    }
+  }
+  lines.sort((a, b) => b.y - a.y);
+  return lines
+    .map((line) =>
+      line.items
+        .sort((a, b) => a.x - b.x)
+        .map((item) => item.str)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
+    .filter(Boolean)
+    .join('\n');
+}
+
+function detectTwoColumnGutter(tokens: PdfToken[], pageWidth: number): number | null {
+  if (tokens.length < 16 || pageWidth < 200) return null;
+  let bestGutter: number | null = null;
+  let bestCrossings = Infinity;
+
+  for (let ratio = 0.36; ratio <= 0.64; ratio += 0.04) {
+    const gx = pageWidth * ratio;
+    const crossings = tokens.filter((t) => t.x < gx - 4 && t.x + t.w > gx + 4).length;
+    const leftCount = tokens.filter((t) => t.x + t.w <= gx + 4).length;
+    const rightCount = tokens.filter((t) => t.x >= gx - 4).length;
+
+    if (leftCount >= 6 && rightCount >= 6 && crossings <= 2 && crossings < bestCrossings) {
+      bestCrossings = crossings;
+      bestGutter = gx;
+    }
+  }
+  return bestGutter;
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>');
+}
+
 export interface CVParseResult {
   patch: Partial<ProfileData>;
   extractedSummary: string[];
@@ -66,78 +127,107 @@ async function extractPdfDocument(file: File): Promise<ExtractedDoc> {
   pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
 
   const buffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-  const pageTexts: string[] = [];
-  const linkSet = new Set<string>();
+  let pdf: Awaited<ReturnType<typeof pdfjsLib.getDocument>['promise']> | null = null;
 
-  for (let pageNum = 1; pageNum <= Math.min(pdf.numPages, 6); pageNum++) {
-    const page = await pdf.getPage(pageNum);
+  try {
+    pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const pageTexts: string[] = [];
+    const linkSet = new Set<string>();
 
-    // 1. Extract embedded clickable hyperlinks (LinkedIn, GitHub, Portfolio, mailto)
-    try {
-      const annotations = (await page.getAnnotations()) as Array<{
-        url?: unknown;
-        unsafeUrl?: unknown;
-      }>;
-      for (const annot of annotations) {
-        const rawUrl =
-          typeof annot.url === 'string'
-            ? annot.url
-            : typeof annot.unsafeUrl === 'string'
-              ? annot.unsafeUrl
-              : '';
-        if (rawUrl && /^(https?:\/\/|mailto:)/i.test(rawUrl.trim())) {
-          linkSet.add(rawUrl.trim());
+    for (let pageNum = 1; pageNum <= Math.min(pdf.numPages, 6); pageNum++) {
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1 });
+
+      // 1. Extract embedded clickable hyperlinks (LinkedIn, GitHub, Portfolio, mailto)
+      try {
+        const annotations = (await page.getAnnotations()) as Array<{
+          url?: unknown;
+          unsafeUrl?: unknown;
+        }>;
+        for (const annot of annotations) {
+          const rawUrl =
+            typeof annot.url === 'string'
+              ? annot.url
+              : typeof annot.unsafeUrl === 'string'
+                ? annot.unsafeUrl
+                : '';
+          if (rawUrl && /^(https?:\/\/|mailto:)/i.test(rawUrl.trim())) {
+            linkSet.add(rawUrl.trim());
+          }
         }
+      } catch {
+        // Ignore annotation errors on unusual PDFs
       }
-    } catch {
-      // Ignore annotation errors on unusual PDFs
-    }
 
-    // 2. Coordinate-sorted text line reconstruction
-    const content = await page.getTextContent();
-    const lines: Array<{ y: number; items: Array<{ x: number; str: string }> }> = [];
+      // 2. Coordinate-sorted + 2-column gutter-aware text reconstruction
+      const content = await page.getTextContent();
+      const tokens: PdfToken[] = [];
 
-    for (const rawItem of content.items) {
-      if (!('str' in rawItem) || !rawItem.str.trim()) continue;
-      const transform = 'transform' in rawItem && Array.isArray(rawItem.transform)
-        ? (rawItem.transform as number[])
-        : null;
-      const x = transform ? Number(transform[4] ?? 0) : 0;
-      const y = transform ? Number(transform[5] ?? 0) : 0;
+      for (const rawItem of content.items) {
+        if (!('str' in rawItem) || !rawItem.str.trim()) continue;
+        const transform =
+          'transform' in rawItem && Array.isArray(rawItem.transform)
+            ? (rawItem.transform as number[])
+            : null;
+        const x = transform ? Number(transform[4] ?? 0) : 0;
+        const y = transform ? Number(transform[5] ?? 0) : 0;
+        const w = 'width' in rawItem ? Math.max(0, Number(rawItem.width ?? 0)) : 0;
+        tokens.push({ x, y, w, str: rawItem.str });
+      }
 
-      // Group items within 3.5 PDF points vertically onto the same visual line
-      const existingLine = lines.find((l) => Math.abs(l.y - y) <= 3.5);
-      if (existingLine) {
-        existingLine.items.push({ x, str: rawItem.str });
+      const gutterX = detectTwoColumnGutter(tokens, viewport.width);
+      let reconstructed = '';
+      if (gutterX !== null) {
+        // Preserve full-width top header lines (above any multi-column split) first
+        const leftTokens = tokens.filter((t) => t.x + t.w * 0.5 < gutterX);
+        const rightTokens = tokens.filter((t) => t.x + t.w * 0.5 >= gutterX);
+        const leftTop = leftTokens.length ? Math.max(...leftTokens.map((t) => t.y)) : 0;
+        const rightTop = rightTokens.length ? Math.max(...rightTokens.map((t) => t.y)) : 0;
+        const splitTop = Math.min(leftTop, rightTop) + 18;
+
+        const headerTokens = tokens.filter((t) => t.y > splitTop);
+        const leftBody = leftTokens.filter((t) => t.y <= splitTop);
+        const rightBody = rightTokens.filter((t) => t.y <= splitTop);
+
+        reconstructed = [
+          reconstructLinesFromTokens(headerTokens),
+          reconstructLinesFromTokens(leftBody),
+          reconstructLinesFromTokens(rightBody),
+        ]
+          .filter(Boolean)
+          .join('\n\n');
       } else {
-        lines.push({ y, items: [{ x, str: rawItem.str }] });
+        reconstructed = reconstructLinesFromTokens(tokens);
+      }
+
+      if (reconstructed) {
+        pageTexts.push(reconstructed);
       }
     }
 
-    // PDF Y increases upward, so sort descending (top -> bottom), then X ascending (left -> right)
-    lines.sort((a, b) => b.y - a.y);
-    const reconstructed = lines
-      .map((line) =>
-        line.items
-          .sort((a, b) => a.x - b.x)
-          .map((item) => item.str)
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim()
-      )
-      .filter(Boolean)
-      .join('\n');
-
-    if (reconstructed) {
-      pageTexts.push(reconstructed);
+    return {
+      text: pageTexts.join('\n\n'),
+      links: Array.from(linkSet),
+    };
+  } catch (err) {
+    const name = err instanceof Error ? err.name : '';
+    const msg = err instanceof Error ? err.message : '';
+    if (name === 'PasswordException' || /password/i.test(msg)) {
+      throw new Error(
+        'This PDF is password-protected. Unlock or export an unprotected PDF/DOCX and try again.'
+      );
+    }
+    if (name === 'InvalidPDFException' || /invalid pdf/i.test(msg)) {
+      throw new Error(
+        'This file does not appear to be a valid PDF. Try re-exporting it or uploading a .docx/.txt resume.'
+      );
+    }
+    throw err;
+  } finally {
+    if (pdf) {
+      await pdf.destroy().catch(() => {});
     }
   }
-
-  return {
-    text: pageTexts.join('\n\n'),
-    links: Array.from(linkSet),
-  };
 }
 
 interface MammothApi {
@@ -167,7 +257,7 @@ async function extractDocxDocument(file: File): Promise<ExtractedDoc> {
       const htmlResult = await convertToHtml({ arrayBuffer });
       const hrefMatches = htmlResult.value.matchAll(/href="((?:https?:\/\/|mailto:)[^"]+)"/gi);
       for (const match of hrefMatches) {
-        if (match[1]) linkSet.add(match[1].trim());
+        if (match[1]) linkSet.add(decodeHtmlEntities(match[1].trim()));
       }
     } catch {
       // Raw text is already available
@@ -299,6 +389,10 @@ function parseCVLocally(rawText: string, links: string[]): Omit<CVParseResult, '
 }
 
 export async function parseCVFile(file: File): Promise<CVParseResult> {
+  if (file.size > MAX_CV_BYTES) {
+    throw new Error('Resume file exceeds the 10 MB limit. Please upload a smaller PDF, DOCX, or TXT file.');
+  }
+
   const lower = file.name.toLowerCase();
   let doc: ExtractedDoc;
 
