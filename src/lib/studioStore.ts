@@ -65,6 +65,8 @@ export interface StudioSessionState {
   selectedTemplateId: string;
   /** Unmodified snapshot of the chosen template (for Original vs. Customized compare) */
   baseDocument: LayoutDocument | null;
+  /** Opt-in flag for AI-enhanced CV parsing (local-only is default) */
+  aiCvEnhancementEnabled?: boolean;
   /** Live customized LayoutDocument */
   activeDocument: LayoutDocument | null;
   updatedAt: number;
@@ -281,8 +283,14 @@ export function loadStudioState(): StudioSessionState {
   }
 }
 
-export function saveStudioState(state: StudioSessionState): void {
-  if (typeof window === 'undefined') return;
+let lastStorageError: string | null = null;
+
+export function getLastStorageError(): string | null {
+  return lastStorageError;
+}
+
+export function saveStudioState(state: StudioSessionState): boolean {
+  if (typeof window === 'undefined') return true;
   try {
     const payload: StudioSessionState = {
       ...state,
@@ -290,9 +298,39 @@ export function saveStudioState(state: StudioSessionState): void {
       updatedAt: Date.now(),
     };
     window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore storage quota or private-mode errors
+    lastStorageError = null;
+    return true;
+  } catch (err) {
+    const isQuota = err instanceof DOMException && err.name === 'QuotaExceededError';
+    lastStorageError = isQuota
+      ? 'Browser storage is full — delete old drafts or clear session data to save changes.'
+      : 'Unable to persist workspace in this browser mode.';
+    return false;
   }
+}
+
+export function clearStudioSessionData(): StudioSessionState {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }
+  lastStorageError = null;
+  return createEmptyStudioState();
+}
+
+export function subscribeStudioState(
+  listener: (next: StudioSessionState) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== SESSION_STORAGE_KEY) return;
+    listener(loadStudioState());
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
 }
 
 export function updateStudioState(
