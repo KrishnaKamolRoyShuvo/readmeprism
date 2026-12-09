@@ -5,7 +5,17 @@ import {
   type ProfileData,
   type ProjectItem,
 } from './types';
-import type { LayoutDocument } from './layoutTypes';
+import {
+  DEFAULT_TYPOGRAPHY,
+  WIDGET_CATALOG,
+  type LayoutDocument,
+  type LayoutRow,
+  type RowLayoutKind,
+  type StudioPalette,
+  type WidgetNode,
+  type WidgetType,
+} from './layoutTypes';
+import { sanitizeHref, sanitizePalette } from './sanitize';
 
 export interface CvMergeToggles {
   bio: boolean;
@@ -112,22 +122,160 @@ export function createEmptyStudioState(): StudioSessionState {
   };
 }
 
+const DEFAULT_SAFE_PALETTE: StudioPalette = {
+  canvasBg: '#090D16',
+  cardBg: '#111827',
+  border: '#263147',
+  text: '#F1F5F9',
+  muted: '#94A3B8',
+  primary: '#38BDF8',
+  accent: '#2DD4BF',
+  badgeLabelBg: '#1E293B',
+  accentMode: 'gradient',
+  gradientAngle: 135,
+};
+
+const VALID_ROW_LAYOUTS = new Set<RowLayoutKind>(['full', '50-50', '60-40', '40-60']);
+const VALID_WIDGET_TYPES = new Set<string>(Object.keys(WIDGET_CATALOG));
+
+function clampNumber(val: unknown, min: number, max: number, fallback: number): number {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function sanitizeWidgetNode(raw: unknown): WidgetNode | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const w = raw as Partial<WidgetNode>;
+  if (!w.type || !VALID_WIDGET_TYPES.has(String(w.type))) return null;
+  const widgetType = w.type as WidgetType;
+  return {
+    ...w,
+    id: String(w.id || `w-${widgetType}-${Math.random().toString(36).slice(2, 7)}`).slice(0, 64),
+    type: widgetType,
+    variant: String(w.variant || WIDGET_CATALOG[widgetType].defaultVariant).slice(0, 48),
+    title: typeof w.title === 'string' ? w.title.slice(0, 120) : undefined,
+    customText: typeof w.customText === 'string' ? w.customText.slice(0, 600) : undefined,
+    maxItems:
+      w.maxItems !== undefined
+        ? Math.round(clampNumber(w.maxItems, 1, 24, 16))
+        : undefined,
+  };
+}
+
+export function sanitizeLayoutDocument(doc: LayoutDocument | null | undefined): LayoutDocument | null {
+  if (!doc || typeof doc !== 'object') return null;
+  const rawRows = Array.isArray(doc.rows) ? doc.rows : [];
+  const rows: LayoutRow[] = [];
+
+  for (const r of rawRows) {
+    if (!r || typeof r !== 'object') continue;
+    const rawSlots = Array.isArray(r.slots) ? r.slots : [];
+    const slots = rawSlots.map(sanitizeWidgetNode).filter((s): s is WidgetNode => s !== null);
+    if (slots.length === 0) continue;
+    const layout: RowLayoutKind = VALID_ROW_LAYOUTS.has(r.layout) ? r.layout : 'full';
+    rows.push({
+      id: String(r.id || `row-${rows.length + 1}`).slice(0, 64),
+      layout: slots.length === 1 ? 'full' : layout,
+      slots: slots.slice(0, 2),
+    });
+  }
+
+  const typo = doc.typography ?? DEFAULT_TYPOGRAPHY;
+  const anim = doc.animation ?? {
+    enabled: true,
+    speed: 'normal',
+    borderEffect: 'gradient-shimmer',
+    textEffect: 'soft-reveal',
+    backgroundEffect: 'aurora-orbs',
+  };
+
+  return {
+    ...doc,
+    id: String(doc.id || 'doc-custom').slice(0, 80),
+    name: String(doc.name || 'Custom README').slice(0, 100),
+    templateId: String(doc.templateId || 'bento-obsidian-prism').slice(0, 80),
+    surfaceMode: doc.surfaceMode === 'light' ? 'light' : 'dark',
+    exportDualTheme: Boolean(doc.exportDualTheme),
+    alignment: doc.alignment === 'center' ? 'center' : 'left',
+    palette: sanitizePalette(doc.palette, DEFAULT_SAFE_PALETTE),
+    typography: {
+      ...DEFAULT_TYPOGRAPHY,
+      ...typo,
+      fontScale: clampNumber(typo.fontScale, 0.85, 1.25, DEFAULT_TYPOGRAPHY.fontScale),
+      lineHeight: clampNumber(typo.lineHeight, 1.2, 2.0, DEFAULT_TYPOGRAPHY.lineHeight),
+      letterSpacing: clampNumber(typo.letterSpacing, -0.5, 3.0, DEFAULT_TYPOGRAPHY.letterSpacing),
+      wordSpacing: clampNumber(typo.wordSpacing, 0, 6.0, DEFAULT_TYPOGRAPHY.wordSpacing),
+      sectionGap: Math.round(clampNumber(typo.sectionGap, 8, 36, DEFAULT_TYPOGRAPHY.sectionGap)),
+      cardRadius: Math.round(clampNumber(typo.cardRadius, 0, 28, DEFAULT_TYPOGRAPHY.cardRadius)),
+    },
+    animation: {
+      ...anim,
+      enabled: Boolean(anim.enabled),
+      borderWidth: clampNumber(anim.borderWidth, 1, 6, 1.8),
+      borderRadius: Math.round(clampNumber(anim.borderRadius, 0, 28, typo.cardRadius ?? 12)),
+    },
+    rows,
+  };
+}
+
+export function sanitizeProfilePatch(
+  patch: Partial<ProfileData> | null | undefined
+): Partial<ProfileData> | null {
+  if (!patch || typeof patch !== 'object') return null;
+  const clean: Partial<ProfileData> = { ...patch };
+
+  if (typeof clean.portfolio === 'string') {
+    clean.portfolio = clean.portfolio.trim() ? sanitizeHref(clean.portfolio, { allowMailto: false }) : '';
+  }
+  if (typeof clean.linkedin === 'string') {
+    clean.linkedin = clean.linkedin.trim() ? sanitizeHref(clean.linkedin, { allowMailto: false }) : '';
+  }
+  if (typeof clean.twitter === 'string') {
+    clean.twitter = clean.twitter.trim() ? sanitizeHref(clean.twitter, { allowMailto: false }) : '';
+  }
+  if (Array.isArray(clean.projects)) {
+    clean.projects = clean.projects.slice(0, 12).map((p) => ({
+      ...p,
+      url: typeof p.url === 'string' && p.url.trim() ? sanitizeHref(p.url, { allowMailto: false }) : '',
+      demoUrl:
+        typeof p.demoUrl === 'string' && p.demoUrl.trim()
+          ? sanitizeHref(p.demoUrl, { allowMailto: false })
+          : '',
+    }));
+  }
+  return clean;
+}
+
+export function migrateStudioState(raw: unknown): StudioSessionState {
+  if (!raw || typeof raw !== 'object') return createEmptyStudioState();
+  const parsed = raw as Partial<StudioSessionState> & { version?: number };
+  if (parsed.version !== 2 && parsed.version !== 1) {
+    return createEmptyStudioState();
+  }
+
+  return {
+    ...createEmptyStudioState(),
+    ...parsed,
+    version: 2,
+    githubPatch: sanitizeProfilePatch(parsed.githubPatch),
+    cvPatch: sanitizeProfilePatch(parsed.cvPatch),
+    manualPatch: sanitizeProfilePatch(parsed.manualPatch) ?? {},
+    cvToggles: {
+      ...DEFAULT_CV_TOGGLES,
+      ...(parsed.cvToggles || {}),
+    },
+    baseDocument: sanitizeLayoutDocument(parsed.baseDocument),
+    activeDocument: sanitizeLayoutDocument(parsed.activeDocument),
+  };
+}
+
 export function loadStudioState(): StudioSessionState {
   if (typeof window === 'undefined') return createEmptyStudioState();
   try {
     const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return createEmptyStudioState();
-    const parsed = JSON.parse(raw) as Partial<StudioSessionState>;
-    if (!parsed || parsed.version !== 2) return createEmptyStudioState();
-    return {
-      ...createEmptyStudioState(),
-      ...parsed,
-      cvToggles: {
-        ...DEFAULT_CV_TOGGLES,
-        ...(parsed.cvToggles || {}),
-      },
-      manualPatch: parsed.manualPatch || {},
-    };
+    return migrateStudioState(JSON.parse(raw));
   } catch {
     return createEmptyStudioState();
   }
@@ -474,18 +622,12 @@ export function exportStudioConfigJson(state: StudioSessionState): void {
 }
 
 export function parseImportedStudioConfig(rawJson: string): StudioSessionState {
-  const parsed = JSON.parse(rawJson) as Partial<StudioSessionState>;
-  if (!parsed || parsed.version !== 2) {
+  const parsed = JSON.parse(rawJson) as Partial<StudioSessionState> | null;
+  if (!parsed || (parsed.version !== 2 && parsed.version !== 1)) {
     throw new Error('Invalid .readmeprism.json file. Please choose a config exported from ReadmePrism.');
   }
   return {
-    ...createEmptyStudioState(),
-    ...parsed,
-    cvToggles: {
-      ...DEFAULT_CV_TOGGLES,
-      ...(parsed.cvToggles || {}),
-    },
-    manualPatch: parsed.manualPatch || {},
+    ...migrateStudioState(parsed),
     updatedAt: Date.now(),
   };
 }
