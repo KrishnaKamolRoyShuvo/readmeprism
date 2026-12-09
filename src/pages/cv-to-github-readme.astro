@@ -5,7 +5,9 @@ const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
 
-const siteRoot = 'https://krishnakamolroyshuvo.github.io/readmeprism/';
+const siteRoot = Astro.site
+  ? new URL(base, Astro.site).toString()
+  : 'https://krishnakamolroyshuvo.github.io/readmeprism/';
 
 const cvFaqs = [
   {
@@ -14,7 +16,7 @@ const cvFaqs = [
   },
   {
     q: 'Does my CV ever get uploaded to a cloud server or AI API?',
-    a: 'No. Extraction runs 100% locally in your browser tab using client-side JavaScript (PDF.js and Mammoth). Your personal details, email, and phone number never leave your device.',
+    a: 'No by default. Extraction runs 100% locally in your browser using client-side JavaScript (PDF.js and Mammoth). Your resume text stays on your device unless you explicitly opt into "Enhance CV with Free AI", which sends text (never stored) to refine extraction.',
   },
   {
     q: 'Can I combine my CV with my GitHub username?',
@@ -145,7 +147,7 @@ const schemas = [
           Zero Cloud Storage
         </h2>
         <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
-          Everything runs inside your local browser memory. Close the tab and your resume data is gone—no accounts, no tracking, and no third-party AI prompts.
+          Parsing runs locally in your browser by default, and your workspace is saved only in local browser storage so reloads keep your work. Click "Clear Session Data" anytime to wipe it.
         </p>
       </article>
     </div>

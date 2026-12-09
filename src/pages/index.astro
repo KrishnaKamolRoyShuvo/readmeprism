@@ -6,7 +6,9 @@ const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
 
-const siteRoot = 'https://krishnakamolroyshuvo.github.io/readmeprism/';
+const siteRoot = Astro.site
+  ? new URL(base, Astro.site).toString()
+  : 'https://krishnakamolroyshuvo.github.io/readmeprism/';
 
 const faqs = [
   {
@@ -15,7 +17,7 @@ const faqs = [
   },
   {
     q: 'Is my PDF, DOCX resume, or uploaded photo/GIF stored on a server?',
-    a: 'No. Uploaded images and GIFs stay 100% inside your browser’s local IndexedDB vault, and resumes are parsed privately without requiring an account or login. Everything bundles directly into your downloaded ZIP.',
+    a: 'No. Uploaded images and GIFs stay 100% inside your browser’s local IndexedDB vault, and resumes are parsed locally in your browser by default (with an optional opt-in AI enhancement toggle). Your workspace stays in local browser storage until you click "Clear Session Data".',
   },
   {
     q: 'Does ReadmePrism add visible watermarks or forced credits to my profile?',
