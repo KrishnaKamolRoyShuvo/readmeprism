@@ -291,7 +291,8 @@ export default function TemplatePreviewView() {
       await downloadReadmeZip(
         activeBundle,
         combinedProfile.username || 'developer',
-        combinedProfile.name
+        combinedProfile.name,
+        studio
       );
     } catch (err) {
       const friendly = formatFriendlyError(err, 'export');

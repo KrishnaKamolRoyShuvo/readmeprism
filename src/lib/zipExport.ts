@@ -1,29 +1,48 @@
 import JSZip from 'jszip';
 import type { GeneratedBundle } from './svgEngine';
+import type { StudioSessionState } from './studioStore';
 
 export interface ExportableBundle extends GeneratedBundle {
   binaryAssets?: Record<string, Uint8Array>;
 }
 
+const SAFE_ASSET_PATH_RE = /^assets\/[a-zA-Z0-9._-]+$/;
+
+function escapeGuideTableCell(input: string): string {
+  return String(input || '')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n+/g, ' ')
+    .trim();
+}
+
 export async function downloadReadmeZip(
   bundle: ExportableBundle,
   username: string,
-  displayName?: string
+  displayName?: string,
+  studioState?: StudioSessionState
 ): Promise<string> {
   const zip = new JSZip();
 
   zip.file('README.md', bundle.readmeMarkdown);
 
-  const svgAssetPaths = Object.keys(bundle.assets || {}).sort();
+  const svgAssetPaths = Object.keys(bundle.assets || {})
+    .filter((p) => SAFE_ASSET_PATH_RE.test(p))
+    .sort();
   svgAssetPaths.forEach((filepath) => {
     zip.file(filepath, bundle.assets[filepath]);
   });
 
   const binaryMap = bundle.binaryAssets ?? {};
-  const binaryAssetPaths = Object.keys(binaryMap).sort();
+  const binaryAssetPaths = Object.keys(binaryMap)
+    .filter((p) => SAFE_ASSET_PATH_RE.test(p))
+    .sort();
   binaryAssetPaths.forEach((filepath) => {
     zip.file(filepath, binaryMap[filepath], { binary: true });
   });
+
+  if (studioState) {
+    zip.file('readmeprism-config.json', JSON.stringify(studioState, null, 2));
+  }
 
   const allAssetPaths = [...svgAssetPaths, ...binaryAssetPaths].sort();
   const hasAssets = allAssetPaths.length > 0;
@@ -31,7 +50,9 @@ export async function downloadReadmeZip(
   const cleanUser = username.trim().replace(/^@/, '').replace(/[^a-zA-Z0-9-]/g, '');
   const hasRealUser = cleanUser.length > 0;
   const targetUser = hasRealUser ? cleanUser : 'your-github-username';
-  const authorName = (displayName || '').trim() || (hasRealUser ? cleanUser : 'Your Name');
+  const authorName = escapeGuideTableCell(
+    (displayName || '').trim() || (hasRealUser ? cleanUser : 'Your Name')
+  );
 
   const githubOrigin = 'https://' + 'github.com';
   const profileUrl = `${githubOrigin}/${targetUser}`;
@@ -76,8 +97,8 @@ Unzip this archive on your computer first. Do **not** upload the \`.zip\` file i
 
 \`\`\`text
 ${targetUser.toLowerCase()}-github-readme/
-├── README.md          <-- Your main GitHub profile file (upload to repo root)
-├── HOW-TO-UPLOAD.md   <-- This guide (optional, you do not need to upload it)
+├── README.md              <-- Your main GitHub profile file (upload to repo root)
+├── HOW-TO-UPLOAD.md       <-- This guide (optional, you do not need to upload it)${studioState ? '\n├── readmeprism-config.json <-- Re-import into ReadmePrism anytime to refresh stats' : ''}
 ${assetTreeLines}
 \`\`\`
 
