@@ -1,6 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Flame, Gamepad2, Sparkles, X } from 'lucide-react';
+
+const LazyDotLottie = lazy(() =>
+  import('@lottiefiles/dotlottie-react').then((m) => ({ default: m.DotLottieReact }))
+);
+
+const DISMISSED_KEY = 'readmeprism-spark-dismissed';
 
 interface InteractiveBackgroundProps {
   base: string;
@@ -138,18 +143,38 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const targetCount = Math.min(74, Math.max(30, Math.floor((width * height) / 21000)));
+      const targetCount = Math.min(42, Math.max(24, Math.floor((width * height) / 32000)));
       particles.length = 0;
       for (let i = 0; i < targetCount; i++) {
         particles.push(spawnParticle(false, i));
       }
     };
 
+    try {
+      if (window.sessionStorage.getItem(DISMISSED_KEY) === '1') {
+        stateRef.current.dismissed = true;
+        setDismissed(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    const isWorkspacePage = /\/(customize|preview)\//.test(window.location.pathname);
+
     const onPointerMove = (e: PointerEvent) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
-      mouse.active = true;
-      stateRef.current.lastMoveAt = performance.now();
+      const target = e.target as Element | null;
+      const overInteractiveUi = Boolean(
+        target &&
+          target.closest(
+            'button, a, input, textarea, select, [role="button"], .prism-card, header, nav, svg'
+          )
+      );
+      mouse.active = !overInteractiveUi;
+      if (!overInteractiveUi) {
+        stateRef.current.lastMoveAt = performance.now();
+      }
     };
 
     const onPointerLeave = () => {
@@ -192,7 +217,7 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
       lastFrameTime = now;
 
       if (document.hidden) {
-        rafId = requestAnimationFrame(render);
+        rafId = 0;
         return;
       }
 
@@ -201,8 +226,8 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
 
       const st = stateRef.current;
 
-      // Track 15 seconds of continuous catching (paused while modal is open or permanently dismissed)
-      if (!st.dismissed && st.gameUnlocked && !st.nudgeOpen) {
+      // Track 15 seconds of continuous catching (never interrupt /customize/ or /preview/ editing)
+      if (!st.dismissed && !isWorkspacePage && st.gameUnlocked && !st.nudgeOpen) {
         const recentlyMoved = now - st.lastMoveAt < 1200;
         const recentlyCaught = now - st.lastCatchAt < 3500;
         if (recentlyMoved && recentlyCaught) {
@@ -358,8 +383,11 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
 
         for (let j = i + 1; j < particles.length; j++) {
           const q = particles[j];
-          const d = Math.hypot(p.x - q.x, p.y - q.y);
-          if (d < 110) {
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < 12100) {
+            const d = Math.sqrt(dSq);
             const lineAlpha = (1 - d / 110) * (isDark ? 0.13 : 0.1) * Math.min(p.fadeIn, q.fadeIn);
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
@@ -398,9 +426,17 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
     resize();
     rafId = requestAnimationFrame(render);
 
+    const onVisibilityChange = () => {
+      if (!document.hidden && !prefersReduced && !rafId) {
+        lastFrameTime = performance.now();
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -409,6 +445,7 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
@@ -426,7 +463,21 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
     setDismissed(true);
     setGameActive(false);
     setShowNudge(false);
+    try {
+      window.sessionStorage.setItem(DISMISSED_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
   };
+
+  useEffect(() => {
+    if (!showNudge) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleBackToWork();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showNudge]);
 
   const rank = getRank(score);
   const progressPct = Math.min(100, Math.round((score / rank.next) * 100));
@@ -504,18 +555,23 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
           role="dialog"
           aria-modal="true"
           aria-labelledby="focus-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleBackToWork();
+          }}
           className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#F6F8FA]/65 dark:bg-[#0D1117]/75 backdrop-blur-md transition-all duration-300"
         >
           <div className="w-full max-w-md p-[1.5px] rounded-3xl bg-gradient-to-br from-[#6366F1] via-[#818CF8]/70 to-[#10B981] shadow-[0_24px_70px_rgba(13,17,23,0.45)]">
             <div className="rounded-[22.5px] bg-white dark:bg-[#161B22] px-6 py-7 sm:px-8 sm:py-8 text-center">
-              {/* Frog Lottie Centerpiece */}
+              {/* Frog Lottie Centerpiece (lazy-loaded only when modal opens) */}
               <div className="mx-auto mb-3 w-36 h-36 rounded-2xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] flex items-center justify-center overflow-hidden">
-                <DotLottieReact
-                  src={`${base}lottie/frog.lottie`}
-                  loop
-                  autoplay
-                  className="w-32 h-32"
-                />
+                <Suspense fallback={<div className="w-12 h-12 rounded-full bg-[#6366F1]/20 animate-pulse" />}>
+                  <LazyDotLottie
+                    src={`${base}lottie/frog.lottie`}
+                    loop
+                    autoplay
+                    className="w-32 h-32"
+                  />
+                </Suspense>
               </div>
 
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono text-[11px] font-bold tracking-wider bg-[#10B981]/12 dark:bg-[#34D399]/15 text-[#10B981] dark:text-[#34D399] mb-3">
