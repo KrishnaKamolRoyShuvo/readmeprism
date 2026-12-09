@@ -69,10 +69,15 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&gt;/gi, '>');
 }
 
+export interface CVParseOptions {
+  useAI?: boolean;
+}
+
 export interface CVParseResult {
   patch: Partial<ProfileData>;
   extractedSummary: string[];
   source: 'ai' | 'local';
+  fallbackReason?: string;
 }
 
 interface ExtractedDoc {
@@ -193,10 +198,10 @@ async function extractPdfDocument(file: File): Promise<ExtractedDoc> {
   pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
 
   const buffer = await file.arrayBuffer();
-  let pdf: Awaited<ReturnType<typeof pdfjsLib.getDocument>['promise']> | null = null;
+  const loadingTask = pdfjsLib.getDocument({ data: buffer });
 
   try {
-    pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const pdf = await loadingTask.promise;
     const pageTexts: string[] = [];
     const linkSet = new Set<string>();
 
@@ -290,9 +295,7 @@ async function extractPdfDocument(file: File): Promise<ExtractedDoc> {
     }
     throw err;
   } finally {
-    if (pdf) {
-      await pdf.destroy().catch(() => {});
-    }
+    await loadingTask.destroy().catch(() => {});
   }
 }
 
@@ -663,7 +666,18 @@ function parseCVLocally(rawText: string, links: string[]): Omit<CVParseResult, '
   return { patch, extractedSummary };
 }
 
-export async function parseCVFile(file: File): Promise<CVParseResult> {
+function scrubSensitivePhoneNumbers(text: string): string {
+  return text.replace(
+    /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)\d{3}[\s.-]?\d{4}/g,
+    '[PHONE]'
+  );
+}
+
+export async function parseCVFile(
+  file: File,
+  options: CVParseOptions = {}
+): Promise<CVParseResult> {
+  const { useAI = false } = options;
   if (file.size > MAX_CV_BYTES) {
     throw new Error('Resume file exceeds the 10 MB limit. Please upload a smaller PDF, DOCX, or TXT file.');
   }
@@ -689,12 +703,19 @@ export async function parseCVFile(file: File): Promise<CVParseResult> {
     );
   }
 
-  // Always compute deterministic local baseline first (captures exact mailto/URLs reliably)
+  // Always compute deterministic local baseline first (captures exact mailto/URLs/sections reliably)
   const local = parseCVLocally(doc.text, doc.links);
 
-  // Try Gemini AI extraction via Cloudflare Worker, merging any local deterministic links AI missed
+  if (!useAI) {
+    return {
+      ...local,
+      source: 'local',
+    };
+  }
+
+  // Opt-in AI extraction via Cloudflare Worker (scrub phone numbers first)
   try {
-    const ai = await parseCVWithAI(doc.text, doc.links);
+    const ai = await parseCVWithAI(scrubSensitivePhoneNumbers(doc.text), doc.links);
     const mergedPatch: Partial<ProfileData> = {
       ...local.patch,
       ...ai.patch,
@@ -702,8 +723,17 @@ export async function parseCVFile(file: File): Promise<CVParseResult> {
       username: ai.patch.username || local.patch.username,
       linkedin: ai.patch.linkedin || local.patch.linkedin,
       portfolio: ai.patch.portfolio || local.patch.portfolio,
+      twitter: ai.patch.twitter || local.patch.twitter,
       skills:
         ai.patch.skills && ai.patch.skills.length > 0 ? ai.patch.skills : local.patch.skills,
+      projects:
+        ai.patch.projects && ai.patch.projects.length > 0
+          ? ai.patch.projects
+          : local.patch.projects,
+      journey:
+        ai.patch.journey && ai.patch.journey.length > 0
+          ? ai.patch.journey
+          : local.patch.journey,
     };
 
     const summary =
@@ -718,6 +748,8 @@ export async function parseCVFile(file: File): Promise<CVParseResult> {
     return {
       ...local,
       source: 'local',
+      fallbackReason:
+        'AI enhancement was unavailable right now, so high-accuracy local browser parsing was used instead.',
     };
   }
 }
