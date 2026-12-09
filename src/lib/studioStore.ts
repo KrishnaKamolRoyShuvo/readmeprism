@@ -360,25 +360,32 @@ function applyCvWithToggles(
   // Basic identity fill only if missing on base
   if (!next.name.trim() && cv.name?.trim()) next.name = cv.name.trim();
   if (!next.username.trim() && cv.username?.trim()) next.username = cv.username.trim();
-  if (!next.location.trim() && cv.location?.trim()) next.location = cv.location.trim();
 
   if (toggles.headline) {
     if (cv.roleCustom?.trim()) {
       next.rolePreset = cv.rolePreset || 'Other';
       next.roleCustom = cv.roleCustom.trim();
+    } else if (cv.rolePreset?.trim()) {
+      next.rolePreset = cv.rolePreset.trim();
     }
     if (cv.statusCustom?.trim()) {
       next.statusPreset = cv.statusPreset || 'Other';
       next.statusCustom = cv.statusCustom.trim();
+    } else if (cv.statusPreset?.trim()) {
+      next.statusPreset = cv.statusPreset.trim();
     }
     if (cv.focusArea?.trim()) {
       next.focusArea = cv.focusArea.trim();
     }
   }
 
-  if (toggles.education && cv.educationCustom?.trim()) {
-    next.educationPreset = cv.educationPreset || 'Other';
-    next.educationCustom = cv.educationCustom.trim();
+  if (toggles.education) {
+    if (cv.educationCustom?.trim()) {
+      next.educationPreset = cv.educationPreset || 'Other';
+      next.educationCustom = cv.educationCustom.trim();
+    } else if (cv.educationPreset?.trim()) {
+      next.educationPreset = cv.educationPreset.trim();
+    }
   }
 
   if (toggles.bio && cv.bio?.trim()) {
@@ -398,8 +405,8 @@ function applyCvWithToggles(
   }
 
   if (toggles.projects && Array.isArray(cv.projects) && cv.projects.length > 0) {
-    // Prefer CV curated projects blended cleanly with GitHub top repos
-    next.projects = mergeUniqueProjects(next.projects, cv.projects);
+    // Prefer CV curated projects first so they aren't pushed past maxItems by GitHub repos
+    next.projects = mergeUniqueProjects(cv.projects, next.projects);
   }
 
   if (toggles.journey && Array.isArray(cv.journey) && cv.journey.length > 0) {
@@ -440,13 +447,9 @@ export function resolveStudioProfile(
   }
 
   if (mode === 'cv-only') {
-    const cvApplied = state.cvPatch
+    return state.cvPatch
       ? applyCvWithToggles(base, state.cvPatch, DEFAULT_CV_TOGGLES)
       : base;
-    return {
-      ...cvApplied,
-      ...deepClone(state.manualPatch || {}),
-    };
   }
 
   // 'combined': GitHub snapshot -> toggled CV enrichments -> manual Studio edits
@@ -510,9 +513,13 @@ export function summarizeCvAdditions(
     return key !== '::' && !ghJourney.has(key);
   }).length;
 
-  const addedEducation = Boolean(cvPatch.educationCustom?.trim());
+  const addedEducation = Boolean(
+    cvPatch.educationCustom?.trim() || cvPatch.educationPreset?.trim()
+  );
   const addedBio = Boolean(cvPatch.bio?.trim());
-  const addedHeadline = Boolean(cvPatch.roleCustom?.trim());
+  const addedHeadline = Boolean(
+    cvPatch.roleCustom?.trim() || cvPatch.rolePreset?.trim()
+  );
 
   let addedContactCount = 0;
   if (cvPatch.email?.trim() && !githubPatch?.email?.trim()) addedContactCount += 1;
