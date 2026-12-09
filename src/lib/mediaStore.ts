@@ -9,6 +9,8 @@ export interface StoredMediaRecord {
   ref: MediaAssetRef;
   dataUrl: string;
   createdAt: number;
+  persisted?: boolean;
+  storageWarning?: string;
 }
 
 export interface SaveMediaOptions {
@@ -44,6 +46,7 @@ const MIME_TO_EXT: Record<string, string> = {
 
 // Safe in-memory fallback when IndexedDB is unavailable (SSR or restricted private mode)
 const memoryFallback = new Map<string, StoredMediaRecord>();
+let dbPromise: Promise<IDBDatabase | null> | null = null;
 
 function hasIndexedDB(): boolean {
   return typeof window !== 'undefined' && typeof window.indexedDB !== 'undefined';
@@ -51,8 +54,9 @@ function hasIndexedDB(): boolean {
 
 function openVaultDB(): Promise<IDBDatabase | null> {
   if (!hasIndexedDB()) return Promise.resolve(null);
+  if (dbPromise) return dbPromise;
 
-  return new Promise((resolve) => {
+  dbPromise = new Promise((resolve) => {
     try {
       const req = window.indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = () => {
@@ -61,12 +65,32 @@ function openVaultDB(): Promise<IDBDatabase | null> {
           db.createObjectStore(STORE_NAME, { keyPath: 'ref.id' });
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        db.onclose = () => {
+          dbPromise = null;
+        };
+        resolve(db);
+      };
+      req.onerror = () => {
+        dbPromise = null;
+        resolve(null);
+      };
+      req.onblocked = () => {
+        dbPromise = null;
+        resolve(null);
+      };
     } catch {
+      dbPromise = null;
       resolve(null);
     }
   });
+
+  return dbPromise;
 }
 
 function generateMediaId(purpose: MediaPurpose): string {
@@ -165,12 +189,19 @@ async function optimizeStaticRaster(
 
   ctx.drawImage(img, 0, 0, targetW, targetH);
 
-  // Preserve alpha channel for PNG; compress JPEG/WebP cleanly
-  const outMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+  // Preserve alpha channel for PNG and WebP; compress JPEG cleanly
+  const outMime =
+    file.type === 'image/png'
+      ? 'image/png'
+      : file.type === 'image/webp'
+        ? 'image/webp'
+        : 'image/jpeg';
   const outDataUrl =
     outMime === 'image/png'
       ? canvas.toDataURL('image/png')
-      : canvas.toDataURL('image/jpeg', 0.88);
+      : outMime === 'image/webp'
+        ? canvas.toDataURL('image/webp', 0.9)
+        : canvas.toDataURL('image/jpeg', 0.88);
 
   return {
     dataUrl: outDataUrl,
@@ -284,22 +315,40 @@ export async function saveMediaFile(
     ref,
     dataUrl,
     createdAt: Date.now(),
+    persisted: false,
   };
 
   memoryFallback.set(id, record);
 
   const db = await openVaultDB();
   if (db) {
-    await new Promise<void>((resolve) => {
+    const writeResult = await new Promise<{ persisted: boolean; quota: boolean }>((resolve) => {
       try {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).put(record);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      } catch {
-        resolve();
+        tx.oncomplete = () => resolve({ persisted: true, quota: false });
+        tx.onerror = () => {
+          const isQuota = tx.error?.name === 'QuotaExceededError';
+          resolve({ persisted: false, quota: isQuota });
+        };
+        tx.onabort = () => {
+          const isQuota = tx.error?.name === 'QuotaExceededError';
+          resolve({ persisted: false, quota: isQuota });
+        };
+      } catch (err) {
+        const isQuota = err instanceof DOMException && err.name === 'QuotaExceededError';
+        resolve({ persisted: false, quota: isQuota });
       }
     });
+    record.persisted = writeResult.persisted;
+    if (!writeResult.persisted) {
+      record.storageWarning = writeResult.quota
+        ? 'Browser storage is full — this media is active for this session only. Delete unused uploads to persist across reloads.'
+        : 'Private browsing restricted persistent storage — this media is active for this session only.';
+    }
+  } else {
+    record.storageWarning =
+      'IndexedDB is unavailable in this browser mode — this media is active for this session only.';
   }
 
   return record;
