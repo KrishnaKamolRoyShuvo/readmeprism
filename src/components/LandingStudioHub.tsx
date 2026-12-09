@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  RotateCcw,
   Sliders,
   Sparkles,
   Upload,
@@ -30,6 +31,7 @@ import {
   type GitHubUserSuggestion,
 } from '../lib/github';
 import { parseCVFile } from '../lib/cvParser';
+import { formatFriendlyError } from '../lib/errorMessages';
 import {
   createEmptyStudioState,
   hasUserImportedData,
@@ -50,14 +52,33 @@ export default function LandingStudioHub() {
   // GitHub search + autocomplete state
   const [ghInput, setGhInput] = useState('');
   const [suggestions, setSuggestions] = useState<GitHubUserSuggestion[]>([]);
+  const [searchErrorKind, setSearchErrorKind] = useState<'offline' | 'rate-limit' | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [ghLoading, setGhLoading] = useState(false);
-  const [ghFeedback, setGhFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [ghFeedback, setGhFeedback] = useState<{
+    type: 'ok' | 'err';
+    title?: string;
+    text: string;
+    canRetry?: boolean;
+  } | null>(null);
 
   // CV upload state
   const [cvLoading, setCvLoading] = useState(false);
-  const [cvFeedback, setCvFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [cvFeedback, setCvFeedback] = useState<{
+    type: 'ok' | 'err';
+    title?: string;
+    text: string;
+  } | null>(null);
   const cvInputRef = useRef<HTMLInputElement | null>(null);
+  const blurTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current !== null) {
+        window.clearTimeout(blurTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const loaded = loadStudioState();
@@ -76,6 +97,7 @@ export default function LandingStudioHub() {
     const trimmed = ghInput.trim();
     if (trimmed.length < 3 || trimmed.includes(' ')) {
       setSuggestions([]);
+      setSearchErrorKind(null);
       return;
     }
 
@@ -84,9 +106,10 @@ export default function LandingStudioHub() {
       searchGitHubSuggestions(trimmed, controller.signal)
         .then((res) => {
           setSuggestions(res.users.slice(0, 4));
+          setSearchErrorKind(res.errorKind ?? null);
         })
         .catch(() => {
-          // Ignore abort / network errors during typing
+          // Ignore abort errors during typing
         });
     }, 280);
 
@@ -138,9 +161,12 @@ export default function LandingStudioHub() {
         text: `Loaded @${res.patch.username || target} (${res.repoCount} repos · ${res.languageCount} tech signals). Every template below is now live with your data.`,
       });
     } catch (err) {
+      const friendly = formatFriendlyError(err, 'github');
       setGhFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Could not fetch GitHub profile.',
+        title: friendly.title,
+        text: friendly.message,
+        canRetry: friendly.canRetry,
       });
     } finally {
       setGhLoading(false);
@@ -152,13 +178,23 @@ export default function LandingStudioHub() {
     await runGitHubImport(ghInput);
   };
 
+  const handleToggleAiCv = (enabled: boolean) => {
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      aiCvEnhancementEnabled: enabled,
+    }));
+    setStudio(next);
+  };
+
   const handleCvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setCvLoading(true);
     setCvFeedback(null);
     try {
-      const parsed = await parseCVFile(file);
+      const parsed = await parseCVFile(file, {
+        useAI: Boolean(studio.aiCvEnhancementEnabled),
+      });
       const next = updateStudioState((prev) => ({
         ...prev,
         cvPatch: parsed.patch,
@@ -166,14 +202,20 @@ export default function LandingStudioHub() {
         cvImportedAt: Date.now(),
       }));
       setStudio(next);
+      const summaryText =
+        parsed.extractedSummary.slice(0, 4).join(', ') || file.name;
       setCvFeedback({
         type: 'ok',
-        text: `CV parsed (${parsed.source === 'ai' ? 'AI' : 'Local'}): ${parsed.extractedSummary.slice(0, 4).join(', ') || file.name}`,
+        text: parsed.fallbackReason
+          ? `CV parsed locally (${summaryText}). ${parsed.fallbackReason}`
+          : `CV parsed (${parsed.source === 'ai' ? 'AI-enhanced' : 'Local browser'}): ${summaryText}`,
       });
     } catch (err) {
+      const friendly = formatFriendlyError(err, 'cv');
       setCvFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Could not parse CV file.',
+        title: friendly.title,
+        text: friendly.message,
       });
     } finally {
       setCvLoading(false);
@@ -201,7 +243,7 @@ export default function LandingStudioHub() {
   return (
     <div className="max-w-7xl mx-auto space-y-12">
       {/* ==================== STAGE 1: HERO + ZERO-FRICTION DATA ENTRY ==================== */}
-      <section className="text-center space-y-6 pt-2">
+      <section id="builder" className="text-center space-y-6 pt-2 scroll-mt-24">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] border border-[#6366F1]/25">
           <Sparkles className="w-3.5 h-3.5" />
           <span>100% Free · Live GitHub GraphQL Telemetry · Pure-SVG Motion · Zero Watermarks</span>
@@ -226,7 +268,10 @@ export default function LandingStudioHub() {
                 type="text"
                 value={ghInput}
                 onFocus={() => setShowSuggestions(true)}
-                onBlur={() => window.setTimeout(() => setShowSuggestions(false), 180)}
+                onBlur={() => {
+                  if (blurTimerRef.current !== null) window.clearTimeout(blurTimerRef.current);
+                  blurTimerRef.current = window.setTimeout(() => setShowSuggestions(false), 180);
+                }}
                 onChange={(e) => {
                   setGhInput(e.target.value);
                   setShowSuggestions(true);
@@ -236,30 +281,38 @@ export default function LandingStudioHub() {
                 className="w-full px-4 py-3 rounded-2xl text-sm bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
               />
 
-              {showSuggestions && suggestions.length > 0 && (
+              {showSuggestions && (suggestions.length > 0 || searchErrorKind) && (
                 <ul className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white dark:bg-[#161B22] shadow-xl overflow-hidden divide-y divide-[#D0D7DE]/60 dark:divide-[#30363D]/60">
-                  {suggestions.map((user) => (
-                    <li key={user.login}>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          runGitHubImport(user.login);
-                        }}
-                        className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117] transition cursor-pointer"
-                      >
-                        <img
-                          src={user.avatarUrl}
-                          alt={user.login}
-                          className="w-6 h-6 rounded-full"
-                        />
-                        <span className="text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3]">
-                          @{user.login}
-                        </span>
-                        <span className="ml-auto text-[10.5px] text-[#8B949E]">{user.type}</span>
-                      </button>
+                  {searchErrorKind && suggestions.length === 0 ? (
+                    <li className="px-3.5 py-2.5 text-xs text-[#656D76] dark:text-[#8B949E]">
+                      {searchErrorKind === 'rate-limit'
+                        ? 'GitHub search limit reached — type your exact username and click Load GitHub.'
+                        : 'Connection unavailable for suggestions — check your internet or upload a CV.'}
                     </li>
-                  ))}
+                  ) : (
+                    suggestions.map((user) => (
+                      <li key={user.login}>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            runGitHubImport(user.login);
+                          }}
+                          className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117] transition cursor-pointer"
+                        >
+                          <img
+                            src={user.avatarUrl}
+                            alt={user.login}
+                            className="w-6 h-6 rounded-full"
+                          />
+                          <span className="text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3]">
+                            @{user.login}
+                          </span>
+                          <span className="ml-auto text-[10.5px] text-[#8B949E]">{user.type}</span>
+                        </button>
+                      </li>
+                    ))
+                  )}
                 </ul>
               )}
             </div>
@@ -276,7 +329,7 @@ export default function LandingStudioHub() {
             <input
               ref={cvInputRef}
               type="file"
-              accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+              accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
               onChange={handleCvUpload}
               className="hidden"
             />
@@ -291,7 +344,22 @@ export default function LandingStudioHub() {
             </button>
           </form>
 
-          {/* Status & Enrichment Feedback */}
+          {/* Opt-in AI CV toggle + Status & Enrichment Feedback */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
+            <label className="inline-flex items-center gap-2 cursor-pointer text-[11.5px] text-[#656D76] dark:text-[#8B949E]">
+              <input
+                type="checkbox"
+                checked={Boolean(studio.aiCvEnhancementEnabled)}
+                onChange={(e) => handleToggleAiCv(e.target.checked)}
+                className="rounded border-[#D0D7DE] dark:border-[#30363D] accent-[#6366F1]"
+              />
+              <span>
+                Enhance CV with Free AI{' '}
+                <span className="text-[10.5px] opacity-80">(local-only by default; AI never stores text)</span>
+              </span>
+            </label>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
             <div className="flex flex-wrap items-center gap-2">
               {isPersonalized ? (
@@ -304,7 +372,7 @@ export default function LandingStudioHub() {
                 </span>
               ) : (
                 <span className="text-[#656D76] dark:text-[#8B949E]">
-                  Start with GitHub, upload a PDF/DOCX CV, or browse the live designs below first.
+                  Start with GitHub, upload a PDF/DOCX/TXT/MD CV, or browse the live designs below first.
                 </span>
               )}
 
@@ -328,32 +396,53 @@ export default function LandingStudioHub() {
           </div>
 
           {ghFeedback && (
-            <p
-              className={`text-xs font-medium px-1 ${
-                ghFeedback.type === 'ok'
-                  ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-rose-600 dark:text-rose-400'
-              }`}
-            >
-              {ghFeedback.text}
-            </p>
+            ghFeedback.type === 'ok' ? (
+              <p className="text-xs font-medium px-1 text-emerald-700 dark:text-emerald-400">
+                {ghFeedback.text}
+              </p>
+            ) : (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300"
+              >
+                <div>
+                  {ghFeedback.title && <span className="font-bold mr-1.5">{ghFeedback.title}:</span>}
+                  <span>{ghFeedback.text}</span>
+                </div>
+                {ghFeedback.canRetry && (
+                  <button
+                    type="button"
+                    disabled={ghLoading}
+                    onClick={() => runGitHubImport(ghInput)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold bg-rose-600 text-white hover:bg-rose-700 transition cursor-pointer shrink-0"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Retry</span>
+                  </button>
+                )}
+              </div>
+            )
           )}
           {cvFeedback && (
-            <p
-              className={`text-xs font-medium px-1 ${
-                cvFeedback.type === 'ok'
-                  ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-rose-600 dark:text-rose-400'
-              }`}
-            >
-              {cvFeedback.text}
-            </p>
+            cvFeedback.type === 'ok' ? (
+              <p className="text-xs font-medium px-1 text-emerald-700 dark:text-emerald-400">
+                {cvFeedback.text}
+              </p>
+            ) : (
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300"
+              >
+                {cvFeedback.title && <span className="font-bold mr-1.5">{cvFeedback.title}:</span>}
+                <span>{cvFeedback.text}</span>
+              </div>
+            )
           )}
         </div>
       </section>
 
       {/* ==================== STAGE 2: LIVE ANIMATED TEMPLATE CAROUSEL ==================== */}
-      <section id="builder" className="space-y-5">
+      <section className="space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1 min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC]">
