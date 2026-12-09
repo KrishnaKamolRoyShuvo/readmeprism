@@ -11,6 +11,7 @@ import {
   type WidgetNode,
 } from '../lib/layoutTypes';
 import { buildAssetZipPath, type StoredMediaRecord } from '../lib/mediaStore';
+import { sanitizeHref } from '../lib/sanitize';
 
 export interface LayoutCanvasPreviewProps {
   bundle: CompiledLayoutBundle;
@@ -115,32 +116,44 @@ function renderInlineTokens(
     }
 
     if (match[1] && match[2]) {
-      const href = decodeHtmlEntities(match[1]);
+      const href = sanitizeHref(decodeHtmlEntities(match[1]), {
+        allowMailto: true,
+        allowHash: true,
+      });
       const src = resolvePreviewSrc(decodeHtmlEntities(match[2]), mediaLookup);
       const alt = decodeHtmlEntities(match[3] || '');
       const isShield = src.includes('img.shields.io');
+      const imgEl = (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          className={
+            isShield
+              ? compact
+                ? 'h-[18px] w-auto'
+                : 'h-[24px] w-auto'
+              : 'w-full h-auto rounded-lg'
+          }
+        />
+      );
       nodes.push(
-        <a
-          key={`ai-${keyIdx++}`}
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-block transition-opacity hover:opacity-85"
-          onClick={(e) => compact && e.preventDefault()}
-        >
-          <img
-            src={src}
-            alt={alt}
-            loading="lazy"
-            className={
-              isShield
-                ? compact
-                  ? 'h-[18px] w-auto'
-                  : 'h-[24px] w-auto'
-                : 'w-full h-auto rounded-lg'
-            }
-          />
-        </a>
+        href ? (
+          <a
+            key={`ai-${keyIdx++}`}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block transition-opacity hover:opacity-85"
+            onClick={(e) => compact && e.preventDefault()}
+          >
+            {imgEl}
+          </a>
+        ) : (
+          <span key={`ai-${keyIdx++}`} className="inline-block">
+            {imgEl}
+          </span>
+        )
       );
     } else if (match[4]) {
       const src = resolvePreviewSrc(decodeHtmlEntities(match[4]), mediaLookup);
@@ -162,34 +175,51 @@ function renderInlineTokens(
         />
       );
     } else if (match[6]) {
-      const href = decodeHtmlEntities(match[6]);
+      const href = sanitizeHref(decodeHtmlEntities(match[6]), {
+        allowMailto: true,
+        allowHash: true,
+      });
       const label = decodeHtmlEntities(match[7] || '');
       nodes.push(
-        <a
-          key={`al-${keyIdx++}`}
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-semibold hover:underline"
-          style={{ color: palette.primary }}
-          onClick={(e) => compact && e.preventDefault()}
-        >
-          {label}
-        </a>
+        href ? (
+          <a
+            key={`al-${keyIdx++}`}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold hover:underline"
+            style={{ color: palette.primary }}
+            onClick={(e) => compact && e.preventDefault()}
+          >
+            {label}
+          </a>
+        ) : (
+          <span key={`al-${keyIdx++}`} className="font-semibold">
+            {label}
+          </span>
+        )
       );
     } else if (match[8] && match[9]) {
+      const safeMdHref = sanitizeHref(decodeHtmlEntities(match[9]), {
+        allowMailto: true,
+        allowHash: true,
+      });
       nodes.push(
-        <a
-          key={`ml-${keyIdx++}`}
-          href={match[9]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-bold hover:underline"
-          style={{ color: palette.primary }}
-          onClick={(e) => compact && e.preventDefault()}
-        >
-          {match[8]}
-        </a>
+        safeMdHref ? (
+          <a
+            key={`ml-${keyIdx++}`}
+            href={safeMdHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold hover:underline"
+            style={{ color: palette.primary }}
+            onClick={(e) => compact && e.preventDefault()}
+          >
+            {match[8]}
+          </a>
+        ) : (
+          <strong key={`ml-${keyIdx++}`}>{match[8]}</strong>
+        )
       );
     } else if (match[10]) {
       nodes.push(
@@ -456,10 +486,13 @@ export default function LayoutCanvasPreview({
           dangerouslySetInnerHTML={{ __html: inlineMarkup }}
         />
       );
+      const safeSlotHref = slot.href
+        ? sanitizeHref(slot.href, { allowMailto: true, allowHash: true })
+        : '';
       const svgNode =
-        slot.href && !editable && !compact ? (
+        safeSlotHref && !editable && !compact ? (
           <a
-            href={slot.href}
+            href={safeSlotHref}
             target="_blank"
             rel="noopener noreferrer"
             className="block transition-opacity hover:opacity-95"
