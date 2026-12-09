@@ -5,6 +5,7 @@ import {
   type StudioTemplateDefinition,
 } from './layoutTypes';
 import { deepClone } from './studioStore';
+import { EXTRA_STUDIO_TEMPLATES } from './studioTemplatePack';
 
 export interface TemplateCategoryInfo {
   id: StudioTemplateCategory;
@@ -1129,6 +1130,7 @@ export const STUDIO_TEMPLATES: StudioTemplateDefinition[] = [
       ],
     },
   },
+  ...EXTRA_STUDIO_TEMPLATES,
 ];
 
 export function getStudioTemplateById(id?: string | null): StudioTemplateDefinition {
