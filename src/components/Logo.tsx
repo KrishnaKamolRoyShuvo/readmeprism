@@ -35,7 +35,7 @@ export default function Logo({ variant = 'both', height = 36, animate = true }: 
       width={width}
       height={height}
       fill="none"
-      aria-label="ReadmePrism Logo"
+      aria-hidden="true"
       className="select-none overflow-visible"
     >
       <defs>

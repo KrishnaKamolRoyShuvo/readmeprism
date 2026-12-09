@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Menu, Moon, MousePointer2, Sun, X } from 'lucide-react';
 import Logo from './Logo';
+
+const CURSOR_PREF_KEY = 'readmeprism-custom-cursor';
 
 interface NavbarProps {
   base: string;
@@ -18,15 +20,38 @@ export default function Navbar({ base }: NavbarProps) {
   const [isDark, setIsDark] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [customCursorOn, setCustomCursorOn] = useState(true);
+  const [currentPath, setCurrentPath] = useState('');
+  const themeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains('dark'));
+    setCurrentPath(window.location.pathname);
+    try {
+      setCustomCursorOn(window.localStorage.getItem(CURSOR_PREF_KEY) !== 'off');
+    } catch {
+      setCustomCursorOn(true);
+    }
 
     const onScroll = () => setScrolled(window.scrollY > 14);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (themeTimerRef.current !== null) window.clearTimeout(themeTimerRef.current);
+    };
   }, []);
+
+  const toggleCustomCursor = () => {
+    const next = !customCursorOn;
+    setCustomCursorOn(next);
+    try {
+      window.localStorage.setItem(CURSOR_PREF_KEY, next ? 'on' : 'off');
+    } catch {
+      // Ignore private-mode errors
+    }
+    window.dispatchEvent(new Event('rp-cursor-toggle'));
+  };
 
   const toggleTheme = () => {
     const root = document.documentElement;
@@ -35,14 +60,19 @@ export default function Navbar({ base }: NavbarProps) {
     root.classList.add('rp-theme-switching');
     root.classList.toggle('dark', nextDark);
     setIsDark(nextDark);
-    localStorage.setItem('rp-theme', nextDark ? 'dark' : 'light');
+    try {
+      localStorage.setItem('rp-theme', nextDark ? 'dark' : 'light');
+    } catch {
+      // Ignore private-mode errors
+    }
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute('content', nextDark ? '#0D1117' : '#F6F8FA');
     }
 
-    window.setTimeout(() => {
+    if (themeTimerRef.current !== null) window.clearTimeout(themeTimerRef.current);
+    themeTimerRef.current = window.setTimeout(() => {
       root.classList.remove('rp-theme-switching');
     }, 420);
   };
@@ -77,19 +107,41 @@ export default function Navbar({ base }: NavbarProps) {
 
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
-          {links.map((item) => (
-            <a
-              key={item.label}
-              href={item.href}
-              className="px-3 py-1.5 rounded-lg text-sm font-medium text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]/70 transition-colors"
-            >
-              {item.label}
-            </a>
-          ))}
+          {links.map((item) => {
+            const isCurrent = currentPath === item.href;
+            return (
+              <a
+                key={item.label}
+                href={item.href}
+                aria-current={isCurrent ? 'page' : undefined}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  isCurrent
+                    ? 'text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117]/80'
+                    : 'text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]/70'
+                }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
         </nav>
 
         {/* Controls */}
         <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleCustomCursor}
+            aria-pressed={customCursorOn}
+            aria-label={customCursorOn ? 'Disable custom animated cursor' : 'Enable custom animated cursor'}
+            title={customCursorOn ? 'Custom cursor: On' : 'Custom cursor: Off'}
+            className={`hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 ${
+              customCursorOn
+                ? 'bg-[#F6F8FA] dark:bg-[#0D1117] border-[#D0D7DE] dark:border-[#30363D] text-[#6366F1] dark:text-[#818CF8]'
+                : 'bg-transparent border-[#D0D7DE]/70 dark:border-[#30363D]/70 text-[#8B949E]'
+            }`}
+          >
+            <MousePointer2 className="w-4 h-4" />
+          </button>
           {/* Fixed-width sliding Day / Night pill: zero layout shift */}
           <button
             type="button"

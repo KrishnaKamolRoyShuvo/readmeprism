@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import type { DotLottie } from '@lottiefiles/dotlottie-react';
+
+const CURSOR_PREF_KEY = 'readmeprism-custom-cursor';
 
 interface CustomCursorProps {
   base: string;
@@ -136,15 +138,17 @@ export default function CustomCursor({ base }: CustomCursorProps) {
     lastRunSpeed: -1,
   });
 
+  const isDarkRef = useRef(true);
+  const activeDaySlotRef = useRef<'walk' | 'run' | 'walkWhite' | 'runWhite' | null>(null);
+
   useEffect(() => {
+    isDarkRef.current = isDark;
     if (isDark) {
-      runReadyRef.current = false;
-      walkWhiteReadyRef.current = false;
-      runWhiteReadyRef.current = false;
-      runAnimRef.current = null;
-      walkAnimRef.current = null;
-      runWhiteAnimRef.current = null;
-      walkWhiteAnimRef.current = null;
+      walkAnimRef.current?.pause();
+      runAnimRef.current?.pause();
+      walkWhiteAnimRef.current?.pause();
+      runWhiteAnimRef.current?.pause();
+      activeDaySlotRef.current = null;
       motionRef.current.isRunning = false;
       motionRef.current.pace = 0;
       motionRef.current.targetPace = 0;
@@ -156,17 +160,30 @@ export default function CustomCursor({ base }: CustomCursorProps) {
 
   useEffect(() => {
     const finePointer = window.matchMedia('(pointer: fine)').matches;
-    if (!finePointer) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!finePointer || reducedMotion) return;
 
-    setEnabled(true);
+    const readPrefEnabled = (): boolean => {
+      try {
+        return window.localStorage.getItem(CURSOR_PREF_KEY) !== 'off';
+      } catch {
+        return true;
+      }
+    };
+
+    let prefEnabled = readPrefEnabled();
+    setEnabled(prefEnabled);
     setIsDark(document.documentElement.classList.contains('dark'));
-    document.documentElement.classList.add('rp-custom-cursor');
+    if (prefEnabled) {
+      document.documentElement.classList.add('rp-custom-cursor');
+    }
 
     const m = motionRef.current;
     m.lastX = window.innerWidth / 2;
     m.lastY = window.innerHeight / 2;
 
     const onMove = (e: PointerEvent) => {
+      if (!prefEnabled) return;
       if (wrapRef.current) {
         wrapRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
       }
@@ -197,7 +214,8 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       );
       setOnInput(isTextField);
 
-      if (target !== lastTargetRef.current) {
+      // Skip expensive getComputedStyle traversal in Night Mode
+      if (!isDarkRef.current && target !== lastTargetRef.current) {
         lastTargetRef.current = target;
         overDarkRef.current = isOverDarkBackground(target);
       }
@@ -211,16 +229,20 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       m.targetPace = 0;
     };
 
-    const themeObserver = new MutationObserver(() => {
-      setIsDark(document.documentElement.classList.contains('dark'));
-    });
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-
     let rafId = 0;
+    const stopDayRaf = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const tick = (now: number) => {
+      if (!prefEnabled || isDarkRef.current) {
+        rafId = 0;
+        return;
+      }
+
       const idleMs = now - m.lastMoveAt;
 
       if (idleMs > 90) {
@@ -239,30 +261,55 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       const useWhiteRun = onDarkBg && runWhiteReadyRef.current;
       const useWhiteWalk = onDarkBg && walkWhiteReadyRef.current;
 
+      const nextSlot: 'walk' | 'run' | 'walkWhite' | 'runWhite' = shouldRun
+        ? useWhiteRun
+          ? 'runWhite'
+          : 'run'
+        : useWhiteWalk
+          ? 'walkWhite'
+          : 'walk';
+
+      if (activeDaySlotRef.current !== nextSlot) {
+        activeDaySlotRef.current = nextSlot;
+        const slots = {
+          walk: walkAnimRef.current,
+          run: runAnimRef.current,
+          walkWhite: walkWhiteAnimRef.current,
+          runWhite: runWhiteAnimRef.current,
+        };
+        for (const [key, inst] of Object.entries(slots)) {
+          if (!inst) continue;
+          if (key === nextSlot) inst.play();
+          else inst.pause();
+        }
+      }
+
       if (walkWrapRef.current) {
         walkWrapRef.current.style.visibility =
-          !shouldRun && !useWhiteWalk ? 'visible' : 'hidden';
-        // Fallback inversion if white walk asset hasn't loaded yet
+          nextSlot === 'walk' ? 'visible' : 'hidden';
         walkWrapRef.current.style.filter =
-          !shouldRun && onDarkBg && !useWhiteWalk ? 'invert(1) brightness(1.15)' : 'none';
+          nextSlot === 'walk' && onDarkBg && !useWhiteWalk
+            ? 'invert(1) brightness(1.15)'
+            : 'none';
       }
 
       if (runWrapRef.current) {
         runWrapRef.current.style.visibility =
-          shouldRun && !useWhiteRun ? 'visible' : 'hidden';
-        // Fallback inversion if white run asset hasn't loaded yet
+          nextSlot === 'run' ? 'visible' : 'hidden';
         runWrapRef.current.style.filter =
-          shouldRun && onDarkBg && !useWhiteRun ? 'invert(1) brightness(1.15)' : 'none';
+          nextSlot === 'run' && onDarkBg && !useWhiteRun
+            ? 'invert(1) brightness(1.15)'
+            : 'none';
       }
 
       if (walkWhiteWrapRef.current) {
         walkWhiteWrapRef.current.style.visibility =
-          !shouldRun && useWhiteWalk ? 'visible' : 'hidden';
+          nextSlot === 'walkWhite' ? 'visible' : 'hidden';
       }
 
       if (runWhiteWrapRef.current) {
         runWhiteWrapRef.current.style.visibility =
-          shouldRun && useWhiteRun ? 'visible' : 'hidden';
+          nextSlot === 'runWhite' ? 'visible' : 'hidden';
       }
 
       if (shouldRun) {
@@ -279,81 +326,126 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    const syncDayRaf = () => {
+      if (prefEnabled && !isDarkRef.current) {
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      } else {
+        stopDayRaf();
+      }
+    };
+
+    const themeObserver = new MutationObserver(() => {
+      const nextDark = document.documentElement.classList.contains('dark');
+      isDarkRef.current = nextDark;
+      setIsDark(nextDark);
+      syncDayRaf();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
+    const onCursorToggle = () => {
+      prefEnabled = readPrefEnabled();
+      setEnabled(prefEnabled);
+      document.documentElement.classList.toggle('rp-custom-cursor', prefEnabled);
+      if (!prefEnabled) {
+        setVisible(false);
+        stopDayRaf();
+      } else {
+        syncDayRaf();
+      }
+    };
+
+    isDarkRef.current = document.documentElement.classList.contains('dark');
+    syncDayRaf();
 
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
     window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onUp, { passive: true });
+    window.addEventListener('blur', onUp);
+    window.addEventListener('rp-cursor-toggle', onCursorToggle);
     document.addEventListener('pointerleave', onLeave, { passive: true });
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopDayRaf();
       document.documentElement.classList.remove('rp-custom-cursor');
       themeObserver.disconnect();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onUp);
+      window.removeEventListener('rp-cursor-toggle', onCursorToggle);
       document.removeEventListener('pointerleave', onLeave);
     };
   }, []);
 
-  const attachWalkInstance = (instance: DotLottie | null) => {
+  const attachWalkInstance = useCallback((instance: DotLottie | null) => {
     walkAnimRef.current = instance;
     if (!instance) return;
     const startLoop = () => {
       instance.setLoop(true);
       instance.setSpeed(1);
-      instance.play();
+      if (activeDaySlotRef.current === 'walk' || activeDaySlotRef.current === null) {
+        instance.play();
+      } else {
+        instance.pause();
+      }
     };
     instance.addEventListener('load', startLoop);
     if (instance.isLoaded) startLoop();
-  };
+  }, []);
 
-  const attachRunInstance = (instance: DotLottie | null) => {
+  const attachRunInstance = useCallback((instance: DotLottie | null) => {
     runAnimRef.current = instance;
     if (!instance) return;
     const startLoop = () => {
       instance.setLoop(true);
-      instance.play();
       runReadyRef.current = true;
+      if (activeDaySlotRef.current === 'run') instance.play();
+      else instance.pause();
     };
     instance.addEventListener('load', startLoop);
     instance.addEventListener('loadError', () => {
       runReadyRef.current = false;
     });
     if (instance.isLoaded) startLoop();
-  };
+  }, []);
 
-  const attachWalkWhiteInstance = (instance: DotLottie | null) => {
+  const attachWalkWhiteInstance = useCallback((instance: DotLottie | null) => {
     walkWhiteAnimRef.current = instance;
     if (!instance) return;
     const startLoop = () => {
       instance.setLoop(true);
       instance.setSpeed(1);
-      instance.play();
       walkWhiteReadyRef.current = true;
+      if (activeDaySlotRef.current === 'walkWhite') instance.play();
+      else instance.pause();
     };
     instance.addEventListener('load', startLoop);
     instance.addEventListener('loadError', () => {
       walkWhiteReadyRef.current = false;
     });
     if (instance.isLoaded) startLoop();
-  };
+  }, []);
 
-  const attachRunWhiteInstance = (instance: DotLottie | null) => {
+  const attachRunWhiteInstance = useCallback((instance: DotLottie | null) => {
     runWhiteAnimRef.current = instance;
     if (!instance) return;
     const startLoop = () => {
       instance.setLoop(true);
-      instance.play();
       runWhiteReadyRef.current = true;
+      if (activeDaySlotRef.current === 'runWhite') instance.play();
+      else instance.pause();
     };
     instance.addEventListener('load', startLoop);
     instance.addEventListener('loadError', () => {
       runWhiteReadyRef.current = false;
     });
     if (instance.isLoaded) startLoop();
-  };
+  }, []);
 
   if (!enabled) return null;
 
