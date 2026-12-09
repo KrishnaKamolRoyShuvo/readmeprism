@@ -24,3 +24,5 @@ pnpm-debug.log*
 .idea/
 .agents/
 skills-lock.json
+AGENTS.md
+Roadmap.md
