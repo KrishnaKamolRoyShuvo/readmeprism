@@ -56,6 +56,7 @@ export interface GitHubRepoSuggestion {
 export interface SearchSuggestionsResult {
   users: GitHubUserSuggestion[];
   repos: GitHubRepoSuggestion[];
+  errorKind?: 'offline' | 'rate-limit';
 }
 
 class GitHubUserFacingError extends Error {}
@@ -63,9 +64,49 @@ class GitHubUserFacingError extends Error {}
 const DEFAULT_WORKER_ORIGIN = 'https://readmeprism-ai.kk-roy-shuvo.workers.dev';
 const PROFILE_STORAGE_PREFIX = 'readmeprism:gh:profile:v3:';
 const PROFILE_CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
+const DEGRADED_CACHE_TTL_MS = 60 * 1000; // 60 seconds when GraphQL telemetry was unavailable
+const MAX_CACHED_PROFILES = 8;
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const MAX_SEARCH_CACHE_ENTRIES = 60;
+const FETCH_TIMEOUT_MS = 10000;
 
 const searchCache = new Map<string, { expiresAt: number; data: SearchSuggestionsResult }>();
+
+function setSearchCacheEntry(key: string, data: SearchSuggestionsResult): void {
+  if (searchCache.size >= MAX_SEARCH_CACHE_ENTRIES) {
+    const oldestKey = searchCache.keys().next().value;
+    if (oldestKey !== undefined) searchCache.delete(oldestKey);
+  }
+  searchCache.set(key, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, data });
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = FETCH_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  const onExternalAbort = () => controller.abort();
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    globalThis.clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
 
 function getWorkerOrigin(): string {
   const fromEnv = (import.meta.env.PUBLIC_AI_WORKER_URL as string | undefined)?.trim();
@@ -130,12 +171,44 @@ function readCachedProfile(username: string): GitHubImportResult | null {
   }
 }
 
-function writeCachedProfile(username: string, data: GitHubImportResult): void {
+function writeCachedProfile(
+  username: string,
+  data: GitHubImportResult,
+  ttlMs = PROFILE_CACHE_TTL_MS
+): void {
   if (typeof window === 'undefined') return;
   try {
+    const now = Date.now();
+    const entries: Array<{ key: string; expiresAt: number }> = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (!k || !k.startsWith(PROFILE_STORAGE_PREFIX)) continue;
+      try {
+        const parsed = JSON.parse(window.localStorage.getItem(k) || '') as {
+          expiresAt?: number;
+        };
+        const exp = Number(parsed?.expiresAt ?? 0);
+        if (!exp || now > exp) {
+          window.localStorage.removeItem(k);
+        } else {
+          entries.push({ key: k, expiresAt: exp });
+        }
+      } catch {
+        window.localStorage.removeItem(k);
+      }
+    }
+
+    if (entries.length >= MAX_CACHED_PROFILES) {
+      entries.sort((a, b) => a.expiresAt - b.expiresAt);
+      const excess = entries.length - MAX_CACHED_PROFILES + 1;
+      for (let i = 0; i < excess; i += 1) {
+        window.localStorage.removeItem(entries[i].key);
+      }
+    }
+
     window.localStorage.setItem(
       `${PROFILE_STORAGE_PREFIX}${username.toLowerCase()}`,
-      JSON.stringify({ expiresAt: Date.now() + PROFILE_CACHE_TTL_MS, data })
+      JSON.stringify({ expiresAt: now + ttlMs, data })
     );
   } catch {
     // Ignore storage quota / private-mode errors
@@ -359,7 +432,9 @@ function buildImportResult(
     const scoreA = a.stargazers_count * 5 + (a.description ? 3 : 0) + (a.homepage ? 2 : 0);
     const scoreB = b.stargazers_count * 5 + (b.description ? 3 : 0) + (b.homepage ? 2 : 0);
     if (scoreB !== scoreA) return scoreB - scoreA;
-    return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+    const timeB = new Date(b.updated_at).getTime();
+    const timeA = new Date(a.updated_at).getTime();
+    return (Number.isFinite(timeB) ? timeB : 0) - (Number.isFinite(timeA) ? timeA : 0);
   });
 
   const projects: ProjectItem[] = rankedRepos.slice(0, 4).map((repo) => {
@@ -491,7 +566,7 @@ export async function searchGitHubSuggestions(
     const workerUrl = `${getWorkerOrigin()}/github/search?q=${encodeURIComponent(
       effectiveQuery
     )}&repos=${includeRepos ? '1' : '0'}`;
-    const res = await fetch(workerUrl, { signal });
+    const res = await fetchWithTimeout(workerUrl, { signal });
     if (res.ok) {
       const json = (await res.json()) as {
         ok?: boolean;
@@ -503,12 +578,12 @@ export async function searchGitHubSuggestions(
           users: json.users ?? [],
           repos: json.repos ?? [],
         };
-        searchCache.set(cacheKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, data: result });
+        setSearchCacheEntry(cacheKey, result);
         return result;
       }
     }
     if (res.status === 429) {
-      return { users: [], repos: [] };
+      return { users: [], repos: [], errorKind: 'rate-limit' };
     }
   } catch (err) {
     if (signal?.aborted) throw err;
@@ -522,10 +597,20 @@ export async function searchGitHubSuggestions(
   const repoQuery =
     slashParts.length >= 2 ? `${slashParts[1]} user:${slashParts[0]}` : effectiveQuery;
 
-  const usersRes = await fetch(
-    `https://api.github.com/search/users?q=${encodeURIComponent(userQuery)}&per_page=4`,
-    { headers, signal }
-  );
+  let usersRes: Response;
+  try {
+    usersRes = await fetchWithTimeout(
+      `https://api.github.com/search/users?q=${encodeURIComponent(userQuery)}&per_page=4`,
+      { headers, signal }
+    );
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return { users: [], repos: [], errorKind: 'offline' };
+  }
+
+  if (usersRes.status === 403 || usersRes.status === 429) {
+    return { users: [], repos: [], errorKind: 'rate-limit' };
+  }
 
   let users: GitHubUserSuggestion[] = [];
   if (usersRes.ok) {
@@ -541,36 +626,40 @@ export async function searchGitHubSuggestions(
 
   let repos: GitHubRepoSuggestion[] = [];
   if (includeRepos || users.length === 0) {
-    const reposRes = await fetch(
-      `https://api.github.com/search/repositories?q=${encodeURIComponent(repoQuery)}&per_page=4`,
-      { headers, signal }
-    );
-    if (reposRes.ok) {
-      const data = (await reposRes.json()) as {
-        items?: Array<{
-          id: number;
-          name: string;
-          description: string | null;
-          stargazers_count: number;
-          language: string | null;
-          owner: { login: string; avatar_url: string };
-        }>;
-      };
-      repos = (data.items ?? []).map((r) => ({
-        id: r.id,
-        name: r.name,
-        ownerLogin: r.owner.login,
-        ownerAvatar: r.owner.avatar_url,
-        description: r.description || '',
-        stars: r.stargazers_count || 0,
-        language: r.language || '',
-      }));
+    try {
+      const reposRes = await fetchWithTimeout(
+        `https://api.github.com/search/repositories?q=${encodeURIComponent(repoQuery)}&per_page=4`,
+        { headers, signal }
+      );
+      if (reposRes.ok) {
+        const data = (await reposRes.json()) as {
+          items?: Array<{
+            id: number;
+            name: string;
+            description: string | null;
+            stargazers_count: number;
+            language: string | null;
+            owner: { login: string; avatar_url: string };
+          }>;
+        };
+        repos = (data.items ?? []).map((r) => ({
+          id: r.id,
+          name: r.name,
+          ownerLogin: r.owner.login,
+          ownerAvatar: r.owner.avatar_url,
+          description: r.description || '',
+          stars: r.stargazers_count || 0,
+          language: r.language || '',
+        }));
+      }
+    } catch (err) {
+      if (signal?.aborted) throw err;
     }
   }
 
-  const result = { users, repos };
+  const result: SearchSuggestionsResult = { users, repos };
   if (usersRes.ok) {
-    searchCache.set(cacheKey, { expiresAt: Date.now() + SEARCH_CACHE_TTL_MS, data: result });
+    setSearchCacheEntry(cacheKey, result);
   }
   return result;
 }
@@ -590,7 +679,7 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
   // 2. Primary path: Authenticated Cloudflare Worker Proxy + Edge Cache (5,000 req/hr)
   let workerUnavailable = false;
   try {
-    const workerRes = await fetch(
+    const workerRes = await fetchWithTimeout(
       `${getWorkerOrigin()}/github/profile?username=${encodeURIComponent(username)}`
     );
 
@@ -651,8 +740,8 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
 
   const headers: HeadersInit = { Accept: 'application/vnd.github+json' };
   const [userRes, reposRes] = await Promise.all([
-    fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, { headers }),
-    fetch(
+    fetchWithTimeout(`https://api.github.com/users/${encodeURIComponent(username)}`, { headers }),
+    fetchWithTimeout(
       `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
       { headers }
     ),
@@ -678,6 +767,7 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
     : [];
 
   const result = buildImportResult(user, repos);
-  writeCachedProfile(username, result);
+  // Short TTL on degraded REST-only fallback so next sync retries GraphQL promptly
+  writeCachedProfile(username, result, DEGRADED_CACHE_TTL_MS);
   return result;
 }
