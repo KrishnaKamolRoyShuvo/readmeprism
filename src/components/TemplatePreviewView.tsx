@@ -108,9 +108,11 @@ export default function TemplatePreviewView() {
       return;
     }
     let cancelled = false;
-    loadMediaMap(ids).then((loaded) => {
-      if (!cancelled) setMediaMap(loaded);
-    });
+    loadMediaMap(ids)
+      .then((loaded) => {
+        if (!cancelled) setMediaMap(loaded);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

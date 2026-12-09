@@ -323,9 +323,11 @@ export default function CustomizeStudioView() {
       setSelectedWidgetId(synced.activeDocument.rows[0].slots[0].id);
     }
 
-    listMediaRecords().then((records) => {
-      setVaultRecords(records);
-    });
+    listMediaRecords()
+      .then((records) => {
+        setVaultRecords(records);
+      })
+      .catch(() => {});
     setHydrated(true);
   }, []);
 
@@ -348,20 +350,42 @@ export default function CustomizeStudioView() {
     [studio.baseDocument, templateDef.document]
   );
 
+  const attemptedMissingMediaRef = useRef<Set<string>>(new Set());
+
   const mediaMap = useMemo(() => {
     const map: Record<string, StoredMediaRecord> = {};
     for (const rec of vaultRecords) map[rec.ref.id] = rec;
     return map;
   }, [vaultRecords]);
 
-  // Keep vault synced if document references IDs loaded later
+  // Keep vault synced if document references IDs loaded later (without looping on missing IDs)
   useEffect(() => {
     if (!hydrated) return;
     const ids = collectDocumentMediaIds(activeDoc);
-    const missing = ids.filter((id) => !mediaMap[id]);
-    if (missing.length > 0) {
-      listMediaRecords().then(setVaultRecords);
+    const missing = ids.filter(
+      (id) => !mediaMap[id] && !attemptedMissingMediaRef.current.has(id)
+    );
+    if (missing.length === 0) return;
+
+    for (const id of missing) {
+      attemptedMissingMediaRef.current.add(id);
     }
+
+    let cancelled = false;
+    listMediaRecords()
+      .then((records) => {
+        if (cancelled) return;
+        setVaultRecords((prev) => {
+          const prevSig = prev.map((r) => `${r.ref.id}:${r.createdAt}`).join('|');
+          const nextSig = records.map((r) => `${r.ref.id}:${r.createdAt}`).join('|');
+          return prevSig === nextSig ? prev : records;
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, [activeDoc, hydrated, mediaMap]);
 
   const combinedProfile = useMemo(
@@ -622,7 +646,7 @@ export default function CustomizeStudioView() {
     setMediaUploading(true);
     setMediaMsg(null);
     try {
-      const purpose = 'banner' as unknown as MediaPurpose;
+      const purpose: MediaPurpose = 'hero-banner';
       const saved = await saveMediaFile(file, {
         purpose,
         frameStyle: 'rounded',
@@ -631,8 +655,10 @@ export default function CustomizeStudioView() {
       const updatedList = await listMediaRecords();
       setVaultRecords(updatedList);
       setMediaMsg({
-        type: 'ok',
-        text: `Saved "${saved.ref.filename}" locally (${Math.max(1, Math.round(saved.ref.sizeBytes / 1024))} KB). Click "Set as Hero" or "Add as Banner" below.`,
+        type: saved.storageWarning ? 'err' : 'ok',
+        text:
+          saved.storageWarning ??
+          `Saved "${saved.ref.filename}" locally (${Math.max(1, Math.round(saved.ref.sizeBytes / 1024))} KB). Click "Set as Hero" or "Add as Banner" below.`,
       });
     } catch (err) {
       setMediaMsg({
