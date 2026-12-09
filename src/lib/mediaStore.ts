@@ -3,6 +3,7 @@ import type {
   MediaFrameStyle,
   MediaPurpose,
 } from './layoutTypes';
+import { sanitizeSvgXml } from './sanitize';
 
 export interface StoredMediaRecord {
   ref: MediaAssetRef;
@@ -106,10 +107,7 @@ function probeImageDimensions(
 }
 
 function sanitizeSvgMarkup(rawSvg: string): string {
-  return rawSvg
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/javascript\s*:/gi, '');
+  return sanitizeSvgXml(rawSvg);
 }
 
 function estimateBase64Bytes(dataUrl: string): number {
@@ -202,12 +200,16 @@ export function dataUrlToUint8Array(dataUrl: string): Uint8Array {
   const payload = dataUrl.slice(commaIdx + 1);
 
   if (header.includes(';base64')) {
-    const binaryStr = atob(payload);
-    const bytes = new Uint8Array(binaryStr.length);
-    for (let i = 0; i < binaryStr.length; i += 1) {
-      bytes[i] = binaryStr.charCodeAt(i);
+    try {
+      const binaryStr = atob(payload);
+      const bytes = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i += 1) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+      return bytes;
+    } catch {
+      return new Uint8Array(0);
     }
-    return bytes;
   }
 
   const decoded = decodeURIComponent(payload);
