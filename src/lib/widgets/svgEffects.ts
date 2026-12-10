@@ -527,10 +527,34 @@ export function buildSvgEffectsBundle(options: {
         `@keyframes ${uid}-tglitch { 0%,92%,100% { transform: translate(0,0); } 94% { transform: translate(-1.5px, 0.5px); } 96% { transform: translate(1.5px, -0.5px); } 98% { transform: translate(-1px, 0); } }`,
         `.${titleClass} { animation: ${uid}-tglitch ${sec(4.2, speed)} steps(2, end) infinite; }`
       );
-    } else if (animation.textEffect === 'soft-reveal' || animation.textEffect === 'typewriter') {
+    } else if (animation.textEffect === 'soft-reveal') {
       cssRules.push(
         `@keyframes ${uid}-treveal { 0% { opacity: 0.35; transform: translateY(3px); } 100% { opacity: 1; transform: translateY(0); } }`,
         `.${titleClass} { animation: ${uid}-treveal ${sec(1.2, speed)} ease-out forwards; }`
+      );
+    } else if (animation.textEffect === 'typewriter') {
+      cssRules.push(
+        `@keyframes ${uid}-ttype { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0 0% 0 0); } }`,
+        `.${titleClass} { clip-path: inset(0 100% 0 0); animation: ${uid}-ttype ${sec(2.4, speed)} steps(24, end) forwards; }`
+      );
+    } else if (animation.textEffect === 'chromatic-glitch') {
+      cssRules.push(
+        `@keyframes ${uid}-tchroma {
+          0%, 88%, 100% { transform: translate(0, 0); filter: none; }
+          90% { transform: translate(-1.8px, 0.4px) skewX(-2deg); filter: drop-shadow(2px 0 0 ${palette.primary}) drop-shadow(-2px 0 0 ${stopB}); }
+          93% { transform: translate(1.8px, -0.4px) skewX(2deg); filter: drop-shadow(-2px 0 0 ${palette.primary}) drop-shadow(2px 0 0 ${stopB}); }
+          96% { transform: translate(-1px, 0); filter: drop-shadow(1px 0 0 ${stopB}); }
+        }`,
+        `.${titleClass} { animation: ${uid}-tchroma ${sec(3.8, speed)} steps(2, end) infinite; }`
+      );
+    } else if (animation.textEffect === 'redaction-wipe') {
+      cssRules.push(
+        `@keyframes ${uid}-tredact {
+          0% { clip-path: inset(0 100% 0 0); opacity: 0.35; }
+          18% { opacity: 1; }
+          100% { clip-path: inset(0 0% 0 0); opacity: 1; }
+        }`,
+        `.${titleClass} { clip-path: inset(0 100% 0 0); animation: ${uid}-tredact ${sec(1.6, speed)} cubic-bezier(0.22, 1, 0.36, 1) forwards; }`
       );
     } else if (animation.textEffect === 'gradient-flow') {
       cssRules.push(
