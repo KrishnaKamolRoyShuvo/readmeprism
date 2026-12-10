@@ -20,6 +20,7 @@ import {
   WIDGET_CATALOG,
   type AnimationConfig,
   type AnimationSpeed,
+  type CardChromeStyle,
   type LayoutDocument,
   type LayoutRow,
   type MediaPurpose,
@@ -99,6 +100,7 @@ const WIDGET_VARIANTS: Record<WidgetType, Array<{ id: string; label: string }>> 
     { id: 'wave-cta', label: 'Wave CTA Footer' },
     { id: 'quote-card', label: 'Quote Card' },
     { id: 'cyber-footer', label: 'Cyber Circuit Footer' },
+    { id: 'framed-media', label: 'Framed Media' },
   ],
   stats: [
     { id: 'telemetry-card', label: 'Telemetry & Rank Ring' },
@@ -139,6 +141,10 @@ const BORDER_EFFECTS: Array<{ id: AnimationConfig['borderEffect']; label: string
   { id: 'breathe-halo', label: 'Breathe Halo' },
   { id: 'hud-corners', label: 'HUD Corners' },
   { id: 'cyber-brackets', label: 'Cyber Brackets' },
+  { id: 'electric-arc', label: 'Electric Arc' },
+  { id: 'conic-laser', label: 'Conic Laser' },
+  { id: 'volumetric-neon', label: 'Volumetric Neon' },
+  { id: 'holo-foil', label: 'Holo Foil' },
 ];
 
 const TEXT_EFFECTS: Array<{ id: AnimationConfig['textEffect']; label: string }> = [
@@ -151,6 +157,8 @@ const TEXT_EFFECTS: Array<{ id: AnimationConfig['textEffect']; label: string }> 
   { id: 'tracking-expand', label: 'Tracking Expand' },
   { id: 'typewriter', label: 'Typewriter' },
   { id: 'glitch', label: 'Cyber Glitch' },
+  { id: 'chromatic-glitch', label: 'Chromatic Glitch' },
+  { id: 'redaction-wipe', label: 'Redaction Wipe' },
 ];
 
 const BG_EFFECTS: Array<{ id: AnimationConfig['backgroundEffect']; label: string }> = [
@@ -164,6 +172,25 @@ const BG_EFFECTS: Array<{ id: AnimationConfig['backgroundEffect']; label: string
   { id: 'circuit-pulse', label: 'Circuit Pulse' },
   { id: 'prism-beams', label: 'Prism Beams' },
   { id: 'cyber-waves', label: 'Cyber Waves' },
+  { id: 'liquid-glass', label: 'Liquid Glass' },
+  { id: 'gooey-metaball', label: 'Gooey Metaball' },
+  { id: 'crt-phosphor', label: 'CRT Phosphor' },
+  { id: 'riso-halftone', label: 'Riso Halftone' },
+];
+
+const CARD_CHROME_OPTIONS: Array<{ id: CardChromeStyle; label: string }> = [
+  { id: 'default', label: 'Clean Card' },
+  { id: 'liquid-glass', label: 'Liquid Glass' },
+  { id: 'brutalist-offset', label: 'Brutalist Offset' },
+  { id: 'macos-terminal', label: 'macOS Terminal' },
+  { id: 'win95-bevel', label: 'Win95 Bevel' },
+  { id: 'pixel-stepped', label: 'Pixel Stepped' },
+  { id: 'hud-chamfered', label: 'HUD Chamfered' },
+  { id: 'editorial-hairline', label: 'Editorial Hairline' },
+  { id: 'paper-receipt', label: 'Paper Receipt' },
+  { id: 'blueprint-drafting', label: 'Blueprint Drafting' },
+  { id: 'tarot-filigree', label: 'Tarot Filigree' },
+  { id: 'boarding-stub', label: 'Boarding Stub' },
 ];
 
 const GRADIENT_THEME_PRESETS: Array<{
@@ -1709,7 +1736,13 @@ export default function CustomizeStudioView() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => updateTypography({ ...DEFAULT_TYPOGRAPHY })}
+                      onClick={() =>
+                        mutateDoc((d) => ({
+                          ...d,
+                          typography: { ...DEFAULT_TYPOGRAPHY },
+                          animation: { ...d.animation, borderRadius: DEFAULT_TYPOGRAPHY.cardRadius },
+                        }))
+                      }
                       className="text-[10.5px] font-semibold text-[#6366F1] hover:underline cursor-pointer"
                     >
                       Reset
@@ -1914,6 +1947,28 @@ export default function CustomizeStudioView() {
                       }}
                       className="w-full accent-[#6366F1]"
                     />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Card Architectural Chrome ({CARD_CHROME_OPTIONS.length})
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {CARD_CHROME_OPTIONS.map((ch) => (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => mutateDoc((d) => ({ ...d, cardChrome: ch.id }))}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border text-left ${
+                          (activeDoc.cardChrome ?? 'default') === ch.id
+                            ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                        }`}
+                      >
+                        {ch.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
