@@ -132,12 +132,13 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
           { val: formatCompactNumber(profile.followers), lbl: 'Followers', color: palette.accent },
         ];
 
+    const tileRx = Math.max(4, Math.min(14, (doc.typography.cardRadius ?? 12) - 2));
     const tiles = items
       .map((item, idx) => {
         const x = padX + idx * (tileW + gap);
         return `
-    <rect x="${x}" y="16" width="${tileW}" height="82" rx="10" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
-    <text x="${x + Math.round(tileW / 2)}" y="56" text-anchor="middle" fill="${item.color}" font-family="${fonts.mono}" font-size="${scaledFont(23, doc.typography)}" font-weight="800">${escapeXml(item.val)}</text>
+    <rect x="${x}" y="16" width="${tileW}" height="82" rx="${tileRx}" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
+    <text data-display-text="true" x="${x + Math.round(tileW / 2)}" y="56" text-anchor="middle" fill="${item.color}" font-family="${fonts.mono}" font-size="${scaledFont(23, doc.typography)}" font-weight="800">${escapeXml(item.val)}</text>
     <text x="${x + Math.round(tileW / 2)}" y="80" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="11.5">${escapeXml(item.lbl)}</text>`;
       })
       .join('');
@@ -149,11 +150,13 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body: tiles,
       }),
     };
@@ -204,12 +207,12 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
     .join('');
 
   const body = `
-  <text x="${padX}" y="38" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(isCompact ? 14.5 : 16.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>
+  <text data-display-text="true" x="${padX}" y="38" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(isCompact ? 14.5 : 16.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>
   <line x1="${padX}" y1="50" x2="${width - padX}" y2="50" stroke="${palette.border}"/>
   ${rowsSvg}
   <circle cx="${ringCx}" cy="${ringCy}" r="${ringR}" fill="none" stroke="${palette.border}" stroke-width="5.5"/>
   <circle class="${uid}-arc" cx="${ringCx}" cy="${ringCy}" r="${ringR}" fill="none" stroke="url(#${uid}-grad)" stroke-width="5.5" stroke-dasharray="${circumference}" stroke-dashoffset="${targetOffset}" stroke-linecap="round" transform="rotate(-90 ${ringCx} ${ringCy})"/>
-  <text x="${ringCx}" y="${ringCy + (isCompact ? 7 : 9)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(isCompact ? 20 : 24, doc.typography)}" font-weight="800">${grade}</text>
+  <text data-display-text="true" x="${ringCx}" y="${ringCy + (isCompact ? 7 : 9)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(isCompact ? 20 : 24, doc.typography)}" font-weight="800">${grade}</text>
   <text x="${ringCx}" y="${ringCy + ringR + 18}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="9.5">RANK</text>`;
 
   return {
@@ -219,11 +222,13 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      chrome: doc.cardChrome,
       extraStyles: ringCss,
       body,
     }),
@@ -279,18 +284,18 @@ export function renderStreakWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   <line x1="${div1}" y1="30" x2="${div1}" y2="${height - 30}" stroke="${palette.border}" stroke-width="1"/>
   <line x1="${div2}" y1="30" x2="${div2}" y2="${height - 30}" stroke="${palette.border}" stroke-width="1"/>
 
-  <text x="${cx1}" y="94" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${bigNumSize}" font-weight="800">${escapeXml(leftVal)}</text>
+  <text data-display-text="true" x="${cx1}" y="94" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${bigNumSize}" font-weight="800">${escapeXml(leftVal)}</text>
   <text x="${cx1}" y="128" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${lblSize}" font-weight="600">${escapeXml(leftLabel)}</text>
   <text x="${cx1}" y="148" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${subSize}">${escapeXml(leftSub)}</text>
 
   <circle cx="${cx2}" cy="82" r="${ringR}" fill="none" stroke="${palette.border}" stroke-width="4.5"/>
   <circle class="${uid}-streak-ring" cx="${cx2}" cy="82" r="${ringR}" fill="none" stroke="url(#${uid}-grad)" stroke-width="4.5"/>
   <circle cx="${cx2}" cy="${82 - ringR}" r="4.5" fill="${palette.accent}"/>
-  <text x="${cx2}" y="${82 + Math.round(centerNumSize * 0.34)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${centerNumSize}" font-weight="800">${escapeXml(midVal)}</text>
+  <text data-display-text="true" x="${cx2}" y="${82 + Math.round(centerNumSize * 0.34)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${centerNumSize}" font-weight="800">${escapeXml(midVal)}</text>
   <text x="${cx2}" y="136" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.body}" font-size="${lblSize}" font-weight="700">${escapeXml(midLabel)}</text>
   <text x="${cx2}" y="156" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${subSize}">${escapeXml(midSub)}</text>
 
-  <text x="${cx3}" y="94" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${bigNumSize}" font-weight="800">${escapeXml(rightVal)}</text>
+  <text data-display-text="true" x="${cx3}" y="94" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${bigNumSize}" font-weight="800">${escapeXml(rightVal)}</text>
   <text x="${cx3}" y="128" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${lblSize}" font-weight="600">${escapeXml(rightLabel)}</text>
   <text x="${cx3}" y="148" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${subSize}">${escapeXml(rightSub)}</text>`;
 
@@ -301,11 +306,13 @@ export function renderStreakWidget(ctx: WidgetRenderContext): WidgetRenderOutput
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      chrome: doc.cardChrome,
       extraStyles: glowCss,
       body,
     }),
@@ -337,7 +344,7 @@ export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRender
 
   if (recent.length < 2) {
     const body = `
-    <text x="${Math.round(width / 2)}" y="38" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+    <text data-display-text="true" x="${Math.round(width / 2)}" y="38" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
     <line x1="${padL}" y1="${baseY}" x2="${width - padR}" y2="${baseY}" stroke="${palette.border}" stroke-dasharray="4 4"/>
     <text x="${Math.round(width / 2)}" y="118" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12.5">Import your GitHub profile to load your real 30-day commit curve.</text>
     <text x="${Math.round(width / 2)}" y="142" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11">${profile.publicRepos} repositories · ${profile.totalStars} stars</text>`;
@@ -349,11 +356,13 @@ export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRender
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body,
       }),
     };
@@ -410,7 +419,7 @@ export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRender
     : '';
 
   const body = `
-  <text x="${padL}" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(width >= 480 ? 15 : 13.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(heading, width >= 480 ? 44 : 28))}</text>
+  <text data-display-text="true" x="${padL}" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(width >= 480 ? 15 : 13.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(heading, width >= 480 ? 44 : 28))}</text>
   <text x="${width - padR}" y="36" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700">${total30} in 30d</text>
   ${gridLines}
   <path d="${areaPath}" fill="url(#${uid}-area)"/>
@@ -427,11 +436,13 @@ export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRender
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      chrome: doc.cardChrome,
       extraDefs,
       extraStyles: drawCss,
       body,
@@ -459,7 +470,7 @@ export function renderContribHeatmapWidget(ctx: WidgetRenderContext): WidgetRend
 
   if (weeks.length === 0) {
     const body = `
-    <text x="${padX}" y="38" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+    <text data-display-text="true" x="${padX}" y="38" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
     <text x="${Math.round(width / 2)}" y="114" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12.5">Import a GitHub profile to render your real 52-week contribution heatmap.</text>`;
     return {
       kind: 'svg',
@@ -468,11 +479,13 @@ export function renderContribHeatmapWidget(ctx: WidgetRenderContext): WidgetRend
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body,
       }),
     };
@@ -521,7 +534,7 @@ export function renderContribHeatmapWidget(ctx: WidgetRenderContext): WidgetRend
   const streakMeta = contrib ? `Streak: ${contrib.currentStreak}d current · ${contrib.longestStreak}d best` : '';
 
   const body = `
-  <text x="${startX}" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+  <text data-display-text="true" x="${startX}" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
   <text x="${legendRight}" y="36" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11.5" font-weight="700">${escapeXml(totalLabel)}</text>
   ${cells.join('\n  ')}
   <text x="${startX}" y="${legendY}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(streakMeta)}</text>
@@ -536,11 +549,13 @@ export function renderContribHeatmapWidget(ctx: WidgetRenderContext): WidgetRend
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      chrome: doc.cardChrome,
       body,
     }),
   };
@@ -563,7 +578,7 @@ export function renderLangRadarWidget(ctx: WidgetRenderContext): WidgetRenderOut
 
   if (langs.length === 0) {
     const body = `
-    <text x="22" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="15" font-weight="700">${escapeXml(heading)}</text>
+    <text data-display-text="true" x="22" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="15" font-weight="700">${escapeXml(heading)}</text>
     <text x="${cx}" y="${cy}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">Import GitHub or add skills to build your language radar.</text>`;
     return {
       kind: 'svg',
@@ -572,11 +587,13 @@ export function renderLangRadarWidget(ctx: WidgetRenderContext): WidgetRenderOut
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body,
       }),
     };
@@ -641,7 +658,7 @@ export function renderLangRadarWidget(ctx: WidgetRenderContext): WidgetRenderOut
     : 'Repository language distribution';
 
   const body = `
-  <text x="22" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+  <text data-display-text="true" x="22" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
   ${rings}
   ${spokes}
   <polygon class="${uid}-poly" points="${dataPts}" fill="${palette.primary}" fill-opacity="0.24" stroke="${palette.primary}" stroke-width="2"/>
@@ -656,11 +673,13 @@ export function renderLangRadarWidget(ctx: WidgetRenderContext): WidgetRenderOut
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      chrome: doc.cardChrome,
       extraStyles: radarCss,
       body,
     }),
@@ -683,7 +702,7 @@ export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
 
   if (langs.length === 0) {
     const body = `
-    <text x="${padX}" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="15" font-weight="700">${escapeXml(heading)}</text>
+    <text data-display-text="true" x="${padX}" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="15" font-weight="700">${escapeXml(heading)}</text>
     <text x="${Math.round(width / 2)}" y="140" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">Import GitHub repositories to measure top languages.</text>`;
     return {
       kind: 'svg',
@@ -692,11 +711,13 @@ export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         uid,
         width,
         height,
+        targetHeight: ctx.targetHeight,
         ariaLabel: heading,
         palette,
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body,
       }),
     };
@@ -739,7 +760,7 @@ export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
   const extraDefs = `<clipPath id="${uid}-stk"><rect x="${padX}" y="52" width="${barW}" height="9" rx="4.5"/></clipPath>`;
 
   const body = `
-  <text x="${padX}" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+  <text data-display-text="true" x="${padX}" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
   <text x="${width - padX}" y="34" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${profile.languageBreakdown?.length ? 'BY CODE BYTES' : 'BY REPOS'}</text>
   <g clip-path="url(#${uid}-stk)">${stackedSegments}</g>
   ${rowsSvg}`;
@@ -751,11 +772,13 @@ export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       uid,
       width,
       height,
+      targetHeight: ctx.targetHeight,
       ariaLabel: heading,
       palette,
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      chrome: doc.cardChrome,
       extraDefs,
       extraStyles: barCss,
       body,
