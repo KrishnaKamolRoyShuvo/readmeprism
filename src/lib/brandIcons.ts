@@ -76,7 +76,8 @@ const ICONS: Record<string, BrandIconMeta> = {
   rust: {
     category: 'PROGRAMMING LANGUAGES',
     color: '#FB923C',
-    svgContent: `<circle cx="12" cy="12" r="7.5" stroke="#FB923C" stroke-width="2.2" stroke-dasharray="3 2" fill="none" />
+    svgContent: `<circle cx="12" cy="12" r="9.2" fill="#1F2328" />
+      <circle cx="12" cy="12" r="7.5" stroke="#FB923C" stroke-width="2.2" stroke-dasharray="3 2" fill="none" />
       <text x="12" y="12.6" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-family="Georgia, serif" font-size="11" font-weight="800">R</text>`,
   },
   php: {
@@ -210,7 +211,8 @@ const ICONS: Record<string, BrandIconMeta> = {
   aws: {
     category: 'DATABASES & CLOUD',
     color: '#FBBF24',
-    svgContent: `<text x="12" y="10.5" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-family="'Segoe UI', Arial, sans-serif" font-size="8.8" font-weight="800">aws</text>
+    svgContent: `<rect x="2" y="3.5" width="20" height="17" rx="4" fill="#1F2328" />
+      <text x="12" y="10.5" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-family="'Segoe UI', Arial, sans-serif" font-size="8.4" font-weight="800">aws</text>
       <path d="M5.5 15.2C9.5 17.6 14.5 17.6 18.5 15.2" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" fill="none" />`,
   },
   pytorch: {
