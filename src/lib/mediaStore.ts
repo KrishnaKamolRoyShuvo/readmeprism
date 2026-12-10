@@ -25,8 +25,10 @@ const STORE_NAME = 'media_assets';
 
 const MAX_RAW_BYTES = 8 * 1024 * 1024; // 8 MB hard upload cap
 const MAX_GIF_BYTES = 5 * 1024 * 1024; // 5 MB GitHub Camo safe cap for animated GIFs
+export const MAX_INLINE_GIF_BYTES = Math.round(3.5 * 1024 * 1024); // ~4.65 MB after SVG base64 +33% expansion
 const STATIC_COMPRESS_THRESHOLD = 1.4 * 1024 * 1024;
 const MAX_STATIC_EDGE = 1400;
+const HERO_STATIC_EDGE = 640;
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/png',
@@ -143,13 +145,14 @@ function estimateBase64Bytes(dataUrl: string): number {
 }
 
 async function optimizeStaticRaster(
-  file: File
+  file: File,
+  maxEdge = MAX_STATIC_EDGE
 ): Promise<{ dataUrl: string; mimeType: string; width: number; height: number; sizeBytes: number }> {
   const rawDataUrl = await readFileAsDataUrl(file);
   const dims = await probeImageDimensions(rawDataUrl);
 
   const needsResize =
-    Math.max(dims.width, dims.height) > MAX_STATIC_EDGE ||
+    Math.max(dims.width, dims.height) > maxEdge ||
     file.size > STATIC_COMPRESS_THRESHOLD;
 
   if (!needsResize || dims.width === 0 || dims.height === 0) {
@@ -162,7 +165,7 @@ async function optimizeStaticRaster(
     };
   }
 
-  const scale = Math.min(1, MAX_STATIC_EDGE / Math.max(dims.width, dims.height));
+  const scale = Math.min(1, maxEdge / Math.max(dims.width, dims.height));
   const targetW = Math.max(32, Math.round(dims.width * scale));
   const targetH = Math.max(32, Math.round(dims.height * scale));
 
@@ -288,13 +291,22 @@ export async function saveMediaFile(
     width = dims.width;
     height = dims.height;
   } else {
-    const optimized = await optimizeStaticRaster(file);
+    const maxEdge =
+      options.purpose === 'avatar' || options.purpose === 'hero-banner'
+        ? HERO_STATIC_EDGE
+        : MAX_STATIC_EDGE;
+    const optimized = await optimizeStaticRaster(file, maxEdge);
     dataUrl = optimized.dataUrl;
     mimeType = optimized.mimeType;
     width = optimized.width;
     height = optimized.height;
     sizeBytes = optimized.sizeBytes;
   }
+
+  const gifInlineWarning =
+    mimeType === 'image/gif' && sizeBytes > MAX_INLINE_GIF_BYTES
+      ? `GIF is ${(sizeBytes / (1024 * 1024)).toFixed(1)} MB — when inlined in an SVG card, base64 (+33%) approaches GitHub Camo's 5 MB limit.`
+      : undefined;
 
   const id = generateMediaId(options.purpose);
   const ext = MIME_TO_EXT[mimeType] || 'png';
@@ -316,6 +328,7 @@ export async function saveMediaFile(
     dataUrl,
     createdAt: Date.now(),
     persisted: false,
+    ...(gifInlineWarning ? { storageWarning: gifInlineWarning } : {}),
   };
 
   memoryFallback.set(id, record);
