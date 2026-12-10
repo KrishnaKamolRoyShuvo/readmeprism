@@ -55,6 +55,8 @@ export interface CompiledLayoutBundle extends GeneratedBundle {
     widgetCount: number;
     svgCount: number;
     mediaCount: number;
+    totalBytes: number;
+    largestSvgBytes: number;
   };
 }
 
@@ -108,6 +110,31 @@ function buildPictureBlock(
     return `${indent}<a href="${escapeAttr(safeHref)}" target="_blank" rel="noopener noreferrer">\n${inner}\n${indent}</a>`;
   }
   return inner;
+}
+
+function mergeDualThemeShieldsMarkdown(
+  darkMd: string,
+  lightMd: string,
+  preferred: SurfaceMode
+): string {
+  if (darkMd === lightMd || !darkMd.includes('img.shields.io')) {
+    return preferred === 'dark' ? darkMd : lightMd;
+  }
+  const imgRe = /<img\s+src="(https:\/\/img\.shields\.io\/[^"]+)"\s+alt="([^"]*)"\s*\/?>/g;
+  const darkMatches = [...darkMd.matchAll(imgRe)];
+  const lightMatches = [...lightMd.matchAll(imgRe)];
+  if (darkMatches.length === 0 || darkMatches.length !== lightMatches.length) {
+    return preferred === 'dark' ? darkMd : lightMd;
+  }
+  let idx = 0;
+  const baseMd = preferred === 'dark' ? darkMd : lightMd;
+  return baseMd.replace(imgRe, () => {
+    const d = darkMatches[idx];
+    const l = lightMatches[idx];
+    idx += 1;
+    const fallbackSrc = preferred === 'dark' ? d[1] : l[1];
+    return `<picture><source media="(prefers-color-scheme: dark)" srcset="${d[1]}" /><source media="(prefers-color-scheme: light)" srcset="${l[1]}" /><img src="${fallbackSrc}" alt="${d[2]}" /></picture>`;
+  });
 }
 
 /**
@@ -272,7 +299,27 @@ export function compileLayoutDocument(
       }
 
       if (primaryOut.kind === 'markdown') {
-        const md = (primaryOut.markdown || '').trim();
+        let md = (primaryOut.markdown || '').trim();
+        if (
+          doc.exportDualTheme &&
+          (doc.badgeColorMode === 'monochrome-dark' || doc.badgeColorMode === 'monochrome-light') &&
+          md.includes('img.shields.io')
+        ) {
+          const altSurface: SurfaceMode = doc.surfaceMode === 'dark' ? 'light' : 'dark';
+          const altOut = renderSlotForSurface(
+            profile,
+            doc,
+            widget,
+            slotSize,
+            altSurface,
+            mediaMap,
+            seed,
+            equalizedRowHeight
+          );
+          const darkMd = doc.surfaceMode === 'dark' ? md : (altOut.markdown || '').trim();
+          const lightMd = doc.surfaceMode === 'light' ? md : (altOut.markdown || '').trim();
+          md = mergeDualThemeShieldsMarkdown(darkMd, lightMd, doc.surfaceMode);
+        }
         compiledSlots.push({
           widget,
           slotSize,
@@ -504,6 +551,27 @@ export function compileLayoutDocument(
     }
   }
 
+  const encoder = new TextEncoder();
+  let totalBytes = 0;
+  let largestSvgBytes = 0;
+  for (const [assetPath, svgText] of Object.entries(assets)) {
+    const bytes = encoder.encode(svgText).length;
+    totalBytes += bytes;
+    if (bytes > largestSvgBytes) largestSvgBytes = bytes;
+    if (bytes > 4.5 * 1024 * 1024) {
+      warnings.push(
+        `SVG "${assetPath}" is ${(bytes / (1024 * 1024)).toFixed(2)} MB — exceeds safe margin for GitHub Camo's 5 MB proxy limit.`
+      );
+    } else if (bytes > 1.5 * 1024 * 1024) {
+      warnings.push(
+        `SVG "${assetPath}" is ${(bytes / (1024 * 1024)).toFixed(2)} MB — consider optimizing embedded media for faster GitHub loading.`
+      );
+    }
+  }
+  for (const bin of Object.values(binaryAssets)) {
+    totalBytes += bin.byteLength;
+  }
+
   const readmeMarkdown =
     markdownBlocks
       .filter((b) => b.trim().length > 0)
@@ -522,6 +590,8 @@ export function compileLayoutDocument(
       widgetCount: totalWidgets,
       svgCount: Object.keys(assets).length,
       mediaCount: Object.keys(binaryAssets).length,
+      totalBytes,
+      largestSvgBytes,
     },
   };
 }
