@@ -133,6 +133,29 @@ function extractSvgHeight(svg?: string): number {
   return match ? Math.round(Number.parseFloat(match[1])) : 0;
 }
 
+function composeSplitRowSvg(
+  leftSvg: string,
+  rightSvg: string,
+  leftW: number,
+  rightW: number,
+  rowHeight: number,
+  ariaLabel: string,
+  gap = 12
+): string {
+  const totalW = leftW + gap + rightW;
+  const outW = 850;
+  const outH = Math.round(rowHeight * (outW / totalW));
+  const cleanLeft = leftSvg.replace(/^\s*<\?xml[^?]*\?>\s*/i, '').trim();
+  const cleanRight = rightSvg.replace(/^\s*<\?xml[^?]*\?>\s*/i, '').trim();
+  const placedLeft = cleanLeft.replace('<svg ', '<svg x="0" y="0" ');
+  const placedRight = cleanRight.replace('<svg ', `<svg x="${leftW + gap}" y="0" `);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${totalW} ${rowHeight}" role="img" aria-label="${escapeAttr(ariaLabel)}">
+  ${placedLeft}
+  ${placedRight}
+</svg>`;
+}
+
 function renderSlotForSurface(
   profile: ProfileData,
   doc: LayoutDocument,
@@ -375,20 +398,79 @@ export function compileLayoutDocument(
         }
       }
     } else {
-      const tds = compiledSlots.map((slot, idx) => {
-        const pct = slot.widthPercent;
-        const fragment = cellHtmlFragments[idx] || '';
-        if (!fragment) {
-          return `    <td width="${pct}%" valign="top"></td>`;
-        }
-        if (slot.kind === 'markdown') {
-          return `    <td width="${pct}%" valign="top">\n\n${fragment}\n\n    </td>`;
-        }
-        const footerPart = slot.footerMarkdown ? `\n\n${slot.footerMarkdown}\n` : '';
-        return `    <td width="${pct}%" valign="top" align="center">\n${fragment}${footerPart}\n    </td>`;
-      });
+      const canComposeSplit =
+        compiledSlots.length === 2 &&
+        compiledSlots[0].kind === 'svg' &&
+        compiledSlots[1].kind === 'svg' &&
+        !compiledSlots[0].href &&
+        !compiledSlots[1].href &&
+        !compiledSlots[0].footerMarkdown &&
+        !compiledSlots[1].footerMarkdown;
 
-      markdownBlocks.push(`<table>\n  <tr>\n${tds.join('\n')}\n  </tr>\n</table>`);
+      if (canComposeSplit) {
+        const leftSlot = compiledSlots[0];
+        const rightSlot = compiledSlots[1];
+        const leftW = getSlotWidth(leftSlot.slotSize);
+        const rightW = getSlotWidth(rightSlot.slotSize);
+        const rowH = Math.max(
+          extractSvgHeight(leftSlot.svg),
+          extractSvgHeight(rightSlot.svg),
+          120
+        );
+        const splitAlt = `${leftSlot.altText} · ${rightSlot.altText}`;
+        const splitDarkPath = `assets/row-${rowIdx + 1}-split.svg`;
+
+        if (doc.exportDualTheme) {
+          const leftDark = (leftSlot.darkAssetPath && assets[leftSlot.darkAssetPath]) || leftSlot.svg || '';
+          const rightDark = (rightSlot.darkAssetPath && assets[rightSlot.darkAssetPath]) || rightSlot.svg || '';
+          const leftLight = (leftSlot.lightAssetPath && assets[leftSlot.lightAssetPath]) || leftSlot.svg || '';
+          const rightLight = (rightSlot.lightAssetPath && assets[rightSlot.lightAssetPath]) || rightSlot.svg || '';
+          const splitLightPath = `assets/row-${rowIdx + 1}-split-light.svg`;
+
+          assets[splitDarkPath] = composeSplitRowSvg(leftDark, rightDark, leftW, rightW, rowH, splitAlt);
+          assets[splitLightPath] = composeSplitRowSvg(leftLight, rightLight, leftW, rightW, rowH, splitAlt);
+
+          if (leftSlot.darkAssetPath) delete assets[leftSlot.darkAssetPath];
+          if (leftSlot.lightAssetPath) delete assets[leftSlot.lightAssetPath];
+          if (rightSlot.darkAssetPath) delete assets[rightSlot.darkAssetPath];
+          if (rightSlot.lightAssetPath) delete assets[rightSlot.lightAssetPath];
+
+          const fallbackSplit = doc.surfaceMode === 'dark' ? splitDarkPath : splitLightPath;
+          markdownBlocks.push(
+            `<p align="center">\n${buildPictureBlock(splitDarkPath, splitLightPath, fallbackSplit, splitAlt, undefined, '  ')}\n</p>`
+          );
+        } else {
+          assets[splitDarkPath] = composeSplitRowSvg(
+            leftSlot.svg || '',
+            rightSlot.svg || '',
+            leftW,
+            rightW,
+            rowH,
+            splitAlt
+          );
+          if (leftSlot.assetPath) delete assets[leftSlot.assetPath];
+          if (rightSlot.assetPath) delete assets[rightSlot.assetPath];
+
+          markdownBlocks.push(
+            `<p align="center">\n${buildImgTag(splitDarkPath, splitAlt, undefined, '  ')}\n</p>`
+          );
+        }
+      } else {
+        const tds = compiledSlots.map((slot, idx) => {
+          const pct = slot.widthPercent;
+          const fragment = cellHtmlFragments[idx] || '';
+          if (!fragment) {
+            return `    <td width="${pct}%" valign="top"></td>`;
+          }
+          if (slot.kind === 'markdown') {
+            return `    <td width="${pct}%" valign="top">\n\n${fragment}\n\n    </td>`;
+          }
+          const footerPart = slot.footerMarkdown ? `\n\n${slot.footerMarkdown}\n` : '';
+          return `    <td width="${pct}%" valign="top" align="center">\n${fragment}${footerPart}\n    </td>`;
+        });
+
+        markdownBlocks.push(`<table>\n  <tr>\n${tds.join('\n')}\n  </tr>\n</table>`);
+      }
     }
   });
 
