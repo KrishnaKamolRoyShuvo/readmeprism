@@ -2,6 +2,7 @@ import type { FontPresetId, ProfileData, SurfaceMode } from '../types';
 import {
   SLOT_PIXEL_WIDTHS,
   type AnimationConfig,
+  type CardChromeStyle,
   type LayoutDocument,
   type SlotSizeKey,
   type StudioPalette,
@@ -11,6 +12,7 @@ import {
 import type { StoredMediaRecord } from '../mediaStore';
 import { ensureContrastColor } from '../colorContrast';
 import { sanitizeHexColor, sanitizePalette } from '../sanitize';
+import { buildCardChrome } from './cardChromes';
 import { buildSvgEffectsBundle } from './svgEffects';
 
 export { buildSvgEffectsBundle };
@@ -371,6 +373,8 @@ export function wrapAnimatedSvgCard(options: {
   typography: TypographyConfig;
   animation: AnimationConfig;
   surfaceMode: SurfaceMode;
+  chrome?: CardChromeStyle;
+  chromeTitle?: string;
   extraDefs?: string;
   extraStyles?: string;
   body: string;
@@ -387,28 +391,47 @@ export function wrapAnimatedSvgCard(options: {
     typography,
     animation,
     surfaceMode,
+    chrome = 'default',
+    chromeTitle,
     extraDefs = '',
     extraStyles = '',
     body,
     bgFill,
   } = options;
 
+  const chromeHeaderOffset =
+    chrome === 'macos-terminal' ? 30 : chrome === 'win95-bevel' ? 26 : chrome === 'paper-receipt' ? 4 : 0;
+  const minRequiredH = Math.round(height + chromeHeaderOffset);
   const finalHeight =
-    targetHeight && targetHeight > height ? Math.round(targetHeight) : Math.round(height);
-  const padY =
-    !contentFillsHeight && finalHeight > height
-      ? Math.round((finalHeight - height) / 2)
-      : 0;
+    targetHeight && targetHeight > minRequiredH ? Math.round(targetHeight) : minRequiredH;
 
   const radius = Math.max(
     0,
     Math.min(28, Math.round(animation.borderRadius ?? typography.cardRadius ?? 12))
   );
+
+  const chromeBundle = buildCardChrome({
+    uid,
+    chrome,
+    width,
+    height: finalHeight,
+    radius,
+    palette,
+    title: chromeTitle,
+  });
+
+  const availableH = finalHeight - chromeBundle.contentOffsetY;
+  const padY =
+    chromeBundle.contentOffsetY +
+    (!contentFillsHeight && availableH > height
+      ? Math.round((availableH - height) / 2)
+      : 0);
+
   const fx = buildSvgEffectsBundle({
     uid,
     width,
     height: finalHeight,
-    radius,
+    radius: chromeBundle.effectiveRadius,
     palette,
     animation,
     surfaceMode,
@@ -428,17 +451,28 @@ export function wrapAnimatedSvgCard(options: {
     ? sanitizeHexColor(bgFill, palette.cardBg)
     : sanitizeHexColor(palette.cardBg, '#161B22');
 
+  const outerClipId = chrome === 'default' ? `${uid}-clip` : `${uid}-chrome-clip`;
+  const chromeClipDef =
+    chrome === 'default'
+      ? ''
+      : `<clipPath id="${uid}-chrome-clip">${chromeBundle.clipPathMarkup}</clipPath>`;
+  const renderFxBorder = chrome === 'default' || animation.borderEffect !== 'none';
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${finalHeight}" viewBox="0 0 ${width} ${finalHeight}" role="img" aria-label="${escapeXml(ariaLabel)}">
   ${combinedStyles ? `<style>${combinedStyles}</style>` : ''}
   <defs>
     ${fx.defsBlock}
+    ${chromeClipDef}
+    ${chromeBundle.defsBlock}
     ${extraDefs}
   </defs>
-  <g clip-path="url(#${uid}-clip)">
+  ${chromeBundle.underLayer}
+  <g clip-path="url(#${outerClipId})">
     <rect x="0" y="0" width="${width}" height="${finalHeight}" fill="${safeBgFill}"/>
     ${fx.backgroundLayer}
     ${positionedBody}
+    ${chromeBundle.overLayer}
   </g>
-  ${fx.borderLayer}
+  ${renderFxBorder ? fx.borderLayer : ''}
 </svg>`;
 }
