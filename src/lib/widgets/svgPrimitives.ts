@@ -10,6 +10,7 @@ import {
   type WidgetNode,
 } from '../layoutTypes';
 import type { StoredMediaRecord } from '../mediaStore';
+import { ensureContrastColor } from '../colorContrast';
 import { sanitizeHexColor, sanitizePalette } from '../sanitize';
 
 export interface WidgetRenderContext {
@@ -180,9 +181,43 @@ export function stripHash(hex: string, fallback = '6366F1'): string {
   return /^[0-9a-fA-F]{6}$/.test(clean) ? clean.toUpperCase() : fallback;
 }
 
+function hash8(input: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36).padStart(7, '0').slice(0, 8);
+}
+
 export function makeSvgUid(prefix: string, id: string, surfaceMode: SurfaceMode): string {
-  const clean = `${prefix}-${id}-${surfaceMode}`.replace(/[^a-zA-Z0-9_-]/g, '');
-  return clean.slice(0, 32) || 'rp';
+  const safePrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 10) || 'rp';
+  return `rp-${safePrefix}-${hash8(`${prefix}:${id}:${surfaceMode}`)}`;
+}
+
+const FONT_CHAR_WIDTH_FACTORS: Record<FontPresetId, number> = {
+  'cyber-orbit': 0.72,
+  'retro-arcade': 0.76,
+  'hyper-syne': 0.68,
+  'luxury-cinzel': 0.68,
+  'developer-mono': 0.62,
+  'neon-righteous': 0.64,
+  'neo-chakra': 0.61,
+  'quantum-exo': 0.6,
+  'geometric-display': 0.59,
+  'royal-bodoni': 0.58,
+  'editorial-serif': 0.57,
+  'classic-book': 0.57,
+  'modern-sans': 0.57,
+  'humanist-ui': 0.57,
+  'technical-grotesk': 0.57,
+  'art-deco': 0.54,
+  'signature-script': 0.54,
+  'aero-rajdhani': 0.52,
+};
+
+export function getFontCharWidthFactor(fontId: FontPresetId): number {
+  return FONT_CHAR_WIDTH_FACTORS[fontId] ?? 0.58;
 }
 
 export function scaledFont(basePx: number, typography: TypographyConfig): number {
@@ -216,8 +251,9 @@ export function wrapTextLines(
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   if (!clean) return [];
 
-  const avgCharPx = fontSizePx * 0.56 + Math.max(0, typography.letterSpacing || 0);
-  const charsPerLine = Math.max(14, Math.floor(maxWidthPx / Math.max(5, avgCharPx)));
+  const widthFactor = getFontCharWidthFactor(typography.fontId);
+  const avgCharPx = fontSizePx * widthFactor + Math.max(0, typography.letterSpacing || 0);
+  const charsPerLine = Math.max(12, Math.floor(maxWidthPx / Math.max(5, avgCharPx)));
 
   const words = clean.split(' ');
   const lines: string[] = [];
@@ -267,22 +303,23 @@ export function resolveSurfacePalette(
   }
 
   if (targetSurface === 'light') {
+    const lightCardBg = '#F6F8FA';
     return sanitizePalette(
       {
         canvasBg: '#FFFFFF',
-        cardBg: '#F6F8FA',
+        cardBg: lightCardBg,
         border: '#D0D7DE',
         text: '#1F2328',
         muted: '#57606A',
-        primary: basePalette.primary,
-        accent: effectiveAccent,
+        primary: ensureContrastColor(basePalette.primary, lightCardBg, 4.5),
+        accent: ensureContrastColor(effectiveAccent, lightCardBg, 4.2),
         badgeLabelBg: '#424A53',
         accentMode: basePalette.accentMode,
         gradientAngle: basePalette.gradientAngle,
       },
       {
         canvasBg: '#FFFFFF',
-        cardBg: '#F6F8FA',
+        cardBg: lightCardBg,
         border: '#D0D7DE',
         text: '#1F2328',
         muted: '#57606A',
@@ -293,22 +330,23 @@ export function resolveSurfacePalette(
     );
   }
 
+  const darkCardBg = '#161B22';
   return sanitizePalette(
     {
       canvasBg: '#0D1117',
-      cardBg: '#161B22',
+      cardBg: darkCardBg,
       border: '#30363D',
       text: '#E6EDF3',
       muted: '#8B949E',
-      primary: basePalette.primary,
-      accent: effectiveAccent,
+      primary: ensureContrastColor(basePalette.primary, darkCardBg, 4.5),
+      accent: ensureContrastColor(effectiveAccent, darkCardBg, 4.2),
       badgeLabelBg: '#21262D',
       accentMode: basePalette.accentMode,
       gradientAngle: basePalette.gradientAngle,
     },
     {
       canvasBg: '#0D1117',
-      cardBg: '#161B22',
+      cardBg: darkCardBg,
       border: '#30363D',
       text: '#E6EDF3',
       muted: '#8B949E',
