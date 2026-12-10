@@ -25,6 +25,15 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 const siteOrigin = (Astro.site?.toString() || 'https://krishnakamolroyshuvo.github.io').replace(/\/$/, '');
 const siteRoot = `${siteOrigin}${base}`;
 const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
+const relPath = (Astro.url.pathname.startsWith(base)
+  ? `/${Astro.url.pathname.slice(base.length)}`
+  : Astro.url.pathname
+).replace(/\/+$/, '') || '/';
+const isStudioRoute =
+  relPath === '/' ||
+  relPath === '/templates' ||
+  relPath === '/preview' ||
+  relPath === '/customize';
 
 const globalSchema = [
   {
@@ -87,10 +96,19 @@ const extraSchemas = Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [];
     <link rel="preconnect" href="https://avatars.githubusercontent.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@600;700;800&family=Exo+2:wght@500;600;700;800&family=Geist+Mono:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Pacifico&family=Playfair+Display:wght@600;700;800&family=Poiret+One&family=Rajdhani:wght@600;700&family=Righteous&family=Silkscreen:wght@400;700&family=Sora:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    {
+      isStudioRoute ? (
+        <link
+          href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@600;700;800&family=Exo+2:wght@500;600;700;800&family=Geist+Mono:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@500;600;700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Orbitron:wght@600;700;800&family=Pacifico&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poiret+One&family=Rajdhani:wght@600;700&family=Righteous&family=Silkscreen:wght@400;700&family=Sora:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      ) : (
+        <link
+          href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      )
+    }
 
     <!-- Global + Page-Specific JSON-LD Structured Data -->
     <script is:inline type="application/ld+json" set:html={JSON.stringify(globalSchema)} />
