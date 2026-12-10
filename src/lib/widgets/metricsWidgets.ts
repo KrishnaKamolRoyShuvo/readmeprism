@@ -118,12 +118,29 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
     const padX = 16;
     const gap = 12;
     const tileW = Math.floor((width - padX * 2 - gap * 3) / 4);
+    const isTightTile = tileW < 125;
     const items = contrib
       ? [
-          { val: formatCompactNumber(contrib.totalContributions), lbl: 'Contributions (1y)', color: palette.primary },
-          { val: formatCompactNumber(contrib.totalCommits), lbl: 'Total Commits', color: palette.accent },
-          { val: formatCompactNumber(profile.publicRepos), lbl: 'Repositories', color: palette.primary },
-          { val: `${contrib.currentStreak}d`, lbl: 'Active Streak', color: palette.accent },
+          {
+            val: formatCompactNumber(contrib.totalContributions),
+            lbl: isTightTile ? 'Contribs (1y)' : 'Contributions (1y)',
+            color: palette.primary,
+          },
+          {
+            val: formatCompactNumber(contrib.totalCommits),
+            lbl: isTightTile ? 'Commits' : 'Total Commits',
+            color: palette.accent,
+          },
+          {
+            val: formatCompactNumber(profile.publicRepos),
+            lbl: isTightTile ? 'Repos' : 'Repositories',
+            color: palette.primary,
+          },
+          {
+            val: `${contrib.currentStreak}d`,
+            lbl: isTightTile ? 'Streak' : 'Active Streak',
+            color: palette.accent,
+          },
         ]
       : [
           { val: formatCompactNumber(profile.publicRepos), lbl: 'Public Repos', color: palette.primary },
@@ -133,13 +150,15 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
         ];
 
     const tileRx = Math.max(4, Math.min(14, (doc.typography.cardRadius ?? 12) - 2));
+    const kpiValSize = scaledFont(isTightTile ? 20 : 23, doc.typography);
+    const kpiLblSize = isTightTile ? 10.5 : 11.5;
     const tiles = items
       .map((item, idx) => {
         const x = padX + idx * (tileW + gap);
         return `
     <rect x="${x}" y="16" width="${tileW}" height="82" rx="${tileRx}" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
-    <text data-display-text="true" x="${x + Math.round(tileW / 2)}" y="56" text-anchor="middle" fill="${item.color}" font-family="${fonts.mono}" font-size="${scaledFont(23, doc.typography)}" font-weight="800">${escapeXml(item.val)}</text>
-    <text x="${x + Math.round(tileW / 2)}" y="80" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="11.5">${escapeXml(item.lbl)}</text>`;
+    <text data-display-text="true" x="${x + Math.round(tileW / 2)}" y="56" text-anchor="middle" fill="${item.color}" font-family="${fonts.mono}" font-size="${kpiValSize}" font-weight="800">${escapeXml(item.val)}</text>
+    <text x="${x + Math.round(tileW / 2)}" y="80" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="${kpiLblSize}">${escapeXml(item.lbl)}</text>`;
       })
       .join('');
 
@@ -165,20 +184,29 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
   /* --- Default Variant: telemetry-card (responsive for 850 / 510 / 415 / 330) --- */
   const height = 202;
   const isCompact = width < 460;
-  const padX = isCompact ? 18 : 26;
-  const ringR = isCompact ? 30 : 40;
-  const ringCx = width - (isCompact ? 52 : 76);
+  const isNarrow = width < 380;
+  const padX = isNarrow ? 14 : isCompact ? 18 : 26;
+  const ringR = isNarrow ? 26 : isCompact ? 30 : 40;
+  const ringCx = width - (isNarrow ? 44 : isCompact ? 52 : 76);
   const ringCy = 118;
-  const valueX = ringCx - ringR - (isCompact ? 18 : 30);
+  const valueX = ringCx - ringR - (isNarrow ? 12 : isCompact ? 18 : 30);
 
   const rows: Array<[string, string]> = contrib
-    ? [
-        ['Total Contributions (1y):', formatCompactNumber(contrib.totalContributions)],
-        ['Commits (Past Year):', formatCompactNumber(contrib.totalCommits)],
-        ['Pull Requests & Issues:', `${contrib.totalPRs} PRs · ${contrib.totalIssues} Issues`],
-        ['Public Repositories:', formatCompactNumber(profile.publicRepos)],
-        ['Stars & Followers:', `${profile.totalStars} ★ · ${profile.followers} fans`],
-      ]
+    ? isNarrow
+      ? [
+          ['Contribs (1y):', formatCompactNumber(contrib.totalContributions)],
+          ['Commits (1y):', formatCompactNumber(contrib.totalCommits)],
+          ['PRs & Issues:', `${contrib.totalPRs}P · ${contrib.totalIssues}I`],
+          ['Public Repos:', formatCompactNumber(profile.publicRepos)],
+          ['Stars & Fans:', `${profile.totalStars}★ · ${profile.followers}`],
+        ]
+      : [
+          ['Total Contributions (1y):', formatCompactNumber(contrib.totalContributions)],
+          ['Commits (Past Year):', formatCompactNumber(contrib.totalCommits)],
+          ['Pull Requests & Issues:', `${contrib.totalPRs} PRs · ${contrib.totalIssues} Issues`],
+          ['Public Repositories:', formatCompactNumber(profile.publicRepos)],
+          ['Stars & Followers:', `${profile.totalStars} ★ · ${profile.followers} fans`],
+        ]
     : [
         ['Public Repositories:', formatCompactNumber(profile.publicRepos)],
         ['Total Stars Earned:', formatCompactNumber(profile.totalStars)],
@@ -194,11 +222,11 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
     ? `@keyframes ${uid}-ring { from { stroke-dashoffset: ${circumference}; } to { stroke-dashoffset: ${targetOffset}; } } .${uid}-arc { animation: ${uid}-ring 1.3s ease-out forwards; }`
     : '';
 
-  const rowFont = scaledFont(isCompact ? 11.5 : 13, doc.typography);
+  const rowFont = scaledFont(isNarrow ? 10.5 : isCompact ? 11.5 : 13, doc.typography);
   const rowsSvg = rows
     .map(([label, val], idx) => {
       const y = 76 + idx * 24;
-      const maxLabelChars = isCompact ? 20 : 28;
+      const maxLabelChars = isNarrow ? 15 : isCompact ? 20 : 28;
       return `
   <circle cx="${padX + 4}" cy="${y - 4}" r="2.5" fill="${idx % 2 === 0 ? palette.primary : palette.accent}"/>
   <text x="${padX + 14}" y="${y}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${rowFont}" font-weight="600">${escapeXml(truncateText(label, maxLabelChars))}</text>
