@@ -114,7 +114,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   if (groups.length === 0) {
     const height = 128;
     const body = `
-    <text x="24" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+    <text data-display-text="true" x="24" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
     <text x="${Math.round(width / 2)}" y="84" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">Import GitHub or upload your CV to populate your real tech stack.</text>`;
     return {
       kind: 'svg',
@@ -129,6 +129,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body,
       }),
     };
@@ -190,13 +191,17 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     let y = 58;
     const parts: string[] = [
       `<rect x="${padX}" y="20" width="4" height="18" rx="2" fill="${palette.primary}"/>`,
-      `<text x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>`,
+      `<text data-display-text="true" x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>`,
       `<text x="${width - padX}" y="35" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${cleanSkills.length} TOOLS</text>`,
     ];
 
     const renderGroups = isCategorized
       ? groups
       : [{ category: '', skills: groups.flatMap((g) => g.skills) }];
+
+    const scaleFactor = doc.typography.fontScale ?? 1;
+    const spacingExtra = Math.max(0, doc.typography.letterSpacing ?? 0);
+    const pillRx = Math.max(3, Math.min(12, Math.round((doc.typography.cardRadius ?? 12) * 0.55)));
 
     for (const group of renderGroups) {
       if (isCategorized && group.category) {
@@ -210,14 +215,14 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
       for (const spec of group.skills) {
         const label = truncateText(spec.label, 18);
         const brand = getBrandIconMeta(spec.label);
-        const pillW = Math.max(78, Math.round(label.length * 7.5 + 36));
+        const pillW = Math.max(78, Math.round(label.length * (7.5 * scaleFactor + spacingExtra) + 36));
         if (x + pillW > width - padX && x > padX) {
           x = padX;
           y += pillH + pillGapY;
         }
 
         parts.push(
-          `<rect x="${x}" y="${y}" width="${pillW}" height="${pillH}" rx="7" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>`,
+          `<rect x="${x}" y="${y}" width="${pillW}" height="${pillH}" rx="${pillRx}" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>`,
           `<g transform="translate(${x + 7}, ${y + 6}) scale(0.667)">${brand.svgContent}</g>`,
           `<text x="${x + 28}" y="${y + 18}" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="600">${escapeXml(label)}</text>`
         );
@@ -240,6 +245,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body: parts.join('\n  '),
       }),
     };
@@ -263,7 +269,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
 
   const tiles: string[] = [
     `<rect x="${padX}" y="20" width="4" height="18" rx="2" fill="${palette.primary}"/>`,
-    `<text x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>`,
+    `<text data-display-text="true" x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>`,
     `<text x="${width - padX}" y="35" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${allSkills.length} TECHNOLOGIES</text>`,
   ];
 
@@ -292,10 +298,12 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
             ? palette.border
             : brand.color || `#${skill.color}`;
 
+      const tileRx = Math.max(4, Math.min(16, doc.typography.cardRadius ?? 12));
+      const wellRx = Math.max(3, Math.min(14, tileRx - 2));
       tiles.push(
         `<g class="${uid}-tile">`,
-        `  <rect x="${x}" y="${y}" width="${tileW}" height="${tileH}" rx="12" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.1"/>`,
-        `  <rect x="${wellX}" y="${wellY}" width="${wellSize}" height="${wellSize}" rx="10" fill="${accentTint}" fill-opacity="${surfaceMode === 'dark' ? '0.16' : '0.12'}" stroke="${accentTint}" stroke-opacity="0.32" stroke-width="0.8"/>`,
+        `  <rect x="${x}" y="${y}" width="${tileW}" height="${tileH}" rx="${tileRx}" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.1"/>`,
+        `  <rect x="${wellX}" y="${wellY}" width="${wellSize}" height="${wellSize}" rx="${wellRx}" fill="${accentTint}" fill-opacity="${surfaceMode === 'dark' ? '0.16' : '0.12'}" stroke="${accentTint}" stroke-opacity="0.32" stroke-width="0.8"/>`,
         `  <g transform="translate(${logoX}, ${logoY}) scale(${logoScale})">${brand.svgContent}</g>`,
         `  <text x="${x + Math.round(tileW / 2)}" y="${y + tileH - 10}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${width >= 480 ? 10 : 9.5}" font-weight="600">${escapeXml(truncateText(skill.label, width >= 480 ? 11 : 9))}</text>`,
         `</g>`
@@ -316,6 +324,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      chrome: doc.cardChrome,
       extraStyles: tileCss,
       body: tiles.join('\n  '),
     }),
@@ -341,7 +350,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
   if (projects.length === 0) {
     const height = 128;
     const body = `
-    <text x="24" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+    <text data-display-text="true" x="24" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
     <text x="${Math.round(width / 2)}" y="84" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">Import GitHub repositories or add projects to showcase your work.</text>`;
     return {
       kind: 'svg',
@@ -356,6 +365,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body,
       }),
     };
@@ -421,6 +431,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       .map((proj, idx) => {
         const y = startY + idx * rowH;
         const maxDescChars = Math.max(28, Math.floor((width - padX * 2 - 20) / 6.7));
+        const maxTitleChars = Math.max(16, Math.floor((width - padX * 2 - 115) / 8.2));
         const badgeText = proj.stars
           ? `★ ${proj.stars} · REPO ↗`
           : proj.demoUrl.trim()
@@ -429,7 +440,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         return `
     ${idx > 0 ? `<line x1="${padX}" y1="${y - 6}" x2="${width - padX}" y2="${y - 6}" stroke="${palette.border}" stroke-opacity="0.7"/>` : ''}
     <circle cx="${padX + 6}" cy="${y + 14}" r="3.5" fill="${idx % 2 === 0 ? palette.primary : palette.accent}"/>
-    <text x="${padX + 18}" y="${y + 18}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(proj.name, 34))}</text>
+    <text x="${padX + 18}" y="${y + 18}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(proj.name, maxTitleChars))}</text>
     <text x="${width - padX}" y="${y + 18}" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(badgeText)}</text>
     <text x="${padX + 18}" y="${y + 38}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${scaledFont(11.5, doc.typography)}">${escapeXml(truncateText(proj.description || 'Software project built on GitHub.', maxDescChars))}</text>
     <text x="${padX + 18}" y="${y + 54}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(proj.stack || 'Open Source', maxDescChars))}</text>`;
@@ -438,7 +449,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
 
     const body = `
     <rect x="${padX}" y="20" width="4" height="18" rx="2" fill="${palette.primary}"/>
-    <text x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+    <text data-display-text="true" x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
     ${listSvg}`;
 
     return {
@@ -456,6 +467,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body,
       }),
     };
@@ -505,8 +517,9 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         )
         .join('\n    ');
 
+      const cardRx = Math.max(4, Math.min(14, (doc.typography.cardRadius ?? 12) - 2));
       return `
-    <rect x="${x}" y="${y}" width="${cardW}" height="${cardH}" rx="10" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.1"/>
+    <rect x="${x}" y="${y}" width="${cardW}" height="${cardH}" rx="${cardRx}" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.1"/>
     <rect x="${x}" y="${y}" width="${cardW}" height="3.5" rx="2" fill="${accentBarColor}"/>
     <text x="${x + 18}" y="${y + 34}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(proj.name, Math.max(16, Math.floor((cardW - 105) / 8.2))))}</text>
     <text x="${x + cardW - 18}" y="${y + 33}" text-anchor="end" fill="${accentBarColor}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(rightTag)}</text>
@@ -518,7 +531,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
 
   const body = `
   <rect x="${padX}" y="20" width="4" height="18" rx="2" fill="${palette.primary}"/>
-  <text x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>
+  <text data-display-text="true" x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>
   <text x="${width - padX}" y="35" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${projects.length} FEATURED · LINKS BELOW</text>
   ${cardsSvg}`;
 
@@ -537,6 +550,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      chrome: doc.cardChrome,
       body,
     }),
   };
@@ -560,7 +574,7 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
   if (items.length === 0) {
     const height = 128;
     const body = `
-    <text x="24" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+    <text data-display-text="true" x="24" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
     <text x="${Math.round(width / 2)}" y="84" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">Upload your CV or add milestones to render your career timeline.</text>`;
     return {
       kind: 'svg',
@@ -575,6 +589,7 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
         typography: doc.typography,
         animation: doc.animation,
         surfaceMode,
+        chrome: doc.cardChrome,
         body,
       }),
     };
@@ -597,6 +612,7 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
     hash: string;
   }
 
+  const showRightPeriod = width >= 460;
   const laidOut: LaidOutMilestone[] = [];
   let cursorY = 66;
 
@@ -615,7 +631,7 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
       detailLines,
       hash,
     });
-    cursorY += 30 + detailLines.length * detailLineH + 14;
+    cursorY += (showRightPeriod ? 30 : 44) + detailLines.length * detailLineH + 14;
   });
 
   const height = Math.max(150, Math.round(cursorY + 12));
@@ -623,12 +639,11 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
   const lastNodeY = laidOut[laidOut.length - 1].y - 4;
 
   const pulseCss = doc.animation.enabled
-    ? `@keyframes ${uid}-nd { 0%,100% { r: 4.5; } 50% { r: 6; } } .${uid}-head-node { animation: ${uid}-nd 2.4s ease-in-out infinite; }`
+    ? `@keyframes ${uid}-nd { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } } .${uid}-head-node { transform-box: fill-box; transform-origin: center; animation: ${uid}-nd 2.4s ease-in-out infinite; }`
     : '';
 
   const rowsSvg = laidOut
     .map((m, idx) => {
-      const showRightPeriod = width >= 460;
       const titleMaxChars = showRightPeriod
         ? Math.max(20, Math.floor((contentW - 115) / 7.5))
         : Math.max(18, Math.floor(contentW / 7.5));
@@ -657,9 +672,9 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
     .join('');
 
   const headerMarkup = isGitLog
-    ? `<text x="${padX}" y="35" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12" font-weight="700">$ git log --graph --career</text>`
+    ? `<text data-display-text="true" x="${padX}" y="35" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12" font-weight="700">$ git log --graph --career</text>`
     : `<rect x="${padX}" y="20" width="4" height="18" rx="2" fill="${palette.primary}"/>
-  <text x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>`;
+  <text data-display-text="true" x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>`;
 
   const body = `
   ${headerMarkup}
@@ -680,6 +695,7 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
       typography: doc.typography,
       animation: doc.animation,
       surfaceMode,
+      chrome: doc.cardChrome,
       extraStyles: pulseCss,
       body,
     }),
