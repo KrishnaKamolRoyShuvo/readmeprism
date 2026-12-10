@@ -249,6 +249,77 @@ export function buildSvgEffectsBundle(options: {
   <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${effRadius}" fill="none" stroke="${palette.primary}" stroke-opacity="0.48" stroke-width="${Number((strokeW + 1.4).toFixed(1))}" filter="url(#${uid}-glow-soft)"/>
   <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${strokeW}" filter="url(#${uid}-electric)"/>
   <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-spec)" stroke-width="1"/>`;
+  } else if (animation.borderEffect === 'conic-laser') {
+    const diag = Math.ceil(Math.hypot(width, height)) + 40;
+    const cx = Math.round(width / 2);
+    const cy = Math.round(height / 2);
+    const innerW = Math.max(4, Number((rectW - strokeW * 2).toFixed(1)));
+    const innerH = Math.max(4, Number((rectH - strokeW * 2).toFixed(1)));
+    const innerRx = Math.max(0, effRadius - strokeW);
+    defs.push(
+      `<linearGradient id="${uid}-conic-beam" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${palette.primary}" stop-opacity="0"/>
+        <stop offset="35%" stop-color="${palette.primary}" stop-opacity="0.95"/>
+        <stop offset="55%" stop-color="${stopB}" stop-opacity="1"/>
+        <stop offset="75%" stop-color="${palette.primary}" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="${palette.primary}" stop-opacity="0"/>
+      </linearGradient>`,
+      `<mask id="${uid}-ring-mask">
+        <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="#FFFFFF"/>
+        <rect x="${inset + strokeW}" y="${inset + strokeW}" width="${innerW}" height="${innerH}" rx="${innerRx}" fill="#000000"/>
+      </mask>`
+    );
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`,
+        `.${uid}-conic-spin { transform-origin: ${cx}px ${cy}px; animation: ${uid}-spin ${sec(4.2, speed)} linear infinite; }`
+      );
+    }
+    borderLayer = `
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.border}" stroke-width="1"/>
+  <g mask="url(#${uid}-ring-mask)">
+    <rect class="${uid}-conic-spin" x="${cx - diag / 2}" y="${cy - diag / 2}" width="${diag}" height="${diag}" fill="url(#${uid}-conic-beam)"/>
+  </g>`;
+  } else if (animation.borderEffect === 'volumetric-neon') {
+    defs.push(
+      `<filter id="${uid}-vneon" color-interpolation-filters="sRGB" x="-15%" y="-15%" width="130%" height="130%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blurA"/>
+        <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="blurB"/>
+        <feMerge>
+          <feMergeNode in="blurB"/>
+          <feMergeNode in="blurA"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>`
+    );
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-npulse { 0%,100% { opacity: 0.72; } 50% { opacity: 1; } }`,
+        `.${uid}-vneon-stroke { animation: ${uid}-npulse ${sec(3.0, speed)} ease-in-out infinite; }`
+      );
+    }
+    borderLayer = `<rect class="${uid}-vneon-stroke" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${strokeW}" filter="url(#${uid}-vneon)"/>`;
+  } else if (animation.borderEffect === 'holo-foil') {
+    defs.push(
+      `<linearGradient id="${uid}-foil-sweep" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+        <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+        <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      </linearGradient>`,
+      `<mask id="${uid}-foil-mask">
+        <rect x="-${width}" y="0" width="${width * 2}" height="${height}" fill="url(#${uid}-foil-sweep)" class="${uid}-foil-slide"/>
+      </mask>`
+    );
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-fslide { 0% { transform: translateX(-${Math.round(width * 0.6)}px); } 100% { transform: translateX(${Math.round(width * 0.6)}px); } }`,
+        `.${uid}-foil-slide { animation: ${uid}-fslide ${sec(4.5, speed)} ease-in-out infinite alternate; }`
+      );
+    }
+    borderLayer = `
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-rainbow)" stroke-opacity="0.32" stroke-width="${Math.max(1, Number((strokeW * 0.7).toFixed(1)))}"/>
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-rainbow)" stroke-width="${strokeW}" mask="url(#${uid}-foil-mask)"/>`;
   } else if (animation.borderEffect === 'neon-trace') {
     if (enabled) {
       cssRules.push(
