@@ -33,7 +33,7 @@ import {
   updateStudioState,
   type StudioSessionState,
 } from '../lib/studioStore';
-import LayoutCanvasPreview from './LayoutCanvasPreview';
+import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview';
 
 type PreviewCompareMode = 'single' | 'compare-cv' | 'compare-design';
 
@@ -57,6 +57,7 @@ export default function TemplatePreviewView() {
 
   const [compareMode, setCompareMode] = useState<PreviewCompareMode>('single');
   const [showMarkdown, setShowMarkdown] = useState(false);
+  const [sandboxImgPreview, setSandboxImgPreview] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
 
@@ -567,7 +568,39 @@ export default function TemplatePreviewView() {
             )}
           </div>
 
-          <div className="flex items-center gap-3 text-[11px] text-[#656D76] dark:text-[#8B949E]">
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#656D76] dark:text-[#8B949E]">
+            {(() => {
+              const camo = getCamoSafetyStatus(
+                activeBundle.stats.largestSvgBytes,
+                activeBundle.stats.totalBytes
+              );
+              return (
+                <span
+                  data-camo-pill={camo.level}
+                  className={`px-2 py-0.5 rounded-full font-mono font-semibold border ${
+                    camo.level === 'risk'
+                      ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40'
+                      : camo.level === 'advisory'
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40'
+                        : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                  }`}
+                >
+                  {camo.label}
+                </span>
+              );
+            })()}
+            <button
+              type="button"
+              onClick={() => setSandboxImgPreview((v) => !v)}
+              aria-pressed={sandboxImgPreview}
+              className={`px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition ${
+                sandboxImgPreview
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'border-[#D0D7DE] dark:border-[#30363D] hover:border-emerald-500/60'
+              }`}
+            >
+              GitHub &lt;img&gt; Check
+            </button>
             <span>
               {activeBundle.stats.rowCount} rows · {activeBundle.stats.svgCount} animated SVGs
               {activeBundle.stats.mediaCount > 0
@@ -614,6 +647,7 @@ export default function TemplatePreviewView() {
               doc={activeDoc}
               mediaMap={mediaMap}
               chromeLabel={`${chromeLabel} (GitHub Only)`}
+              sandboxImgPreview={sandboxImgPreview}
             />
           </div>
 
@@ -631,6 +665,7 @@ export default function TemplatePreviewView() {
               doc={activeDoc}
               mediaMap={mediaMap}
               chromeLabel={`${chromeLabel} (GitHub + CV)`}
+              sandboxImgPreview={sandboxImgPreview}
             />
           </div>
         </section>
@@ -645,6 +680,7 @@ export default function TemplatePreviewView() {
               doc={baseDoc}
               mediaMap={mediaMap}
               chromeLabel={`${chromeLabel} (Premade)`}
+              sandboxImgPreview={sandboxImgPreview}
             />
           </div>
 
@@ -657,6 +693,7 @@ export default function TemplatePreviewView() {
               doc={activeDoc}
               mediaMap={mediaMap}
               chromeLabel={`${chromeLabel} (Customized)`}
+              sandboxImgPreview={sandboxImgPreview}
             />
           </div>
         </section>
@@ -667,6 +704,7 @@ export default function TemplatePreviewView() {
             doc={activeDoc}
             mediaMap={mediaMap}
             chromeLabel={chromeLabel}
+            sandboxImgPreview={sandboxImgPreview}
           />
         </section>
       )}

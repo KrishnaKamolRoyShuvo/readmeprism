@@ -68,7 +68,7 @@ import {
   type SavedStudioDraft,
   type StudioSessionState,
 } from '../lib/studioStore';
-import LayoutCanvasPreview from './LayoutCanvasPreview';
+import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview';
 
 type StudioTab = 'layout' | 'theme' | 'motion' | 'media' | 'data';
 type StudioViewMode = 'edit' | 'compare-design' | 'compare-cv';
@@ -304,6 +304,7 @@ export default function CustomizeStudioView() {
   const [viewMode, setViewMode] = useState<StudioViewMode>('edit');
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [showMarkdown, setShowMarkdown] = useState(false);
+  const [sandboxImgPreview, setSandboxImgPreview] = useState(false);
   const [copyOk, setCopyOk] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
 
@@ -980,6 +981,14 @@ export default function CustomizeStudioView() {
     WIDGET_CATALOG[selectedSelection.widget.type].canPairSideBySide;
 
   const chromeLabel = `${combinedProfile.username || 'username'}/README.md`;
+  const camoStatus = useMemo(
+    () =>
+      getCamoSafetyStatus(
+        activeBundle.stats.largestSvgBytes,
+        activeBundle.stats.totalBytes
+      ),
+    [activeBundle.stats.largestSvgBytes, activeBundle.stats.totalBytes]
+  );
 
   return (
     <div className="max-w-[1380px] mx-auto space-y-5">
@@ -1061,6 +1070,32 @@ export default function CustomizeStudioView() {
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setSandboxImgPreview((v) => !v)}
+            aria-pressed={sandboxImgPreview}
+            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition ${
+              sandboxImgPreview
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] text-[#1F2328] dark:text-[#E6EDF3] hover:border-emerald-500/60'
+            }`}
+          >
+            GitHub &lt;img&gt; Check
+          </button>
+
+          <span
+            data-camo-pill={camoStatus.level}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border ${
+              camoStatus.level === 'risk'
+                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40'
+                : camoStatus.level === 'advisory'
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40'
+                  : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+            }`}
+          >
+            {camoStatus.label}
+          </span>
 
           <button
             type="button"
@@ -2458,6 +2493,7 @@ export default function CustomizeStudioView() {
                   doc={baseDoc}
                   mediaMap={mediaMap}
                   chromeLabel={`${chromeLabel} (Premade)`}
+                  sandboxImgPreview={sandboxImgPreview}
                 />
               </div>
               <div className="space-y-1.5">
@@ -2469,6 +2505,7 @@ export default function CustomizeStudioView() {
                   doc={activeDoc}
                   mediaMap={mediaMap}
                   chromeLabel={`${chromeLabel} (Custom)`}
+                  sandboxImgPreview={sandboxImgPreview}
                 />
               </div>
             </div>
@@ -2483,6 +2520,7 @@ export default function CustomizeStudioView() {
                   doc={activeDoc}
                   mediaMap={mediaMap}
                   chromeLabel={`${chromeLabel} (GitHub Only)`}
+                  sandboxImgPreview={sandboxImgPreview}
                 />
               </div>
               <div className="space-y-1.5">
@@ -2494,6 +2532,7 @@ export default function CustomizeStudioView() {
                   doc={activeDoc}
                   mediaMap={mediaMap}
                   chromeLabel={`${chromeLabel} (GitHub + CV)`}
+                  sandboxImgPreview={sandboxImgPreview}
                 />
               </div>
             </div>
@@ -2503,6 +2542,7 @@ export default function CustomizeStudioView() {
               doc={activeDoc}
               mediaMap={mediaMap}
               chromeLabel={chromeLabel}
+              sandboxImgPreview={sandboxImgPreview}
               editable
               selectedWidgetId={selectedWidgetId}
               onSelectWidget={(widget) => {

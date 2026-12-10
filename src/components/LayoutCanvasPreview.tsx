@@ -13,6 +13,28 @@ import {
 import { buildAssetZipPath, type StoredMediaRecord } from '../lib/mediaStore';
 import { sanitizeHref } from '../lib/sanitize';
 
+export interface CamoSafetyStatus {
+  level: 'safe' | 'advisory' | 'risk';
+  label: string;
+  sizeLabel: string;
+}
+
+export function getCamoSafetyStatus(
+  largestSvgBytes: number,
+  totalBytes: number
+): CamoSafetyStatus {
+  const formatSize = (b: number): string =>
+    b >= 1024 * 1024 ? `${(b / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+  const sizeLabel = formatSize(totalBytes);
+  if (largestSvgBytes > 4.5 * 1024 * 1024) {
+    return { level: 'risk', label: `Camo Risk · ${sizeLabel}`, sizeLabel };
+  }
+  if (largestSvgBytes > 1.5 * 1024 * 1024) {
+    return { level: 'advisory', label: `Heavy SVG · ${sizeLabel}`, sizeLabel };
+  }
+  return { level: 'safe', label: `Camo Safe · ${sizeLabel}`, sizeLabel };
+}
+
 export interface LayoutCanvasPreviewProps {
   bundle: CompiledLayoutBundle;
   doc: LayoutDocument;
@@ -21,6 +43,8 @@ export interface LayoutCanvasPreviewProps {
   compact?: boolean;
   /** Optional GitHub-style chrome header bar (e.g. username/README.md) */
   chromeLabel?: string;
+  /** Render SVGs via <img src="data:image/svg+xml;charset=utf-8,..."> inside an 896px GitHub frame */
+  sandboxImgPreview?: boolean;
   /** Enable interactive row/widget toolbars for /customize Studio */
   editable?: boolean;
   selectedWidgetId?: string | null;
@@ -458,6 +482,7 @@ export default function LayoutCanvasPreview({
   mediaMap = {},
   compact = false,
   chromeLabel,
+  sandboxImgPreview = false,
   editable = false,
   selectedWidgetId = null,
   onSelectWidget,
@@ -477,13 +502,20 @@ export default function LayoutCanvasPreview({
 
   const renderSlotContent = (slot: CompiledSlotPreview, slotKey: string) => {
     if (slot.kind === 'svg' && slot.svg) {
-      const inlineMarkup = prepareInlineSvg(slot.svg, `${scopePrefix}-${slotKey}`);
-      const svgEl = (
+      const svgEl = sandboxImgPreview ? (
+        <img
+          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(slot.svg)}`}
+          alt={slot.altText}
+          className="w-full h-auto block select-none"
+        />
+      ) : (
         <div
           role="img"
           aria-label={slot.altText}
           className="w-full block select-none overflow-hidden"
-          dangerouslySetInnerHTML={{ __html: inlineMarkup }}
+          dangerouslySetInnerHTML={{
+            __html: prepareInlineSvg(slot.svg, `${scopePrefix}-${slotKey}`),
+          }}
         />
       );
       const safeSlotHref = slot.href
@@ -536,8 +568,10 @@ export default function LayoutCanvasPreview({
 
   return (
     <div
-    data-cursor-surface={surfaceMode}
-      className="w-full overflow-hidden rounded-2xl transition-colors"
+      data-cursor-surface={surfaceMode}
+      className={`w-full overflow-hidden rounded-2xl transition-colors ${
+        sandboxImgPreview ? 'max-w-[896px] mx-auto' : ''
+      }`}
       style={{
         backgroundColor: palette.canvasBg,
         border: `1px solid ${palette.border}`,
@@ -564,6 +598,11 @@ export default function LayoutCanvasPreview({
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0 text-[10.5px]">
+            {sandboxImgPreview && (
+              <span className="px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                GitHub &lt;img&gt; Sandbox
+              </span>
+            )}
             <span>{surfaceMode === 'dark' ? 'Dark' : 'Light'}</span>
             {doc.exportDualTheme && (
               <span
