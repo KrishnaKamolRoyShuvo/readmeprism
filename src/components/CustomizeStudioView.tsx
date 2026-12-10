@@ -69,6 +69,7 @@ import {
   type StudioSessionState,
 } from '../lib/studioStore';
 import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview';
+import { copyTextToClipboard } from '../lib/clipboard';
 
 type StudioTab = 'layout' | 'theme' | 'motion' | 'media' | 'data';
 type StudioViewMode = 'edit' | 'compare-design' | 'compare-cv';
@@ -936,25 +937,12 @@ export default function CustomizeStudioView() {
   };
 
   const handleCopyMarkdown = async () => {
-    try {
-      await navigator.clipboard.writeText(activeBundle.readmeMarkdown);
+    const ok = await copyTextToClipboard(activeBundle.readmeMarkdown);
+    if (ok) {
       setCopyOk(true);
       window.setTimeout(() => setCopyOk(false), 1800);
-    } catch {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = activeBundle.readmeMarkdown;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        setCopyOk(true);
-        window.setTimeout(() => setCopyOk(false), 1800);
-      } catch {
-        setConfigMsg('Clipboard access was blocked. Open Inspect MD to copy manually.');
-      }
+    } else {
+      setConfigMsg('Clipboard access was blocked. Open Inspect MD to copy manually.');
     }
   };
 
