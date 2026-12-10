@@ -1,4 +1,5 @@
 import type { CardChromeStyle, StudioPalette } from '../layoutTypes';
+import { pickReadableInk } from '../colorContrast';
 import { escapeXml } from './svgPrimitives';
 
 export interface CardChromeBundle {
@@ -159,12 +160,12 @@ export function buildCardChrome(options: {
     const barH = 30;
     const safeTitle = escapeXml(title || 'readme.tsx');
     const overLayer = `
-  <rect x="0" y="0" width="${width}" height="${barH}" fill="${palette.surfaceSoft}" fill-opacity="0.9"/>
+  <rect x="0" y="0" width="${width}" height="${barH}" fill="${palette.canvasBg}" fill-opacity="0.9"/>
   <line x1="0" y1="${barH}" x2="${width}" y2="${barH}" stroke="${palette.border}" stroke-width="1"/>
   <circle cx="16" cy="15" r="5" fill="#FF5F56"/>
   <circle cx="32" cy="15" r="5" fill="#FFBD2E"/>
   <circle cx="48" cy="15" r="5" fill="#27C93F"/>
-  <text x="${Math.round(width / 2)}" y="19" text-anchor="middle" fill="${palette.mutedText}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">${safeTitle}</text>`;
+  <text x="${Math.round(width / 2)}" y="19" text-anchor="middle" fill="${palette.muted}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">${safeTitle}</text>`;
     return {
       clipPathMarkup: `<rect width="${width}" height="${height}" rx="${Math.max(8, radius)}"/>`,
       defsBlock: '',
@@ -178,13 +179,14 @@ export function buildCardChrome(options: {
   if (chrome === 'win95-bevel') {
     const barH = 26;
     const safeTitle = escapeXml(title || 'PROFILE.EXE');
+    const titleInk = pickReadableInk(palette.primary);
     const overLayer = `
   <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="none" stroke="${palette.border}" stroke-width="1"/>
   <polyline points="2,${height - 2} 2,2 ${width - 2},2" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="2"/>
   <polyline points="${width - 2},2 ${width - 2},${height - 2} 2,${height - 2}" fill="none" stroke="#000000" stroke-opacity="0.45" stroke-width="2"/>
   <rect x="4" y="4" width="${width - 8}" height="${barH - 4}" fill="${palette.primary}"/>
-  <text x="12" y="19" fill="#FFFFFF" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="0.4">${safeTitle}</text>
-  <rect x="${width - 24}" y="7" width="16" height="15" fill="${palette.surfaceSoft}" stroke="#000000" stroke-opacity="0.35" stroke-width="1"/>
+  <text x="12" y="19" fill="${titleInk}" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="0.4">${safeTitle}</text>
+  <rect x="${width - 24}" y="7" width="16" height="15" fill="${palette.canvasBg}" stroke="#000000" stroke-opacity="0.35" stroke-width="1"/>
   <line x1="${width - 20}" y1="11" x2="${width - 12}" y2="18" stroke="${palette.text}" stroke-width="1.5"/>
   <line x1="${width - 12}" y1="11" x2="${width - 20}" y2="18" stroke="${palette.text}" stroke-width="1.5"/>`;
     return {
@@ -257,7 +259,7 @@ export function buildCardChrome(options: {
     const tearY = Math.max(24, height - 18);
     const overLayer = `
   <path d="${d}" fill="none" stroke="${palette.border}" stroke-width="1.2"/>
-  <line x1="14" y1="${tearY}" x2="${width - 14}" y2="${tearY}" stroke="${palette.mutedText}" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="4 4"/>`;
+  <line x1="14" y1="${tearY}" x2="${width - 14}" y2="${tearY}" stroke="${palette.muted}" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="4 4"/>`;
     return {
       clipPathMarkup: `<path d="${d}"/>`,
       defsBlock: '',
@@ -310,7 +312,7 @@ export function buildCardChrome(options: {
   const d = buildTicketStubPath(width, height, stubR, notchY);
   const overLayer = `
   <path d="${d}" fill="none" stroke="${palette.border}" stroke-width="1.4"/>
-  <line x1="14" y1="${notchY}" x2="${width - 14}" y2="${notchY}" stroke="${palette.mutedText}" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+  <line x1="14" y1="${notchY}" x2="${width - 14}" y2="${notchY}" stroke="${palette.muted}" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="5 4"/>`;
   return {
     clipPathMarkup: `<path d="${d}"/>`,
     defsBlock: '',
