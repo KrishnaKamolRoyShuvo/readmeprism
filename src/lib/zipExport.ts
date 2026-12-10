@@ -1,6 +1,10 @@
 import JSZip from 'jszip';
 import type { GeneratedBundle } from './svgEngine';
 import type { StudioSessionState } from './studioStore';
+import {
+  isExpressiveDisplayFont,
+  vectorizeBundleDisplayFonts,
+} from './svgFontVectorizer';
 
 export interface ExportableBundle extends GeneratedBundle {
   binaryAssets?: Record<string, Uint8Array>;
@@ -25,11 +29,21 @@ export async function downloadReadmeZip(
 
   zip.file('README.md', bundle.readmeMarkdown);
 
-  const svgAssetPaths = Object.keys(bundle.assets || {})
+  let exportSvgAssets = bundle.assets || {};
+  const fontId = studioState?.activeDocument?.typography?.fontId;
+  if (fontId && isExpressiveDisplayFont(fontId)) {
+    try {
+      exportSvgAssets = await vectorizeBundleDisplayFonts(exportSvgAssets, fontId);
+    } catch {
+      exportSvgAssets = bundle.assets || {};
+    }
+  }
+
+  const svgAssetPaths = Object.keys(exportSvgAssets)
     .filter((p) => SAFE_ASSET_PATH_RE.test(p))
     .sort();
   svgAssetPaths.forEach((filepath) => {
-    zip.file(filepath, bundle.assets[filepath]);
+    zip.file(filepath, exportSvgAssets[filepath]);
   });
 
   const binaryMap = bundle.binaryAssets ?? {};
