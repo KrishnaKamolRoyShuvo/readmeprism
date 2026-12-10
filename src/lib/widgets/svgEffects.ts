@@ -121,10 +121,7 @@ export function buildSvgEffectsBundle(options: {
       );
     }
     backgroundLayer = `<rect class="${uid}-grid-layer" x="-28" y="-28" width="${width + 56}" height="${height + 56}" fill="url(#${uid}-grid)"/>`;
-  } else if (
-    animation.backgroundEffect === 'starfield' ||
-    animation.backgroundEffect === 'floating-particles'
-  ) {
+  } else if (animation.backgroundEffect === 'starfield') {
     if (enabled) {
       cssRules.push(
         `@keyframes ${uid}-twinkle { 0%,100% { opacity: 0.2; } 50% { opacity: 0.88; } }`,
@@ -141,6 +138,25 @@ export function buildSvgEffectsBundle(options: {
       .map(
         ([rx, ry, r], i) =>
           `<circle class="${i % 2 === 0 ? `${uid}-p1` : `${uid}-p2`}" cx="${Math.round(width * rx)}" cy="${Math.round(height * ry)}" r="${r}" fill="${i % 3 === 0 ? stopB : palette.primary}" opacity="0.5"/>`
+      )
+      .join('\n    ');
+  } else if (animation.backgroundEffect === 'floating-particles') {
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-fup-a { 0% { transform: translateY(14px); opacity: 0; } 25% { opacity: 0.7; } 80% { opacity: 0.55; } 100% { transform: translateY(-22px); opacity: 0; } }`,
+        `@keyframes ${uid}-fup-b { 0% { transform: translateY(18px); opacity: 0; } 30% { opacity: 0.6; } 85% { opacity: 0.45; } 100% { transform: translateY(-18px); opacity: 0; } }`,
+        `.${uid}-fp-a { animation: ${uid}-fup-a ${sec(5.6, speed)} ease-in-out infinite; }`,
+        `.${uid}-fp-b { animation: ${uid}-fup-b ${sec(7.2, speed)} ease-in-out infinite 1.4s; }`
+      );
+    }
+    const pts = [
+      [0.12, 0.35, 2.6], [0.27, 0.68, 2.1], [0.42, 0.48, 3.0], [0.58, 0.72, 2.3],
+      [0.73, 0.32, 2.8], [0.87, 0.62, 2.2], [0.19, 0.82, 1.8], [0.65, 0.85, 2.4],
+    ];
+    backgroundLayer = pts
+      .map(
+        ([rx, ry, r], i) =>
+          `<circle class="${i % 2 === 0 ? `${uid}-fp-a` : `${uid}-fp-b`}" cx="${Math.round(width * rx)}" cy="${Math.round(height * ry)}" r="${r}" fill="${i % 2 === 0 ? palette.primary : stopB}" opacity="0.45"/>`
       )
       .join('\n    ');
   } else if (animation.backgroundEffect === 'scanlines') {
@@ -214,6 +230,84 @@ export function buildSvgEffectsBundle(options: {
     const yBase = Math.max(48, height - 34);
     backgroundLayer = `
     <path class="${uid}-cwave" d="M -24 ${yBase} Q ${Math.round(width * 0.25)} ${yBase - 22} ${Math.round(width * 0.5)} ${yBase} T ${width + 24} ${yBase} L ${width + 24} ${height} L -24 ${height} Z" fill="url(#${uid}-grad)" opacity="${surfaceMode === 'dark' ? '0.14' : '0.1'}"/>`;
+  } else if (animation.backgroundEffect === 'liquid-glass') {
+    defs.push(
+      `<linearGradient id="${uid}-glass-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${surfaceMode === 'dark' ? '0.11' : '0.45'}"/>
+        <stop offset="45%" stop-color="${palette.primary}" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="${stopB}" stop-opacity="${surfaceMode === 'dark' ? '0.09' : '0.05'}"/>
+      </linearGradient>`,
+      `<filter id="${uid}-caustic" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>`
+    );
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-glint { 0%,100% { transform: translateX(-16px); opacity: 0.72; } 50% { transform: translateX(16px); opacity: 1; } }`,
+        `.${uid}-glass-glint { animation: ${uid}-glint ${sec(7.5, speed)} ease-in-out infinite; }`
+      );
+    }
+    backgroundLayer = `
+    <rect x="0" y="0" width="${width}" height="${height}" fill="url(#${uid}-glass-sheen)"/>
+    <ellipse class="${uid}-glass-glint" cx="${Math.round(width * 0.3)}" cy="${Math.round(height * 0.22)}" rx="${Math.round(width * 0.28)}" ry="${Math.round(height * 0.42)}" fill="${palette.primary}" opacity="${surfaceMode === 'dark' ? '0.08' : '0.06'}" filter="url(#${uid}-caustic)"/>`;
+  } else if (animation.backgroundEffect === 'gooey-metaball') {
+    defs.push(
+      `<filter id="${uid}-goo" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur"/>
+        <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo"/>
+        <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+      </filter>`
+    );
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-goo1 { 0%,100% { transform: translate(0px, 0px); } 50% { transform: translate(26px, 10px); } }`,
+        `@keyframes ${uid}-goo2 { 0%,100% { transform: translate(0px, 0px); } 50% { transform: translate(-24px, -12px); } }`,
+        `.${uid}-gblob-a { animation: ${uid}-goo1 ${sec(6.5, speed)} ease-in-out infinite; }`,
+        `.${uid}-gblob-b { animation: ${uid}-goo2 ${sec(8.0, speed)} ease-in-out infinite; }`
+      );
+    }
+    const cx = Math.round(width * 0.78);
+    const cy = Math.round(height * 0.45);
+    backgroundLayer = `
+    <g filter="url(#${uid}-goo)" opacity="${surfaceMode === 'dark' ? '0.26' : '0.16'}">
+      <circle class="${uid}-gblob-a" cx="${cx - 24}" cy="${cy}" r="26" fill="${palette.primary}"/>
+      <circle class="${uid}-gblob-b" cx="${cx + 16}" cy="${cy + 6}" r="22" fill="${stopB}"/>
+    </g>`;
+  } else if (animation.backgroundEffect === 'crt-phosphor') {
+    defs.push(
+      `<pattern id="${uid}-crt-lines" width="4" height="4" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="4" y2="0" stroke="${palette.primary}" stroke-opacity="0.11" stroke-width="1"/>
+      </pattern>`,
+      `<radialGradient id="${uid}-crt-vig" cx="50%" cy="50%" r="65%">
+        <stop offset="60%" stop-color="#000000" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#000000" stop-opacity="${surfaceMode === 'dark' ? '0.35' : '0.12'}"/>
+      </radialGradient>`
+    );
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-crtflick { 0%,100% { opacity: 0.92; } 50% { opacity: 1; } }`,
+        `.${uid}-crt-layer { animation: ${uid}-crtflick ${sec(2.2, speed)} ease-in-out infinite; }`
+      );
+    }
+    backgroundLayer = `
+    <rect class="${uid}-crt-layer" x="0" y="0" width="${width}" height="${height}" fill="url(#${uid}-crt-lines)"/>
+    <rect x="0" y="0" width="${width}" height="${height}" fill="url(#${uid}-crt-vig)"/>`;
+  } else if (animation.backgroundEffect === 'riso-halftone') {
+    defs.push(
+      `<pattern id="${uid}-dots" width="10" height="10" patternUnits="userSpaceOnUse">
+        <circle cx="3" cy="3" r="1.4" fill="${palette.primary}" fill-opacity="${surfaceMode === 'dark' ? '0.16' : '0.14'}"/>
+      </pattern>`
+    );
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-risoshift { 0%,100% { transform: translate(0px, 0px); } 50% { transform: translate(2px, -2px); } }`,
+        `.${uid}-riso-layer { animation: ${uid}-risoshift ${sec(5.0, speed)} steps(2, end) infinite; }`
+      );
+    }
+    backgroundLayer = `
+    <rect class="${uid}-riso-layer" x="0" y="0" width="${Math.round(width * 0.34)}" height="${height}" fill="url(#${uid}-dots)"/>
+    <circle cx="${width - 28}" cy="28" r="42" fill="${stopB}" opacity="${surfaceMode === 'dark' ? '0.12' : '0.1'}"/>`;
   }
 
   /* --- Animated Border Effects --- */
