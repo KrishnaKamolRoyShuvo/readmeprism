@@ -237,7 +237,11 @@ export type BorderAnimationEffect =
   | 'rainbow-flow'
   | 'dual-beam'
   | 'cyber-brackets'
-  | 'breathe-halo';
+  | 'breathe-halo'
+  | 'electric-arc'
+  | 'conic-laser'
+  | 'volumetric-neon'
+  | 'holo-foil';
 
 export type TextAnimationEffect =
   | 'none'
@@ -248,7 +252,9 @@ export type TextAnimationEffect =
   | 'soft-reveal'
   | 'neon-pulse'
   | 'wave-float'
-  | 'tracking-expand';
+  | 'tracking-expand'
+  | 'chromatic-glitch'
+  | 'redaction-wipe';
 
 export type BackgroundMotionEffect =
   | 'none'
@@ -260,7 +266,25 @@ export type BackgroundMotionEffect =
   | 'matrix-rain'
   | 'circuit-pulse'
   | 'prism-beams'
-  | 'cyber-waves';
+  | 'cyber-waves'
+  | 'liquid-glass'
+  | 'gooey-metaball'
+  | 'crt-phosphor'
+  | 'riso-halftone';
+
+export type CardChromeStyle =
+  | 'default'
+  | 'liquid-glass'
+  | 'brutalist-offset'
+  | 'macos-terminal'
+  | 'win95-bevel'
+  | 'pixel-stepped'
+  | 'hud-chamfered'
+  | 'editorial-hairline'
+  | 'paper-receipt'
+  | 'blueprint-drafting'
+  | 'tarot-filigree'
+  | 'boarding-stub';
 
 export type AnimationSpeed = 'calm' | 'normal' | 'vivid';
 
@@ -344,25 +368,6 @@ export interface TypographyConfig {
   cardRadius: number;
 }
 
-export interface AnimationConfig {
-  enabled: boolean;
-  speed: AnimationSpeed;
-  borderEffect: BorderAnimationEffect;
-  textEffect: TextAnimationEffect;
-  backgroundEffect: BackgroundMotionEffect;
-}
-
-export interface StudioPalette {
-  canvasBg: string;
-  cardBg: string;
-  border: string;
-  text: string;
-  muted: string;
-  primary: string;
-  accent: string;
-  badgeLabelBg: string;
-}
-
 export interface WidgetNode {
   id: string;
   type: WidgetType;
@@ -397,6 +402,8 @@ export interface LayoutDocument {
   palette: StudioPalette;
   typography: TypographyConfig;
   animation: AnimationConfig;
+  /** Optional structural card frame chrome shared across all SVG cards in this document */
+  cardChrome?: CardChromeStyle;
   /** Optional custom uploaded avatar/banner overrides */
   heroMediaId?: string;
   heroMediaPosition?: 'right' | 'left';
@@ -416,7 +423,8 @@ export type StudioTemplateCategory =
   | 'editorial-brutalist'
   | 'data-telemetry'
   | 'minimal-luxury'
-  | 'role-flagship';
+  | 'role-flagship'
+  | 'physical-artifacts';
 
 export interface StudioTemplateDefinition {
   id: string;
