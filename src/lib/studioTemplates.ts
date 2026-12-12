@@ -71,21 +71,60 @@ export const STUDIO_TEMPLATES: StudioTemplateDefinition[] = [
 ];
 
 const LEGACY_TEMPLATE_ALIASES: Record<string, string> = {
+  // Older v1 aliases
   'aurora-developer': 'bento-electric-aurora',
   'bento-frosted-daylight': 'bento-solar-editorial',
   'bento-amethyst-spatial': 'bento-liquid-glass',
   'terminal-dracula-zsh': 'terminal-macos-sequoia',
   'terminal-solarized-paper': 'terminal-win95-command',
-  'cyber-neon-telemetry': 'cyber-electric-arc',
-  'cyber-orbitron-deck': 'cyber-conic-laser',
+  'cyber-neon-telemetry': 'cyber-space-invaders',
+  'cyber-orbitron-deck': 'cyber-neon-skyline',
   'pixel-arcade-starlight': 'pixel-arcade-bezel',
   'pixel-mint-cartridge': 'pixel-gameboy-mint',
-  'swiss-brutalist-poster': 'editorial-swiss-brutalist',
-  'editorial-swiss-daylight': 'editorial-swiss-brutalist',
-  'data-analytics-deck': 'data-analytics-console',
+  'swiss-brutalist-poster': 'editorial-front-page',
+  'editorial-swiss-daylight': 'editorial-front-page',
+  'data-analytics-deck': 'data-stock-ticker',
   'minimal-monochrome-landscape': 'minimal-monochrome-ink',
-  'minimal-cinzel-gold': 'minimal-tarot-gold',
-  'role-ai-ml-engineer': 'role-ai-systems',
+  'minimal-cinzel-gold': 'minimal-cinema-gold',
+  'role-ai-ml-engineer': 'role-ai-constellation',
+  // Replaced pack IDs mapped to redesigned counterparts
+  'bento-obsidian-prism': 'creator-midnight-signature',
+  'bento-emerald-modular': 'bento-isometric-city',
+  'bento-arctic-dual': 'bento-solar-orbits',
+  'terminal-phosphor-shell': 'terminal-ascii-wordmark',
+  'terminal-amber-crt': 'terminal-retro-tv',
+  'terminal-tokyo-neovim': 'terminal-snake-matrix',
+  'cyber-electric-arc': 'cyber-space-invaders',
+  'cyber-conic-laser': 'cyber-neon-skyline',
+  'cyber-matrix-sentinel': 'cyber-transit-metro',
+  'cyber-plasma-nexus': 'cyber-oscilloscope-ops',
+  'cyber-ghost-stealth': 'cyber-stealth-radar',
+  'pixel-synthwave-84': 'creative-code-pet',
+  'creative-gooey-studio': 'creative-aquarium-reef',
+  'creative-holo-prism': 'creative-holo-foil',
+  'creative-riso-zine': 'creative-comic-issue',
+  'editorial-swiss-brutalist': 'editorial-front-page',
+  'editorial-monograph-serif': 'editorial-agency-ticker',
+  'data-analytics-console': 'data-stock-ticker',
+  'data-pulse-observatory': 'data-constellation-lab',
+  'data-sre-command': 'data-isometric-skyline',
+  'data-daylight-deck': 'data-metro-telemetry',
+  'data-quant-amber': 'data-oscilloscope-quant',
+  'data-velocity-violet': 'data-snake-velocity',
+  'minimal-tarot-gold': 'minimal-cinema-gold',
+  'minimal-ivory-zen': 'minimal-streaming-noir',
+  'minimal-alpine-mist': 'minimal-alpine-topo',
+  'minimal-silver-vinyl': 'minimal-case-study',
+  'role-ai-systems': 'role-ai-constellation',
+  'role-fullstack-architect': 'role-fullstack-creator',
+  'role-devops-sre': 'role-devops-htop',
+  'role-design-engineer': 'role-design-streaming',
+  'role-mobile-craft': 'role-indie-rpg',
+  'role-distributed-backend': 'role-quant-systems',
+  'artifact-paper-receipt': 'artifact-cassette-mixtape',
+  'artifact-boarding-pass': 'artifact-boarding-flight',
+  'artifact-blueprint-draft': 'artifact-blueprint-cad',
+  'artifact-vinyl-record': 'artifact-vinyl-lp',
 };
 
 export function getStudioTemplateById(id?: string | null): StudioTemplateDefinition {
@@ -128,7 +167,11 @@ export function filterStudioTemplates(options: {
       return false;
     }
     if (q) {
-      const hay = `${tpl.name} ${tpl.tagline} ${tpl.category} ${tpl.document.cardChrome ?? ''} ${tpl.document.animation.borderEffect} ${tpl.tags.join(' ')}`.toLowerCase();
+      const widgetVariants = tpl.document.rows
+        .flatMap((r) => r.widgets)
+        .map((w) => `${w.type} ${w.variant ?? ''}`)
+        .join(' ');
+      const hay = `${tpl.name} ${tpl.tagline} ${tpl.category} ${tpl.document.cardChrome ?? ''} ${tpl.document.animation.borderEffect} ${widgetVariants} ${tpl.tags.join(' ')}`.toLowerCase();
       return hay.includes(q);
     }
     return true;
