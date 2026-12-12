@@ -272,31 +272,34 @@ export function renderStreakVariant(input: StreakVariantContext): WidgetRenderOu
   const sp = buildTextSpacingAttrs(doc.typography);
 
   if (variant === 'flame-ledger') {
-    const padX = 24;
+    const isNarrow = width < 440;
+    const padX = isNarrow ? 16 : 24;
     const cols = 3;
-    const gap = 12;
+    const gap = isNarrow ? 8 : 12;
     const cardW = (width - padX * 2 - gap * (cols - 1)) / cols;
     const cards = [
-      { label: 'TOTAL OUTPUT', val: formatNumber(totalContribs), sub: '12-month ledger', col: palette.primary },
-      { label: 'ACTIVE STREAK', val: `${currentStreak}d`, sub: currentStreak > 0 ? 'Flame lit' : 'Ready today', col: palette.accent },
-      { label: 'ALL-TIME PEAK', val: `${longestStreak}d`, sub: 'Personal best', col: '#F59E0B' },
+      { label: isNarrow ? 'TOTAL' : 'TOTAL OUTPUT', val: formatNumber(totalContribs), sub: isNarrow ? '12m total' : '12-month ledger', col: palette.primary },
+      { label: isNarrow ? 'ACTIVE' : 'ACTIVE STREAK', val: `${currentStreak}d`, sub: currentStreak > 0 ? (isNarrow ? 'Lit' : 'Flame lit') : (isNarrow ? 'Ready' : 'Ready today'), col: palette.accent },
+      { label: isNarrow ? 'PEAK' : 'ALL-TIME PEAK', val: `${longestStreak}d`, sub: isNarrow ? 'Best' : 'Personal best', col: '#F59E0B' },
     ];
     const blocks = cards.map((c, idx) => {
       const x = padX + idx * (cardW + gap);
+      const textX = isNarrow ? x + 10 : x + 28;
+      const barMarkup = isNarrow
+        ? `<rect x="${(x + 10).toFixed(1)}" y="57" width="${Math.max(18, cardW - 20).toFixed(1)}" height="3" rx="1.5" fill="${c.col}"><animate attributeName="opacity" values="0.5;1;0.5" dur="${(1.8 + idx * 0.4).toFixed(1)}s" repeatCount="indefinite" /></rect>`
+        : `<rect x="${(x + 12).toFixed(1)}" y="68" width="8" height="28" rx="4" fill="${c.col}"><animate attributeName="opacity" values="0.5;1;0.5" dur="${(1.8 + idx * 0.4).toFixed(1)}s" repeatCount="indefinite" /></rect>`;
       return `
         <rect x="${x.toFixed(1)}" y="56" width="${cardW.toFixed(1)}" height="${height - 80}" rx="12" fill="${palette.canvasBg}" stroke="${c.col}" stroke-opacity="0.4" />
-        <rect x="${(x + 12).toFixed(1)}" y="68" width="8" height="28" rx="4" fill="${c.col}">
-          <animate attributeName="opacity" values="0.5;1;0.5" dur="${(1.8 + idx * 0.4).toFixed(1)}s" repeatCount="indefinite" />
-        </rect>
-        <text x="${(x + 28).toFixed(1)}" y="80" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(9.5, doc.typography)}" font-weight="700" letter-spacing="0.07em">${c.label}</text>
-        <text x="${(x + 28).toFixed(1)}" y="114" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(24, doc.typography)}" font-weight="800"${sp}>${escapeXml(c.val)}</text>
-        <text x="${(x + 28).toFixed(1)}" y="${height - 38}" fill="${c.col}" font-family="${fonts.body}" font-size="${scaledFont(11, doc.typography)}" font-weight="600">${escapeXml(c.sub)}</text>
+        ${barMarkup}
+        <text x="${textX.toFixed(1)}" y="80" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(isNarrow ? 9 : 9.5, doc.typography)}" font-weight="700" letter-spacing="0.06em">${c.label}</text>
+        <text x="${textX.toFixed(1)}" y="114" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(isNarrow ? 20 : 24, doc.typography)}" font-weight="800"${sp}>${escapeXml(c.val)}</text>
+        <text x="${textX.toFixed(1)}" y="${height - 38}" fill="${c.col}" font-family="${fonts.body}" font-size="${scaledFont(isNarrow ? 10 : 11, doc.typography)}" font-weight="600">${escapeXml(c.sub)}</text>
       `;
     }).join('');
 
     const body = `
-      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Commit Cadence &amp; Streak Ledger</text>
-      <text x="${width - 24}" y="34" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="700">CONSISTENCY</text>
+      <text data-display-text="true" x="${padX}" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(isNarrow ? 14 : 15, doc.typography)}" font-weight="800"${sp}>${isNarrow ? 'Streak Ledger' : 'Commit Cadence &amp; Streak Ledger'}</text>
+      <text x="${width - padX}" y="34" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${scaledFont(10.5, doc.typography)}" font-weight="700">${isNarrow ? 'STREAK' : 'CONSISTENCY'}</text>
       ${blocks}
     `;
     return {
