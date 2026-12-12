@@ -1,0 +1,320 @@
+import { pickReadableInk } from '../colorContrast';
+import type { HeroSharedContext } from './heroGalleryA';
+import {
+  escapeXml,
+  scaledFont,
+  truncateText,
+  wrapAnimatedSvgCard,
+  type WidgetRenderContext,
+  type WidgetRenderOutput,
+} from './svgPrimitives';
+
+export function renderHeroGalleryB(
+  ctx: WidgetRenderContext,
+  s: HeroSharedContext
+): WidgetRenderOutput | null {
+  const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
+  const variant = widget.variant || '';
+
+  /* --- 7. retro-crt-tv (Mid-century CRT monitor with rotary dials & phosphor screen) --- */
+  if (variant === 'retro-crt-tv') {
+    const height = 232;
+    const slot = s.makeHeroSlot(height, 0);
+    const panelX = width - 118;
+    const scanDef = `<pattern id="${uid}-tvscan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="${palette.primary}" stroke-opacity="0.16" stroke-width="1"/>
+    </pattern>${slot.defs}`;
+
+    const body = `
+    <rect x="16" y="16" width="${width - 32}" height="${height - 32}" rx="18" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="2.5"/>
+    <rect x="30" y="30" width="${panelX - 46}" height="${height - 60}" rx="14" fill="#050B07" stroke="${palette.primary}" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="30" y="30" width="${panelX - 46}" height="${height - 60}" rx="14" fill="url(#${uid}-tvscan)"/>
+    <text x="48" y="60" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="800">CH-01 // WHOAMI · LIVE</text>
+    <text data-display-text="true"${s.titleClassAttr} x="48" y="112" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="${scaledFont(28, doc.typography)}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, 22))}</text>
+    <text x="48" y="146" fill="#DCFCE7" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="600">&gt; ${escapeXml(truncateText(s.tagline, 36))}</text>
+    <text x="48" y="176" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(truncateText(s.metaLine || `@${s.handle}`, 42))}</text>
+    ${!s.hasHeroMedia ? `
+      <circle cx="${panelX + 46}" cy="74" r="18" fill="${palette.cardBg}" stroke="${palette.border}" stroke-width="2"/>
+      <line x1="${panelX + 46}" y1="74" x2="${panelX + 58}" y2="62" stroke="${palette.primary}" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="${panelX + 46}" cy="126" r="14" fill="${palette.cardBg}" stroke="${palette.border}" stroke-width="2"/>
+      <line x1="${panelX + 46}" y1="126" x2="${panelX + 36}" y2="118" stroke="${palette.accent}" stroke-width="2" stroke-linecap="round"/>
+      <rect x="${panelX + 20}" y="158" width="52" height="28" rx="4" fill="${palette.cardBg}" stroke="${palette.border}"/>
+      <circle cx="${panelX + 34}" cy="172" r="3.5" fill="#22C55E"/>
+      <text x="${panelX + 44}" y="176" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="9.5">ON</text>` : ''}
+    ${slot.markup}`;
+
+    return {
+      kind: 'svg',
+      altText: `${s.displayName} Retro CRT TV Hero`,
+      usedMediaIds: s.usedHeroMediaIds,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: `${s.displayName} — Retro TV`,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        extraDefs: scanDef,
+        body,
+      }),
+    };
+  }
+
+  /* --- 8. comic-cover (Vintage halftone comic book masthead & starburst) --- */
+  if (variant === 'comic-cover') {
+    const height = 236;
+    const slot = s.makeHeroSlot(height, 0);
+    const ink = pickReadableInk(palette.primary);
+    const starX = width - 92;
+    const starY = 88;
+    const extraDefs = `<pattern id="${uid}-dots" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.6" fill="${palette.primary}" fill-opacity="0.18"/>
+    </pattern>${slot.defs}`;
+
+    const body = `
+    <rect x="8" y="8" width="${width - 16}" height="${height - 16}" fill="url(#${uid}-dots)" stroke="${palette.text}" stroke-width="3"/>
+    <rect x="20" y="20" width="76" height="58" fill="${palette.primary}" stroke="${palette.text}" stroke-width="2"/>
+    <text x="58" y="42" text-anchor="middle" fill="${ink}" font-family="${s.fonts.mono}" font-size="10" font-weight="900">ISSUE</text>
+    <text x="58" y="66" text-anchor="middle" fill="${ink}" font-family="${s.fonts.display}" font-size="22" font-weight="900">#${Math.max(1, profile.publicRepos)}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="114" y="68" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(32, doc.typography)}" font-weight="900"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName.toUpperCase(), 20))}</text>
+    <rect x="114" y="88" width="${Math.min(430, width - 250)}" height="38" rx="14" fill="${palette.canvasBg}" stroke="${palette.text}" stroke-width="2"/>
+    <text x="130" y="112" fill="${palette.text}" font-family="${s.fonts.body}" font-size="13.5" font-weight="700">"${escapeXml(truncateText(s.tagline, 42))}"</text>
+    <text x="26" y="182" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="12" font-weight="800">ORIGIN: ${escapeXml(truncateText(s.metaLine || `@${s.handle}`, 48))}</text>
+    ${!s.hasHeroMedia ? `
+      <polygon points="${starX},${starY - 40} ${starX + 14},${starY - 14} ${starX + 42},${starY - 16} ${starX + 20},${starY + 6} ${starX + 34},${starY + 34} ${starX + 4},${starY + 18} ${starX - 24},${starY + 36} ${starX - 16},${starY + 8} ${starX - 40},${starY - 10} ${starX - 12},${starY - 16}" fill="${palette.accent}" stroke="${palette.text}" stroke-width="2"/>
+      <text x="${starX}" y="${starY + 4}" text-anchor="middle" fill="${pickReadableInk(palette.accent)}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="900">${profile.totalStars} ★</text>` : ''}
+    ${slot.markup}`;
+
+    return {
+      kind: 'svg',
+      altText: `${s.displayName} Comic Cover Hero`,
+      usedMediaIds: s.usedHeroMediaIds,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: `${s.displayName} — Comic Issue`,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        extraDefs,
+        body,
+      }),
+    };
+  }
+
+  /* --- 9. transit-metro (Subway interchange lines with animated SMIL train dots) --- */
+  if (variant === 'transit-metro') {
+    const height = 228;
+    const slot = s.makeHeroSlot(height, 0);
+    const hubX = s.hasHeroMedia ? Math.round(width * 0.54) : Math.round(width * 0.72);
+    const hubY = Math.round(height / 2);
+    const lines = [
+      { y1: 42, y2: hubY, color: palette.primary, label: profile.skills[0] || 'TS' },
+      { y1: 92, y2: hubY, color: palette.accent, label: profile.skills[1] || 'React' },
+      { y1: 146, y2: hubY, color: '#F59E0B', label: profile.skills[2] || 'Node' },
+      { y1: 194, y2: hubY, color: '#EC4899', label: profile.skills[3] || 'Cloud' },
+    ];
+    const tracks = lines.map((ln, idx) => {
+      const xStart = Math.round(width * 0.45);
+      const d = `M ${xStart} ${ln.y1} L ${hubX - 42} ${ln.y1} L ${hubX} ${ln.y2} L ${width - 28} ${ln.y1}`;
+      return `
+      <path d="${d}" fill="none" stroke="${ln.color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.78"/>
+      <circle cx="${width - 36}" cy="${ln.y1}" r="5" fill="${palette.canvasBg}" stroke="${ln.color}" stroke-width="2.5"/>
+      <text x="${width - 48}" y="${ln.y1 + 4}" text-anchor="end" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(truncateText(ln.label, 8))}</text>
+      ${doc.animation.enabled ? `<circle r="4" fill="#FFFFFF"><animateMotion path="${d}" dur="${4 + idx * 0.9}s" repeatCount="indefinite"/></circle>` : ''}`;
+    }).join('');
+
+    const tx = s.hasHeroMedia && s.mediaPos === 'left' ? s.textAreaLeft : 32;
+    const body = `
+    ${tracks}
+    <circle cx="${hubX}" cy="${hubY}" r="20" fill="${palette.canvasBg}" stroke="${palette.text}" stroke-width="3.5"/>
+    <text x="${hubX}" y="${hubY + 4}" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="11" font-weight="800">M</text>
+    <text x="${tx}" y="52" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11" font-weight="800">CENTRAL INTERCHANGE · @${escapeXml(s.handle.toUpperCase())}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(28, doc.typography)}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, 20))}</text>
+    <text x="${tx}" y="140" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(truncateText(s.tagline, 30))}</text>
+    <text x="${tx}" y="172" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${profile.publicRepos} STATIONS · ${profile.skills.length} LINES</text>
+    ${slot.markup}`;
+
+    return {
+      kind: 'svg',
+      altText: `${s.displayName} Commit Metro Hero`,
+      usedMediaIds: s.usedHeroMediaIds,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: `${s.displayName} — Transit Metro`,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        extraDefs: slot.defs,
+        body,
+      }),
+    };
+  }
+
+  /* --- 10. rpg-character (RPG Character Sheet Hero with HP/XP/MP bars) --- */
+  if (variant === 'rpg-character') {
+    const height = 232;
+    const slot = s.makeHeroSlot(height, 0);
+    const lvl = Math.min(99, Math.max(12, profile.publicRepos + profile.skills.length * 2));
+    const tx = s.hasHeroMedia && s.mediaPos === 'left' ? s.textAreaLeft : 32;
+    const barX = width - 260;
+    const statBars = [
+      { lbl: 'HP', pct: 0.92, col: '#22C55E', val: `${profile.publicRepos * 10}` },
+      { lbl: 'XP', pct: 0.78, col: palette.primary, val: `LVL ${lvl}` },
+      { lbl: 'MP', pct: 0.85, col: palette.accent, val: `${profile.skills.length} SKILLS` },
+    ].map((b, i) => {
+      const y = 66 + i * 44;
+      return `
+      <text x="${barX}" y="${y}" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="700">${b.lbl}</text>
+      <text x="${width - 32}" y="${y}" text-anchor="end" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="700">${b.val}</text>
+      <rect x="${barX}" y="${y + 8}" width="228" height="10" rx="5" fill="${palette.canvasBg}" stroke="${palette.border}"/>
+      <rect x="${barX + 1}" y="${y + 9}" width="${Math.round(226 * b.pct)}" height="8" rx="4" fill="${b.col}"/>`;
+    }).join('');
+
+    const body = `
+    <rect x="${tx}" y="28" width="96" height="22" rx="4" fill="${palette.primary}"/>
+    <text x="${tx + 48}" y="43" text-anchor="middle" fill="${pickReadableInk(palette.primary)}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="800">CLASS // LVL ${lvl}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="98" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(28, doc.typography)}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, 22))}</text>
+    <text x="${tx}" y="132" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="700">${escapeXml(truncateText(s.tagline, 34))}</text>
+    <text x="${tx}" y="166" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">EQUIPPED: ${escapeXml(profile.skills.slice(0, 4).join(' · ') || 'Full-Stack')}</text>
+    ${!s.hasHeroMedia ? statBars : ''}
+    ${slot.markup}`;
+
+    return {
+      kind: 'svg',
+      altText: `${s.displayName} RPG Character Hero`,
+      usedMediaIds: s.usedHeroMediaIds,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: `${s.displayName} — RPG Character`,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        extraDefs: slot.defs,
+        body,
+      }),
+    };
+  }
+
+  /* --- 11. aquarium-tank (Underwater tank with swimming repo fish & bubbles) --- */
+  if (variant === 'aquarium-tank') {
+    const height = 236;
+    const slot = s.makeHeroSlot(height, 0);
+    const repos = profile.projects.slice(0, 3);
+    const fishes = [
+      { y: 74, col: '#38BDF8', dur: '11s', name: repos[0]?.name || 'core-api' },
+      { y: 132, col: '#FBBF24', dur: '14s', name: repos[1]?.name || 'ui-kit' },
+      { y: 178, col: '#34D399', dur: '9.5s', name: repos[2]?.name || 'cli-tool' },
+    ].map((f, i) => {
+      const fx = Math.round(width * (0.58 + i * 0.1));
+      return `
+      <g>
+        ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="-26 0;24 0;-26 0" dur="${f.dur}" repeatCount="indefinite"/>` : ''}
+        <ellipse cx="${fx}" cy="${f.y}" rx="20" ry="10" fill="${f.col}" fill-opacity="0.88"/>
+        <polygon points="${fx - 18},${f.y} ${fx - 30},${f.y - 8} ${fx - 30},${f.y + 8}" fill="${f.col}" fill-opacity="0.72"/>
+        <circle cx="${fx + 10}" cy="${f.y - 2}" r="2" fill="#0B1220"/>
+        <text x="${fx}" y="${f.y - 14}" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(truncateText(f.name, 14))}</text>
+      </g>`;
+    }).join('');
+
+    const tx = s.hasHeroMedia && s.mediaPos === 'left' ? s.textAreaLeft : 34;
+    const body = `
+    <polygon points="180,0 320,0 240,${height} 100,${height}" fill="${palette.primary}" opacity="0.06"/>
+    <polygon points="480,0 640,0 560,${height} 400,${height}" fill="${palette.accent}" opacity="0.06"/>
+    <path d="M 0 ${height - 22} Q ${Math.round(width * 0.3)} ${height - 32} ${Math.round(width * 0.6)} ${height - 20} T ${width} ${height - 24} L ${width} ${height} L 0 ${height} Z" fill="${palette.primary}" fill-opacity="0.16"/>
+    ${!s.hasHeroMedia ? fishes : ''}
+    <text x="${tx}" y="52" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11" font-weight="700">AQUARIUM // @${escapeXml(s.handle.toUpperCase())}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text x="${tx}" y="140" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
+    <text x="${tx}" y="174" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5">fish = repos · seaweed = commits · bubbles = 30d pulse</text>
+    ${slot.markup}`;
+
+    return {
+      kind: 'svg',
+      altText: `${s.displayName} Aquarium Hero`,
+      usedMediaIds: s.usedHeroMediaIds,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: `${s.displayName} — Aquarium`,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        extraDefs: slot.defs,
+        body,
+      }),
+    };
+  }
+
+  /* --- 12. code-habitat (Cozy developer companion mascot inside glowing halo) --- */
+  if (variant === 'code-habitat') {
+    const height = 236;
+    const slot = s.makeHeroSlot(height, 0);
+    const mx = width - 118;
+    const my = 114;
+    const tx = s.hasHeroMedia && s.mediaPos === 'left' ? s.textAreaLeft : 34;
+    const mascot = `
+      <circle cx="${mx}" cy="${my}" r="56" fill="none" stroke="url(#${uid}-grad)" stroke-width="2.5" stroke-opacity="0.7"/>
+      <g>
+        ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="0 -4;0 4;0 -4" dur="3.4s" repeatCount="indefinite"/>` : ''}
+        <rect x="${mx - 28}" y="${my - 24}" width="56" height="48" rx="22" fill="${palette.primary}"/>
+        <circle cx="${mx - 14}" cy="${my - 30}" r="6" fill="${palette.accent}"/>
+        <circle cx="${mx + 14}" cy="${my - 30}" r="6" fill="${palette.accent}"/>
+        <circle cx="${mx - 10}" cy="${my - 4}" r="4" fill="#0B1220"/>
+        <circle cx="${mx + 10}" cy="${my - 4}" r="4" fill="#0B1220"/>
+        <path d="M ${mx - 6} ${my + 8} Q ${mx} ${my + 14} ${mx + 6} ${my + 8}" fill="none" stroke="#0B1220" stroke-width="2.2" stroke-linecap="round"/>
+      </g>`;
+
+    const body = `
+    <text x="${tx}" y="48" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="11" font-weight="800">CODE PET · @${escapeXml(s.handle.toUpperCase())}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text x="${tx}" y="138" fill="${palette.primary}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
+    <text x="${tx}" y="172" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${profile.contributions?.totalContributions ?? profile.publicRepos * 15} contributions · VIVID COMPANION</text>
+    ${!s.hasHeroMedia ? mascot : ''}
+    ${slot.markup}`;
+
+    return {
+      kind: 'svg',
+      altText: `${s.displayName} Code Pet Habitat Hero`,
+      usedMediaIds: s.usedHeroMediaIds,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: `${s.displayName} — Code Habitat`,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        extraDefs: slot.defs,
+        body,
+      }),
+    };
+  }
+
+  return null;
+}
