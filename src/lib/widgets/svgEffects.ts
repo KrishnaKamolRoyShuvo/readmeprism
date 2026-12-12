@@ -311,6 +311,67 @@ export function buildSvgEffectsBundle(options: {
     backgroundLayer = `
     <rect class="${uid}-riso-layer" x="0" y="0" width="${Math.round(width * 0.34)}" height="${height}" fill="url(#${uid}-dots)"/>
     <circle cx="${width - 28}" cy="28" r="42" fill="${stopB}" opacity="${surfaceMode === 'dark' ? '0.12' : '0.1'}"/>`;
+  } else if (animation.backgroundEffect === 'constellation-mesh') {
+    const nodes = [
+      [0.1, 0.24], [0.26, 0.72], [0.39, 0.3], [0.55, 0.78],
+      [0.68, 0.22], [0.83, 0.65], [0.91, 0.32],
+    ].map(([rx, ry]) => [Math.round(width * rx), Math.round(height * ry)]);
+    const edges = [
+      [0, 2], [0, 1], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [4, 6], [5, 6],
+    ];
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-mesh { 0%,100% { opacity: 0.42; } 50% { opacity: 0.85; } }`,
+        `.${uid}-mesh-g { animation: ${uid}-mesh ${sec(4.8, speed)} ease-in-out infinite; }`
+      );
+    }
+    const lineSvg = edges
+      .map(([a, b]) => `<line x1="${nodes[a][0]}" y1="${nodes[a][1]}" x2="${nodes[b][0]}" y2="${nodes[b][1]}" stroke="${palette.primary}" stroke-opacity="0.22" stroke-width="1"/>`)
+      .join('\n      ');
+    const dotSvg = nodes
+      .map(([nx, ny], i) => `<circle cx="${nx}" cy="${ny}" r="${i % 2 === 0 ? 2.4 : 1.8}" fill="${i % 3 === 0 ? stopB : palette.primary}" fill-opacity="0.65"/>`)
+      .join('\n      ');
+    backgroundLayer = `
+    <g class="${uid}-mesh-g">
+      ${lineSvg}
+      ${dotSvg}
+    </g>`;
+  } else if (animation.backgroundEffect === 'topographic-lines') {
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-topo { 0%,100% { transform: translateX(0px); } 50% { transform: translateX(-14px); } }`,
+        `.${uid}-topo-g { animation: ${uid}-topo ${sec(8.5, speed)} ease-in-out infinite; }`
+      );
+    }
+    const curves = [0.22, 0.38, 0.54, 0.7, 0.86]
+      .map((f, idx) => {
+        const y = Math.round(height * f);
+        const amp = 16 + idx * 4;
+        const color = idx % 2 === 0 ? palette.primary : stopB;
+        return `<path d="M -24 ${y} Q ${Math.round(width * 0.25)} ${y - amp} ${Math.round(width * 0.5)} ${y} T ${width + 24} ${y}" fill="none" stroke="${color}" stroke-opacity="${surfaceMode === 'dark' ? '0.16' : '0.12'}" stroke-width="1.2"/>`;
+      })
+      .join('\n      ');
+    backgroundLayer = `
+    <g class="${uid}-topo-g">
+      ${curves}
+    </g>`;
+  } else if (animation.backgroundEffect === 'blueprint-grid') {
+    const strokeOp = surfaceMode === 'dark' ? '0.12' : '0.09';
+    defs.push(
+      `<pattern id="${uid}-bp-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M 10 0 V 40 M 20 0 V 40 M 30 0 V 40 M 0 10 H 40 M 0 20 H 40 M 0 30 H 40" fill="none" stroke="${palette.primary}" stroke-opacity="0.05" stroke-width="0.7"/>
+        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="${palette.primary}" stroke-opacity="${strokeOp}" stroke-width="1.1"/>
+      </pattern>`
+    );
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-bpscan { 0% { transform: translateX(-12px); opacity: 0.25; } 50% { opacity: 0.75; } 100% { transform: translateX(${width + 12}px); opacity: 0.25; } }`,
+        `.${uid}-bp-scan { animation: ${uid}-bpscan ${sec(9.0, speed)} linear infinite; }`
+      );
+    }
+    backgroundLayer = `
+    <rect x="0" y="0" width="${width}" height="${height}" fill="url(#${uid}-bp-grid)"/>
+    <line class="${uid}-bp-scan" x1="0" y1="0" x2="0" y2="${height}" stroke="${stopB}" stroke-opacity="0.22" stroke-width="1.5"/>`;
   }
 
   /* --- Animated Border Effects --- */
