@@ -25,8 +25,30 @@ import LayoutCanvasPreview from './LayoutCanvasPreview';
 interface GalleryCardProps {
   template: StudioTemplateDefinition;
   profile: ReturnType<typeof resolveStudioProfile>;
+  bentoSpanClass?: string;
   onOpenPreview: (template: StudioTemplateDefinition) => void;
   onOpenCustomize: (template: StudioTemplateDefinition) => void;
+}
+
+const BENTO_SPAN_ROWS: ReadonlyArray<readonly [string, string, string]> = [
+  ['md:col-span-5', 'md:col-span-4', 'md:col-span-3'],
+  ['md:col-span-4', 'md:col-span-5', 'md:col-span-3'],
+  ['md:col-span-6', 'md:col-span-3', 'md:col-span-3'],
+  ['md:col-span-3', 'md:col-span-6', 'md:col-span-3'],
+];
+
+function getBentoSpanClass(index: number, totalVisible: number): string {
+  const rowIndex = Math.floor(index / 3);
+  const lastRowIndex = Math.floor(Math.max(0, totalVisible - 1) / 3);
+  const remainder = totalVisible % 3;
+  if (rowIndex === lastRowIndex && remainder === 1) {
+    return 'md:col-span-12';
+  }
+  if (rowIndex === lastRowIndex && remainder === 2) {
+    return 'md:col-span-6';
+  }
+  const rowPattern = BENTO_SPAN_ROWS[rowIndex % BENTO_SPAN_ROWS.length];
+  return rowPattern[index % 3];
 }
 
 function formatTokenTitle(token: string): string {
@@ -39,6 +61,7 @@ function formatTokenTitle(token: string): string {
 const TemplateGalleryCard = memo(function TemplateGalleryCard({
   template,
   profile,
+  bentoSpanClass = 'md:col-span-4',
   onOpenPreview,
   onOpenCustomize,
 }: GalleryCardProps) {
@@ -51,7 +74,7 @@ const TemplateGalleryCard = memo(function TemplateGalleryCard({
     TEMPLATE_CATEGORY_META.find((c) => c.id === template.category)?.label ?? template.category;
 
   return (
-    <article className="glow-card group flex flex-col rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 backdrop-blur-md overflow-hidden transition-all hover:border-[#6366F1]/60 hover:shadow-xl">
+    <article className={`glow-card group flex flex-col rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 backdrop-blur-md overflow-hidden transition-all hover:border-[#6366F1]/60 hover:shadow-xl ${bentoSpanClass}`}>
       {/* Live Animated Mini-Canvas Preview */}
       <button
         type="button"
@@ -141,6 +164,11 @@ export default function TemplateGalleryView() {
   const [animationFilter, setAnimationFilter] = useState<'all' | 'vivid' | 'subtle'>('all');
   const [surfaceFilter, setSurfaceFilter] = useState<'all' | 'dark' | 'light'>('all');
   const [query, setQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(12);
+
+  useEffect(() => {
+    setVisibleCount(12);
+  }, [category, animationFilter, surfaceFilter, query]);
 
   const [ghInput, setGhInput] = useState('');
   const [ghLoading, setGhLoading] = useState(false);
@@ -370,17 +398,59 @@ export default function TemplateGalleryView() {
           </button>
         </div>
       ) : (
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {filteredTemplates.map((template) => (
-            <TemplateGalleryCard
-              key={template.id}
-              template={template}
-              profile={profile}
-              onOpenPreview={(tpl) => commitTemplateAndNavigate(tpl, 'preview')}
-              onOpenCustomize={(tpl) => commitTemplateAndNavigate(tpl, 'customize')}
-            />
-          ))}
-        </section>
+        <div className="space-y-6">
+          <section className="grid grid-cols-1 md:grid-cols-12 gap-5" data-bento-gallery="true">
+            {filteredTemplates.slice(0, visibleCount).map((template, idx, sliceArr) => (
+              <TemplateGalleryCard
+                key={template.id}
+                template={template}
+                profile={profile}
+                bentoSpanClass={getBentoSpanClass(idx, sliceArr.length)}
+                onOpenPreview={(tpl) => commitTemplateAndNavigate(tpl, 'preview')}
+                onOpenCustomize={(tpl) => commitTemplateAndNavigate(tpl, 'customize')}
+              />
+            ))}
+          </section>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md px-5 py-4">
+            <p className="text-xs font-medium text-[#57606A] dark:text-[#8B949E]">
+              Showing{' '}
+              <strong className="text-[#1F2328] dark:text-[#E6EDF3]">
+                {Math.min(visibleCount, filteredTemplates.length)}
+              </strong>{' '}
+              of{' '}
+              <strong className="text-[#1F2328] dark:text-[#E6EDF3]">
+                {filteredTemplates.length}
+              </strong>{' '}
+              unique designs
+            </p>
+            {visibleCount < filteredTemplates.length ? (
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleCount((prev) => Math.min(filteredTemplates.length, prev + 12))
+                  }
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#6366F1] text-white hover:bg-[#4F46E5] transition cursor-pointer"
+                >
+                  See More Designs (+
+                  {Math.min(12, filteredTemplates.length - visibleCount)})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(filteredTemplates.length)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer"
+                >
+                  Show All ({filteredTemplates.length})
+                </button>
+              </div>
+            ) : (
+              <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                All {filteredTemplates.length} matching designs displayed
+              </span>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

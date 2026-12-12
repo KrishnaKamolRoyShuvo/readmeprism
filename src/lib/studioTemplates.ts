@@ -168,7 +168,7 @@ export function filterStudioTemplates(options: {
     }
     if (q) {
       const widgetVariants = tpl.document.rows
-        .flatMap((r) => r.widgets)
+        .flatMap((r) => r.slots)
         .map((w) => `${w.type} ${w.variant ?? ''}`)
         .join(' ');
       const hay = `${tpl.name} ${tpl.tagline} ${tpl.category} ${tpl.document.cardChrome ?? ''} ${tpl.document.animation.borderEffect} ${widgetVariants} ${tpl.tags.join(' ')}`.toLowerCase();
