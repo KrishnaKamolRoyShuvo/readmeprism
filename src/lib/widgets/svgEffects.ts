@@ -55,10 +55,13 @@ export function buildSvgEffectsBundle(options: {
   const speed = animation.speed;
   const effRadius = Math.max(0, Math.min(28, Math.round(animation.borderRadius ?? radius)));
   const strokeW = Math.max(1, Math.min(6, Number(animation.borderWidth ?? 1.8)));
+  const borderOpacity = Math.max(0.25, Math.min(1, Number(animation.borderOpacity ?? 1)));
+  const glowIntensity = Math.max(0, Math.min(2, Number(animation.glowIntensity ?? 1)));
   const inset = Math.max(1, Number((strokeW / 2 + 0.5).toFixed(1)));
   const rectW = Math.max(10, Number((width - inset * 2).toFixed(1)));
   const rectH = Math.max(10, Number((height - inset * 2).toFixed(1)));
-  const perimeter = Math.round((rectW + rectH) * 2);
+  const rClamped = Math.min(effRadius, rectW / 2, rectH / 2);
+  const perimeter = Math.round((rectW + rectH) * 2 - rClamped * (8 - 2 * Math.PI));
 
   const gradCoords = computeGradientCoords(palette.gradientAngle ?? 135);
   const stopB = palette.accentMode === 'single' ? palette.primary : palette.accent;
@@ -312,37 +315,49 @@ export function buildSvgEffectsBundle(options: {
 
   /* --- Animated Border Effects --- */
   if (animation.borderEffect === 'electric-arc') {
-    const dur = sec(5.5, speed);
-    defs.push(
-      `<filter id="${uid}-electric" color-interpolation-filters="sRGB" x="-12%" y="-12%" width="124%" height="124%">
-        <feTurbulence type="turbulence" baseFrequency="0.022" numOctaves="3" result="noiseA" seed="1"/>
-        <feOffset in="noiseA" dx="0" dy="0" result="offA">
-          ${enabled ? `<animate attributeName="dy" values="240;0" dur="${dur}" repeatCount="indefinite"/>` : ''}
-        </feOffset>
-        <feTurbulence type="turbulence" baseFrequency="0.022" numOctaves="3" result="noiseB" seed="4"/>
-        <feOffset in="noiseB" dx="0" dy="0" result="offB">
-          ${enabled ? `<animate attributeName="dx" values="0;-240" dur="${dur}" repeatCount="indefinite"/>` : ''}
-        </feOffset>
-        <feBlend in="offA" in2="offB" mode="color-dodge" result="arcNoise"/>
-        <feDisplacementMap in="SourceGraphic" in2="arcNoise" scale="${enabled ? 12 : 6}" xChannelSelector="R" yChannelSelector="B"/>
-      </filter>`,
-      `<filter id="${uid}-glow-soft" x="-10%" y="-10%" width="120%" height="120%">
-        <feGaussianBlur stdDeviation="2.4"/>
-      </filter>`,
-      `<linearGradient id="${uid}-spec" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
-        <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0"/>
-        <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0"/>
-        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.18"/>
-      </linearGradient>`
-    );
-    const arcInset = Math.max(3, inset + 2);
+    const durA = sec(5.2, speed);
+    const durB = sec(6.7, speed);
+    const arcInset = Math.max(7.5, inset + 5);
     const arcW = Math.max(10, Number((width - arcInset * 2).toFixed(1)));
     const arcH = Math.max(10, Number((height - arcInset * 2).toFixed(1)));
+    const arcRx = Math.max(0, effRadius - 2);
+    const dispScale = enabled ? Math.min(10, Math.round(arcInset * 1.15)) : 5;
+    const glowBlur = Number((2.4 * Math.max(0.35, glowIntensity)).toFixed(1));
+    const regX = -160;
+    const regY = -160;
+    const regW = width + 320;
+    const regH = height + 320;
+
+    defs.push(
+      `<filter id="${uid}-electric" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="${regX}" y="${regY}" width="${regW}" height="${regH}">
+        <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="3" result="noiseA" seed="1" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
+        <feOffset in="noiseA" dx="0" dy="0" result="offA">
+          ${enabled ? `<animate attributeName="dy" values="-90;90;-90" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" dur="${durA}" repeatCount="indefinite"/>` : ''}
+        </feOffset>
+        <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="3" result="noiseB" seed="4" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
+        <feOffset in="noiseB" dx="0" dy="0" result="offB">
+          ${enabled ? `<animate attributeName="dx" values="90;-90;90" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" dur="${durB}" repeatCount="indefinite"/>` : ''}
+        </feOffset>
+        <feComposite in="offA" in2="offB" operator="arithmetic" k1="0" k2="0.5" k3="0.5" k4="0" result="arcNoise"/>
+        <feDisplacementMap in="SourceGraphic" in2="arcNoise" scale="${dispScale}" xChannelSelector="R" yChannelSelector="B"/>
+      </filter>`,
+      `<filter id="${uid}-glow-soft" x="-15%" y="-15%" width="130%" height="130%">
+        <feGaussianBlur stdDeviation="${glowBlur}"/>
+      </filter>`,
+      `<linearGradient id="${uid}-spec" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${(0.24 * borderOpacity).toFixed(2)}"/>
+        <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0"/>
+        <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="${(0.2 * borderOpacity).toFixed(2)}"/>
+      </linearGradient>`
+    );
+
+    const bloomOpacity = Math.min(0.9, 0.45 * borderOpacity * Math.max(0.35, glowIntensity)).toFixed(2);
     borderLayer = `
-  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${effRadius}" fill="none" stroke="${palette.primary}" stroke-opacity="0.48" stroke-width="${Number((strokeW + 1.4).toFixed(1))}" filter="url(#${uid}-glow-soft)"/>
-  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${strokeW}" filter="url(#${uid}-electric)"/>
-  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-spec)" stroke-width="1"/>`;
+  ${glowIntensity > 0.05 ? `<rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="${palette.primary}" stroke-opacity="${bloomOpacity}" stroke-width="${Number((strokeW + 1.8).toFixed(1))}" filter="url(#${uid}-glow-soft)"/>` : ''}
+  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="url(#${uid}-grad)" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${strokeW}" filter="url(#${uid}-electric)"/>
+  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="#FFFFFF" stroke-opacity="${(0.32 * borderOpacity).toFixed(2)}" stroke-width="${Math.max(0.8, Number((strokeW * 0.42).toFixed(1)))}" filter="url(#${uid}-electric)"/>
+  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="url(#${uid}-spec)" stroke-width="1"/>`;
   } else if (animation.borderEffect === 'conic-laser') {
     const diag = Math.ceil(Math.hypot(width, height)) + 40;
     const cx = Math.round(width / 2);
@@ -363,22 +378,20 @@ export function buildSvgEffectsBundle(options: {
         <rect x="${inset + strokeW}" y="${inset + strokeW}" width="${innerW}" height="${innerH}" rx="${innerRx}" fill="#000000"/>
       </mask>`
     );
-    if (enabled) {
-      cssRules.push(
-        `@keyframes ${uid}-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`,
-        `.${uid}-conic-spin { transform-origin: ${cx}px ${cy}px; animation: ${uid}-spin ${sec(4.2, speed)} linear infinite; }`
-      );
-    }
     borderLayer = `
-  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.border}" stroke-width="1"/>
-  <g mask="url(#${uid}-ring-mask)">
-    <rect class="${uid}-conic-spin" x="${cx - diag / 2}" y="${cy - diag / 2}" width="${diag}" height="${diag}" fill="url(#${uid}-conic-beam)"/>
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.border}" stroke-width="1" stroke-opacity="${borderOpacity.toFixed(2)}"/>
+  <g mask="url(#${uid}-ring-mask)" opacity="${borderOpacity.toFixed(2)}">
+    <rect x="${cx - diag / 2}" y="${cy - diag / 2}" width="${diag}" height="${diag}" fill="url(#${uid}-conic-beam)">
+      ${enabled ? `<animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="${sec(4.2, speed)}" repeatCount="indefinite"/>` : ''}
+    </rect>
   </g>`;
   } else if (animation.borderEffect === 'volumetric-neon') {
+    const blurA = Number((2.5 * Math.max(0.3, glowIntensity)).toFixed(1));
+    const blurB = Number((7.5 * Math.max(0.3, glowIntensity)).toFixed(1));
     defs.push(
       `<filter id="${uid}-vneon" color-interpolation-filters="sRGB" x="-15%" y="-15%" width="130%" height="130%">
-        <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blurA"/>
-        <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="blurB"/>
+        <feGaussianBlur in="SourceGraphic" stdDeviation="${blurA}" result="blurA"/>
+        <feGaussianBlur in="SourceGraphic" stdDeviation="${blurB}" result="blurB"/>
         <feMerge>
           <feMergeNode in="blurB"/>
           <feMergeNode in="blurA"/>
@@ -388,32 +401,25 @@ export function buildSvgEffectsBundle(options: {
     );
     if (enabled) {
       cssRules.push(
-        `@keyframes ${uid}-npulse { 0%,100% { opacity: 0.72; } 50% { opacity: 1; } }`,
+        `@keyframes ${uid}-npulse { 0%,100% { opacity: ${(0.72 * borderOpacity).toFixed(2)}; } 50% { opacity: ${borderOpacity.toFixed(2)}; } }`,
         `.${uid}-vneon-stroke { animation: ${uid}-npulse ${sec(3.0, speed)} ease-in-out infinite; }`
       );
     }
-    borderLayer = `<rect class="${uid}-vneon-stroke" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${strokeW}" filter="url(#${uid}-vneon)"/>`;
+    borderLayer = `<rect class="${uid}-vneon-stroke" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${strokeW}" filter="url(#${uid}-vneon)"/>`;
   } else if (animation.borderEffect === 'holo-foil') {
     defs.push(
-      `<linearGradient id="${uid}-foil-sweep" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
-        <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.95"/>
-        <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.95"/>
-        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-      </linearGradient>`,
-      `<mask id="${uid}-foil-mask">
-        <rect x="-${width}" y="0" width="${width * 2}" height="${height}" fill="url(#${uid}-foil-sweep)" class="${uid}-foil-slide"/>
-      </mask>`
+      `<linearGradient id="${uid}-holo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#38BDF8"/>
+        <stop offset="28%" stop-color="#A855F7"/>
+        <stop offset="52%" stop-color="#FFFFFF"/>
+        <stop offset="76%" stop-color="#EC4899"/>
+        <stop offset="100%" stop-color="#F59E0B"/>
+        ${enabled ? `<animateTransform attributeName="gradientTransform" type="translate" values="-0.5 0;0.5 0;-0.5 0" dur="${sec(4.5, speed)}" repeatCount="indefinite"/>` : ''}
+      </linearGradient>`
     );
-    if (enabled) {
-      cssRules.push(
-        `@keyframes ${uid}-fslide { 0% { transform: translateX(-${Math.round(width * 0.6)}px); } 100% { transform: translateX(${Math.round(width * 0.6)}px); } }`,
-        `.${uid}-foil-slide { animation: ${uid}-fslide ${sec(4.5, speed)} ease-in-out infinite alternate; }`
-      );
-    }
     borderLayer = `
-  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-rainbow)" stroke-opacity="0.32" stroke-width="${Math.max(1, Number((strokeW * 0.7).toFixed(1)))}"/>
-  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-rainbow)" stroke-width="${strokeW}" mask="url(#${uid}-foil-mask)"/>`;
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-rainbow)" stroke-opacity="${(0.32 * borderOpacity).toFixed(2)}" stroke-width="${Math.max(1, Number((strokeW * 0.7).toFixed(1)))}"/>
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-holo-grad)" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${strokeW}"/>`;
   } else if (animation.borderEffect === 'neon-trace') {
     if (enabled) {
       cssRules.push(
@@ -465,21 +471,23 @@ export function buildSvgEffectsBundle(options: {
   } else if (animation.borderEffect === 'pulse-glow') {
     if (enabled) {
       cssRules.push(
-        `@keyframes ${uid}-pulse { 0%,100% { stroke-opacity: 0.35; } 50% { stroke-opacity: 1; } }`,
+        `@keyframes ${uid}-pulse { 0%,100% { stroke-opacity: ${(0.35 * borderOpacity).toFixed(2)}; } 50% { stroke-opacity: ${borderOpacity.toFixed(2)}; } }`,
         `.${uid}-border-pulse { animation: ${uid}-pulse ${sec(3.2, speed)} ease-in-out infinite; }`
       );
     }
-    borderLayer = `<rect class="${uid}-border-pulse" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.primary}" stroke-width="${strokeW}"/>`;
+    borderLayer = `<rect class="${uid}-border-pulse" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.primary}" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${strokeW}"/>`;
   } else if (animation.borderEffect === 'breathe-halo') {
+    const haloMin = Math.min(0.8, 0.16 * borderOpacity * Math.max(0.3, glowIntensity)).toFixed(2);
+    const haloMax = Math.min(0.95, 0.5 * borderOpacity * Math.max(0.3, glowIntensity)).toFixed(2);
     if (enabled) {
       cssRules.push(
-        `@keyframes ${uid}-halo { 0%,100% { stroke-opacity: 0.16; } 50% { stroke-opacity: 0.5; } }`,
+        `@keyframes ${uid}-halo { 0%,100% { stroke-opacity: ${haloMin}; } 50% { stroke-opacity: ${haloMax}; } }`,
         `.${uid}-border-halo { animation: ${uid}-halo ${sec(3.6, speed)} ease-in-out infinite; }`
       );
     }
     borderLayer = `
-  <rect class="${uid}-border-halo" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${Number((strokeW + 2.8).toFixed(1))}"/>
-  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-width="${strokeW}"/>`;
+  <rect class="${uid}-border-halo" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-opacity="${haloMax}" stroke-width="${Number((strokeW + 2.8 * Math.max(0.4, glowIntensity)).toFixed(1))}"/>
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-grad)" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${strokeW}"/>`;
   } else if (animation.borderEffect === 'hud-corners') {
     const c = 18;
     if (enabled) {
@@ -534,8 +542,8 @@ export function buildSvgEffectsBundle(options: {
       );
     } else if (animation.textEffect === 'typewriter') {
       cssRules.push(
-        `@keyframes ${uid}-ttype { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0 0% 0 0); } }`,
-        `.${titleClass} { clip-path: inset(0 100% 0 0); animation: ${uid}-ttype ${sec(2.4, speed)} steps(24, end) forwards; }`
+        `@keyframes ${uid}-ttype { 0% { opacity: 0.45; letter-spacing: -0.6px; } 60% { opacity: 0.92; letter-spacing: 0.3px; } 100% { opacity: 1; letter-spacing: 0px; } }`,
+        `.${titleClass} { animation: ${uid}-ttype ${sec(2.0, speed)} steps(16, end) forwards; }`
       );
     } else if (animation.textEffect === 'chromatic-glitch') {
       cssRules.push(
@@ -550,11 +558,10 @@ export function buildSvgEffectsBundle(options: {
     } else if (animation.textEffect === 'redaction-wipe') {
       cssRules.push(
         `@keyframes ${uid}-tredact {
-          0% { clip-path: inset(0 100% 0 0); opacity: 0.35; }
-          18% { opacity: 1; }
-          100% { clip-path: inset(0 0% 0 0); opacity: 1; }
+          0% { opacity: 0.35; transform: translateX(-8px); }
+          100% { opacity: 1; transform: translateX(0); }
         }`,
-        `.${titleClass} { clip-path: inset(0 100% 0 0); animation: ${uid}-tredact ${sec(1.6, speed)} cubic-bezier(0.22, 1, 0.36, 1) forwards; }`
+        `.${titleClass} { animation: ${uid}-tredact ${sec(1.4, speed)} cubic-bezier(0.22, 1, 0.36, 1) forwards; }`
       );
     } else if (animation.textEffect === 'gradient-flow') {
       cssRules.push(
