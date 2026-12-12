@@ -241,7 +241,13 @@ export type BorderAnimationEffect =
   | 'electric-arc'
   | 'conic-laser'
   | 'volumetric-neon'
-  | 'holo-foil';
+  | 'holo-foil'
+  | 'plasma-surge'
+  | 'double-rail'
+  | 'corner-sparks'
+  | 'prism-frame'
+  | 'glitch-frame'
+  | 'liquid-mercury';
 
 export type TextAnimationEffect =
   | 'none'
@@ -270,7 +276,10 @@ export type BackgroundMotionEffect =
   | 'liquid-glass'
   | 'gooey-metaball'
   | 'crt-phosphor'
-  | 'riso-halftone';
+  | 'riso-halftone'
+  | 'constellation-mesh'
+  | 'topographic-lines'
+  | 'blueprint-grid';
 
 export type CardChromeStyle =
   | 'default'
@@ -284,7 +293,11 @@ export type CardChromeStyle =
   | 'paper-receipt'
   | 'blueprint-drafting'
   | 'tarot-filigree'
-  | 'boarding-stub';
+  | 'boarding-stub'
+  | 'cyber-deck'
+  | 'vinyl-sleeve'
+  | 'arcade-bezel'
+  | 'polaroid-frame';
 
 export type AnimationSpeed = 'calm' | 'normal' | 'vivid';
 
@@ -333,6 +346,10 @@ export interface AnimationConfig {
   borderWidth?: number;
   /** Optional dedicated corner radius for animated borders in px (0 – 28, falls back to typography.cardRadius) */
   borderRadius?: number;
+  /** Border opacity multiplier (0.25 – 1.0, default 1) */
+  borderOpacity?: number;
+  /** Glow / bloom intensity multiplier (0 – 2.0, default 1) */
+  glowIntensity?: number;
 }
 
 export interface StudioPalette {
@@ -412,7 +429,7 @@ export interface LayoutDocument {
 }
 
 /* ============================================================================
-   4. GALLERY TEMPLATE METADATA (FOR 48 UNIQUE PREMIUM DESIGNS IN PHASE 3)
+   4. GALLERY TEMPLATE METADATA (FOR 54 UNIQUE PREMIUM DESIGNS IN PHASE 3)
    ============================================================================ */
 
 export type StudioTemplateCategory =
