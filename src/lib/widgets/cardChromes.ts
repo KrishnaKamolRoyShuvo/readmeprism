@@ -306,19 +306,92 @@ export function buildCardChrome(options: {
     };
   }
 
-  /* boarding-stub */
-  const stubR = Math.min(radius, 12);
-  const notchY = Math.round(Math.min(height - 24, Math.max(28, height * 0.72)));
-  const d = buildTicketStubPath(width, height, stubR, notchY);
-  const overLayer = `
+  if (chrome === 'boarding-stub') {
+    const stubR = Math.min(radius, 12);
+    const notchY = Math.round(Math.min(height - 24, Math.max(28, height * 0.72)));
+    const d = buildTicketStubPath(width, height, stubR, notchY);
+    const overLayer = `
   <path d="${d}" fill="none" stroke="${palette.border}" stroke-width="1.4"/>
   <line x1="14" y1="${notchY}" x2="${width - 14}" y2="${notchY}" stroke="${palette.muted}" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+    return {
+      clipPathMarkup: `<path d="${d}"/>`,
+      defsBlock: '',
+      underLayer: '',
+      overLayer,
+      contentOffsetY: 0,
+      effectiveRadius: stubR,
+    };
+  }
+
+  if (chrome === 'cyber-deck') {
+    const barH = 22;
+    const c = 14;
+    const d = buildChamferedPath(width, height, c);
+    const overLayer = `
+  <path d="${d}" fill="none" stroke="${palette.primary}" stroke-opacity="0.7" stroke-width="1.6"/>
+  <rect x="0" y="0" width="${width}" height="${barH}" fill="${palette.canvasBg}" fill-opacity="0.88"/>
+  <line x1="0" y1="${barH}" x2="${width}" y2="${barH}" stroke="${palette.primary}" stroke-opacity="0.45" stroke-width="1"/>
+  <circle cx="16" cy="11" r="2.5" fill="${palette.primary}"/>
+  <circle cx="26" cy="11" r="2.5" fill="${palette.accent}"/>
+  <line x1="${width - 48}" y1="11" x2="${width - 18}" y2="11" stroke="${palette.muted}" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    return {
+      clipPathMarkup: `<path d="${d}"/>`,
+      defsBlock: '',
+      underLayer: '',
+      overLayer,
+      contentOffsetY: barH,
+      effectiveRadius: 0,
+    };
+  }
+
+  if (chrome === 'vinyl-sleeve') {
+    const overLayer = `
+  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="none" stroke="${palette.border}" stroke-width="1.5"/>
+  <line x1="16" y1="0" x2="16" y2="${height}" stroke="${palette.muted}" stroke-opacity="0.32" stroke-width="1"/>
+  <rect x="24" y="8" width="${width - 32}" height="${height - 16}" fill="none" stroke="${palette.primary}" stroke-opacity="0.22" stroke-width="0.9"/>
+  <circle cx="${width - 16}" cy="16" r="3" fill="none" stroke="${palette.accent}" stroke-opacity="0.7" stroke-width="1"/>`;
+    return {
+      clipPathMarkup: `<rect width="${width}" height="${height}" rx="0"/>`,
+      defsBlock: '',
+      underLayer: '',
+      overLayer,
+      contentOffsetY: 0,
+      effectiveRadius: 0,
+    };
+  }
+
+  if (chrome === 'arcade-bezel') {
+    const r = Math.max(14, radius);
+    const overLayer = `
+  <rect x="3" y="3" width="${width - 6}" height="${height - 6}" rx="${r}" fill="none" stroke="${palette.primary}" stroke-width="4.5" stroke-opacity="0.82"/>
+  <rect x="8" y="8" width="${width - 16}" height="${height - 16}" rx="${Math.max(6, r - 5)}" fill="none" stroke="${palette.accent}" stroke-width="1.2" stroke-opacity="0.6"/>
+  <line x1="${Math.round(width / 2) - 24}" y1="6" x2="${Math.round(width / 2) + 24}" y2="6" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="3 4"/>
+  <circle cx="20" cy="${height - 10}" r="2.5" fill="#FF5F56"/>
+  <circle cx="30" cy="${height - 10}" r="2.5" fill="#27C93F"/>`;
+    return {
+      clipPathMarkup: `<rect width="${width}" height="${height}" rx="${r}"/>`,
+      defsBlock: '',
+      underLayer: '',
+      overLayer,
+      contentOffsetY: 0,
+      effectiveRadius: r,
+    };
+  }
+
+  /* polaroid-frame */
+  const overLayer = `
+  <rect x="0" y="0" width="${width}" height="10" fill="${palette.canvasBg}"/>
+  <rect x="0" y="0" width="10" height="${height}" fill="${palette.canvasBg}"/>
+  <rect x="${width - 10}" y="0" width="10" height="${height}" fill="${palette.canvasBg}"/>
+  <rect x="0" y="${height - 22}" width="${width}" height="22" fill="${palette.canvasBg}"/>
+  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="4" fill="none" stroke="${palette.border}" stroke-width="1.2"/>
+  <rect x="10" y="10" width="${width - 20}" height="${height - 32}" fill="none" stroke="${palette.border}" stroke-opacity="0.7" stroke-width="1"/>`;
   return {
-    clipPathMarkup: `<path d="${d}"/>`,
+    clipPathMarkup: `<rect width="${width}" height="${height}" rx="4"/>`,
     defsBlock: '',
     underLayer: '',
     overLayer,
-    contentOffsetY: 0,
-    effectiveRadius: stubR,
+    contentOffsetY: 10,
+    effectiveRadius: 4,
   };
 }

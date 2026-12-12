@@ -400,7 +400,17 @@ export function wrapAnimatedSvgCard(options: {
   } = options;
 
   const chromeHeaderOffset =
-    chrome === 'macos-terminal' ? 30 : chrome === 'win95-bevel' ? 26 : chrome === 'paper-receipt' ? 4 : 0;
+    chrome === 'macos-terminal'
+      ? 30
+      : chrome === 'win95-bevel'
+        ? 26
+        : chrome === 'cyber-deck'
+          ? 22
+          : chrome === 'polaroid-frame'
+            ? 10
+            : chrome === 'paper-receipt'
+              ? 4
+              : 0;
   const minRequiredH = Math.round(height + chromeHeaderOffset);
   const finalHeight =
     targetHeight && targetHeight > minRequiredH ? Math.round(targetHeight) : minRequiredH;
