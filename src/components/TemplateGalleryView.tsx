@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { memo, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
 
 import {
   STUDIO_TEMPLATES,
@@ -29,7 +29,14 @@ interface GalleryCardProps {
   onOpenCustomize: (template: StudioTemplateDefinition) => void;
 }
 
-function TemplateGalleryCard({
+function formatTokenTitle(token: string): string {
+  return token
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+const TemplateGalleryCard = memo(function TemplateGalleryCard({
   template,
   profile,
   onOpenPreview,
@@ -87,6 +94,16 @@ function TemplateGalleryCard({
                 Dual-Theme
               </span>
             )}
+            {template.document.cardChrome && template.document.cardChrome !== 'default' && (
+              <span className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-amber-500/12 text-amber-700 dark:text-amber-300">
+                {formatTokenTitle(template.document.cardChrome)}
+              </span>
+            )}
+            {template.document.animation.borderEffect !== 'none' && (
+              <span className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-violet-500/12 text-violet-700 dark:text-violet-300">
+                {formatTokenTitle(template.document.animation.borderEffect)}
+              </span>
+            )}
           </div>
 
           <h3 className="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3]">
@@ -116,7 +133,7 @@ function TemplateGalleryCard({
       </div>
     </article>
   );
-}
+});
 
 export default function TemplateGalleryView() {
   const [studio, setStudio] = useState<StudioSessionState | null>(null);
