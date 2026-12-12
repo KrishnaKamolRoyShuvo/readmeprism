@@ -420,6 +420,159 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     };
   }
 
+  /* --- Variant: terminal-grid ($ ls -la ./projects command boxes) --- */
+  if (variant === 'terminal-grid') {
+    const padX = 24;
+    const cols = width >= 540 ? 2 : 1;
+    const gap = 12;
+    const cardW = (width - padX * 2 - gap * (cols - 1)) / cols;
+    const cardH = 92;
+    const rowCount = Math.ceil(projects.length / cols);
+    const height = 68 + rowCount * (cardH + gap);
+
+    const boxes = projects
+      .map((p, idx) => {
+        const col = idx % cols;
+        const r = Math.floor(idx / cols);
+        const x = padX + col * (cardW + gap);
+        const y = 56 + r * (cardH + gap);
+        const isLive = Boolean(normalizeHttpUrl(p.demoUrl));
+        const tag = isLive ? '[LIVE]' : '[REPO]';
+        const tagCol = isLive ? palette.accent : palette.primary;
+        return `
+          <rect x="${x.toFixed(1)}" y="${y}" width="${cardW.toFixed(1)}" height="${cardH}" rx="8" fill="${palette.canvasBg}" stroke="${palette.border}" />
+          <text x="${(x + 14).toFixed(1)}" y="${y + 24}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(12, doc.typography)}" font-weight="700">./${escapeXml(truncateText(p.name, 22))}</text>
+          <text x="${(x + cardW - 14).toFixed(1)}" y="${y + 24}" text-anchor="end" fill="${tagCol}" font-family="${fonts.mono}" font-size="10.5" font-weight="800">${tag}</text>
+          <text x="${(x + 14).toFixed(1)}" y="${y + 48}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">${escapeXml(truncateText(p.description || 'Repository build', Math.floor((cardW - 28) / 6.8)))}</text>
+          <text x="${(x + 14).toFixed(1)}" y="${y + 74}" fill="${palette.text}" font-family="${fonts.mono}" font-size="10.5" font-weight="600">$ stack: ${escapeXml(truncateText(p.stack || 'Open Source', 24))}</text>
+        `;
+      })
+      .join('');
+
+    const body = `
+      <text data-display-text="true" x="24" y="34" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800">$ ls -la ./${escapeXml(truncateText(heading.toLowerCase().replace(/\s+/g, '-'), 24))}</text>
+      <text x="${width - 24}" y="34" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">${projects.length} MODULES</text>
+      ${boxes}
+    `;
+    return {
+      kind: 'svg',
+      altText: heading,
+      href: primaryHref,
+      footerMarkdown: linksFooter,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+    };
+  }
+
+  /* --- Variant: tracklist-vinyl (Numbered LP tracklist rows) --- */
+  if (variant === 'tracklist-vinyl') {
+    const padX = 24;
+    const rowH = 44;
+    const height = 74 + projects.length * rowH;
+    const rowsSvg = projects
+      .map((p, idx) => {
+        const y = 66 + idx * rowH;
+        const num = String(idx + 1).padStart(2, '0');
+        const stackTag = truncateText(p.stack || 'Open Source', 16);
+        return `
+          <text x="${padX}" y="${y}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="11.5" font-weight="800">${num}</text>
+          <text x="${padX + 30}" y="${y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(p.name, 26))}</text>
+          <text x="${padX + 30}" y="${y + 16}" fill="${palette.muted}" font-family="${fonts.body}" font-size="11">${escapeXml(truncateText(p.description || 'Featured release', Math.floor((width - 200) / 6.4)))}</text>
+          <rect x="${width - padX - 110}" y="${y - 12}" width="110" height="22" rx="11" fill="${palette.canvasBg}" stroke="${palette.border}" />
+          <text x="${width - padX - 55}" y="${y + 3}" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10" font-weight="700">${escapeXml(stackTag)}</text>
+          ${idx < projects.length - 1 ? `<line x1="${padX}" y1="${y + 26}" x2="${width - padX}" y2="${y + 26}" stroke="${palette.border}" stroke-opacity="0.55" />` : ''}
+        `;
+      })
+      .join('');
+
+    const body = `
+      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(heading)}</text>
+      <circle cx="${width - 36}" cy="29" r="5" fill="${palette.accent}">
+        <animate attributeName="opacity" values="0.45;1;0.45" dur="2.4s" repeatCount="indefinite" />
+      </circle>
+      <text x="${width - 48}" y="33" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">SIDE A · TRACKLIST</text>
+      <line x1="24" y1="46" x2="${width - 24}" y2="46" stroke="${palette.border}" />
+      ${rowsSvg}
+    `;
+    return {
+      kind: 'svg',
+      altText: heading,
+      href: primaryHref,
+      footerMarkdown: linksFooter,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+    };
+  }
+
+  /* --- Variant: case-study-editorial (Numbered magazine index) --- */
+  if (variant === 'case-study-editorial') {
+    const padX = 26;
+    const rowH = 54;
+    const height = 76 + projects.length * rowH;
+    const entries = projects
+      .map((p, idx) => {
+        const y = 72 + idx * rowH;
+        const num = `0${idx + 1}`;
+        const badge = p.stars ? `★ ${p.stars}` : p.stack || 'CASE STUDY';
+        return `
+          <text x="${padX}" y="${y + 4}" fill="${palette.primary}" font-family="${fonts.display}" font-size="20" font-weight="800" opacity="0.85">${num}</text>
+          <text x="${padX + 40}" y="${y - 2}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(p.name, 30))}</text>
+          <text x="${padX + 40}" y="${y + 16}" fill="${palette.muted}" font-family="${fonts.body}" font-size="11.5">${escapeXml(truncateText(p.description || 'Engineering case study', Math.floor((width - 200) / 6.5)))}</text>
+          <text x="${width - padX}" y="${y + 2}" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(truncateText(String(badge), 16))}</text>
+          ${idx < projects.length - 1 ? `<line x1="${padX}" y1="${y + 28}" x2="${width - padX}" y2="${y + 28}" stroke="${palette.border}" />` : ''}
+        `;
+      })
+      .join('');
+
+    const body = `
+      <text data-display-text="true" x="${padX}" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(16, doc.typography)}" font-weight="800" letter-spacing="0.04em">${escapeXml(truncateText(heading.toUpperCase(), 34))}</text>
+      <text x="${width - padX}" y="34" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">SELECTED INDEX</text>
+      <line x1="${padX}" y1="46" x2="${width - padX}" y2="46" stroke="${palette.text}" stroke-opacity="0.3" stroke-width="1.5" />
+      ${entries}
+    `;
+    return {
+      kind: 'svg',
+      altText: heading,
+      href: primaryHref,
+      footerMarkdown: linksFooter,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+    };
+  }
+
   /* --- Variant: compact-list (sleek single-column animated SVG list + clickable links footer) --- */
   if (variant === 'compact-list') {
     const padX = width >= 480 ? 26 : 18;
@@ -637,6 +790,98 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
   const height = Math.max(150, Math.round(cursorY + 12));
   const firstNodeY = laidOut[0].y - 4;
   const lastNodeY = laidOut[laidOut.length - 1].y - 4;
+
+  /* --- Variant: metro-stops (Colored transit line rail with hollow station nodes) --- */
+  if (variant === 'metro-stops') {
+    const stationColors = [palette.primary, palette.accent, '#10B981', '#F59E0B', '#A855F7'];
+    const stations = laidOut
+      .map((m, idx) => {
+        const col = stationColors[idx % stationColors.length];
+        const detailsMarkup = m.detailLines
+          .map(
+            (line, li) =>
+              `<text x="${contentX}" y="${m.y + (showRightPeriod ? 20 : 34) + li * detailLineH}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${detailFont}"${spacingAttrs}>${escapeXml(line)}</text>`
+          )
+          .join('');
+        return `
+          <circle cx="${nodeX}" cy="${m.y - 4}" r="6.5" fill="${palette.cardBg}" stroke="${col}" stroke-width="3" />
+          <text x="${contentX}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(m.titleLine, 34))}</text>
+          <rect x="${width - padX - 96}" y="${m.y - 12}" width="96" height="19" rx="9.5" fill="${col}" fill-opacity="0.14" stroke="${col}" stroke-opacity="0.45" />
+          <text x="${width - padX - 48}" y="${m.y + 1}" text-anchor="middle" fill="${col}" font-family="${fonts.mono}" font-size="10" font-weight="700">${escapeXml(truncateText(m.period, 14))}</text>
+          ${detailsMarkup}
+        `;
+      })
+      .join('');
+
+    const body = `
+      <text data-display-text="true" x="${padX}" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(heading)}</text>
+      <text x="${width - padX}" y="34" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">CAREER LINE</text>
+      <line x1="${padX}" y1="48" x2="${width - padX}" y2="48" stroke="${palette.border}" />
+      ${laidOut.length > 1 ? `<line x1="${nodeX}" y1="${firstNodeY}" x2="${nodeX}" y2="${lastNodeY}" stroke="${palette.primary}" stroke-width="4" stroke-linecap="round" />` : ''}
+      ${stations}
+    `;
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+    };
+  }
+
+  /* --- Variant: resume-ledger (Two-column typographic period + role ledger) --- */
+  if (variant === 'resume-ledger') {
+    const splitX = padX + 108;
+    const rowsLedger = laidOut
+      .map((m) => {
+        const detailsMarkup = m.detailLines
+          .map(
+            (line, li) =>
+              `<text x="${splitX + 18}" y="${m.y + 19 + li * detailLineH}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${detailFont}"${spacingAttrs}>${escapeXml(line)}</text>`
+          )
+          .join('');
+        return `
+          <text x="${padX}" y="${m.y}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700">${escapeXml(truncateText(m.period, 15))}</text>
+          <text x="${splitX + 18}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(m.titleLine, 36))}</text>
+          ${detailsMarkup}
+        `;
+      })
+      .join('');
+
+    const body = `
+      <text data-display-text="true" x="${padX}" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="800" letter-spacing="0.03em">${escapeXml(truncateText(heading.toUpperCase(), 36))}</text>
+      <line x1="${padX}" y1="48" x2="${width - padX}" y2="48" stroke="${palette.text}" stroke-opacity="0.3" stroke-width="1.5" />
+      <line x1="${splitX}" y1="56" x2="${splitX}" y2="${height - 18}" stroke="${palette.border}" />
+      ${rowsLedger}
+    `;
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+    };
+  }
 
   const pulseCss = doc.animation.enabled
     ? `@keyframes ${uid}-nd { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } } .${uid}-head-node { transform-box: fill-box; transform-origin: center; animation: ${uid}-nd 2.4s ease-in-out infinite; }`
