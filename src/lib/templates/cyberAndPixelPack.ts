@@ -32,7 +32,7 @@ const SPECS: CompactTemplateSpec[] = [
       text: '#F0F9FF',
       muted: '#7DD3FC',
     }),
-    fontId: 'cyber-orbitron',
+    fontId: 'cyber-orbit',
     cardRadius: 8,
     sectionGap: 16,
     animation: {
@@ -448,7 +448,7 @@ const SPECS: CompactTemplateSpec[] = [
       muted: '#52525B',
       badgeLabelBg: '#18181B',
     }),
-    fontId: 'display-syne',
+    fontId: 'hyper-syne',
     cardRadius: 6,
     sectionGap: 16,
     animation: {
