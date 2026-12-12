@@ -146,6 +146,12 @@ const BORDER_EFFECTS: Array<{ id: AnimationConfig['borderEffect']; label: string
   { id: 'conic-laser', label: 'Conic Laser' },
   { id: 'volumetric-neon', label: 'Volumetric Neon' },
   { id: 'holo-foil', label: 'Holo Foil' },
+  { id: 'plasma-surge', label: 'Plasma Surge' },
+  { id: 'double-rail', label: 'Double Rail' },
+  { id: 'corner-sparks', label: 'Corner Sparks' },
+  { id: 'prism-frame', label: 'Prism Frame' },
+  { id: 'glitch-frame', label: 'Glitch Frame' },
+  { id: 'liquid-mercury', label: 'Liquid Mercury' },
 ];
 
 const TEXT_EFFECTS: Array<{ id: AnimationConfig['textEffect']; label: string }> = [
@@ -177,6 +183,9 @@ const BG_EFFECTS: Array<{ id: AnimationConfig['backgroundEffect']; label: string
   { id: 'gooey-metaball', label: 'Gooey Metaball' },
   { id: 'crt-phosphor', label: 'CRT Phosphor' },
   { id: 'riso-halftone', label: 'Riso Halftone' },
+  { id: 'constellation-mesh', label: 'Constellation Mesh' },
+  { id: 'topographic-lines', label: 'Topographic Lines' },
+  { id: 'blueprint-grid', label: 'Blueprint Grid' },
 ];
 
 const CARD_CHROME_OPTIONS: Array<{ id: CardChromeStyle; label: string }> = [
@@ -192,6 +201,10 @@ const CARD_CHROME_OPTIONS: Array<{ id: CardChromeStyle; label: string }> = [
   { id: 'blueprint-drafting', label: 'Blueprint Drafting' },
   { id: 'tarot-filigree', label: 'Tarot Filigree' },
   { id: 'boarding-stub', label: 'Boarding Stub' },
+  { id: 'cyber-deck', label: 'Cyber Deck' },
+  { id: 'vinyl-sleeve', label: 'Vinyl Sleeve' },
+  { id: 'arcade-bezel', label: 'Arcade Bezel' },
+  { id: 'polaroid-frame', label: 'Polaroid Frame' },
 ];
 
 const GRADIENT_THEME_PRESETS: Array<{
@@ -1968,6 +1981,50 @@ export default function CustomizeStudioView() {
                           animation: { ...d.animation, borderRadius: r },
                         }));
                       }}
+                      className="w-full accent-[#6366F1]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px]">
+                      <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                        Border Opacity
+                      </span>
+                      <span className="font-mono font-bold text-[#6366F1]">
+                        {Math.round((activeDoc.animation.borderOpacity ?? 1) * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.25}
+                      max={1}
+                      step={0.05}
+                      value={activeDoc.animation.borderOpacity ?? 1}
+                      onChange={(e) =>
+                        updateAnimation({ borderOpacity: Number(e.target.value) })
+                      }
+                      className="w-full accent-[#6366F1]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px]">
+                      <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                        Glow Intensity
+                      </span>
+                      <span className="font-mono font-bold text-[#6366F1]">
+                        {(activeDoc.animation.glowIntensity ?? 1).toFixed(1)}×
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={2}
+                      step={0.1}
+                      value={activeDoc.animation.glowIntensity ?? 1}
+                      onChange={(e) =>
+                        updateAnimation({ glowIntensity: Number(e.target.value) })
+                      }
                       className="w-full accent-[#6366F1]"
                     />
                   </div>
