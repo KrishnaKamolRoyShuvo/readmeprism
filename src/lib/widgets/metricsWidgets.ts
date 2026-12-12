@@ -10,6 +10,13 @@ import {
   type WidgetRenderContext,
   type WidgetRenderOutput,
 } from './svgPrimitives';
+import { renderStatsVariant, renderStreakVariant } from './metricsVariantsA';
+import {
+  renderContribGraphVariant,
+  renderContribHeatmapVariant,
+  renderLangRadarVariant,
+  renderTopLangsVariant,
+} from './metricsVariantsB';
 
 interface ResolvedLanguageMetric {
   name: string;
@@ -111,6 +118,21 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
     width >= 480 ? 28 : 20
   );
   const heading = widget.title?.trim() || `${displayName}'s GitHub Stats`;
+  const rank = computeDeveloperRank(profile);
+  const customStats = renderStatsVariant({
+    ctx,
+    variant: widget.variant || 'ring-grade',
+    height: 202,
+    title: heading,
+    totalCommits: contrib?.totalCommits ?? profile.publicRepos * 12,
+    totalContribs: contrib?.totalContributions ?? profile.publicRepos * 16,
+    totalPRs: contrib?.totalPRs ?? 0,
+    totalIssues: contrib?.totalIssues ?? 0,
+    grade: rank.grade,
+    fillRatio: rank.fillRatio,
+    formatNumber: formatCompactNumber,
+  });
+  if (customStats) return customStats;
 
   /* --- Variant: kpi-strip (4 horizontal tiles on wider slots) --- */
   if (widget.variant === 'kpi-strip' && width >= 500) {
@@ -272,8 +294,18 @@ export function renderStreakWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const fonts = getFontStack(doc.typography.fontId);
   const contrib = profile.contributions;
   const heading = widget.title?.trim() || 'Contribution Streak';
-
   const height = 202;
+
+  const customStreak = renderStreakVariant({
+    ctx,
+    variant: widget.variant || 'ring-triple',
+    height,
+    totalContribs: contrib?.totalContributions ?? profile.publicRepos * 16,
+    currentStreak: contrib?.currentStreak ?? 0,
+    longestStreak: contrib?.longestStreak ?? 0,
+    formatNumber: formatCompactNumber,
+  });
+  if (customStreak) return customStreak;
   const isNarrow = width < 380;
   const colW = width / 3;
   const cx1 = Math.round(colW * 0.5);
@@ -369,6 +401,21 @@ export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRender
   const baseY = 170;
   const plotW = Math.max(120, width - padL - padR);
   const plotH = baseY - topY;
+
+  if (recent.length >= 2) {
+    const series = recent.map((d) => d.count);
+    const maxVal = Math.max(1, ...series);
+    const totalRecent = series.reduce((a, b) => a + b, 0);
+    const customGraph = renderContribGraphVariant({
+      ctx,
+      variant: widget.variant || 'smooth-wave',
+      height,
+      series,
+      maxVal,
+      totalRecent,
+    });
+    if (customGraph) return customGraph;
+  }
 
   if (recent.length < 2) {
     const body = `
@@ -521,6 +568,16 @@ export function renderContribHeatmapWidget(ctx: WidgetRenderContext): WidgetRend
 
   const weekCount = Math.min(52, weeks.length);
   const sliced = weeks.slice(-weekCount);
+
+  const customHeatmap = renderContribHeatmapVariant({
+    ctx,
+    variant: widget.variant || 'calendar-grid',
+    height,
+    cells: sliced,
+    totalContribs: contrib?.totalContributions ?? 0,
+  });
+  if (customHeatmap) return customHeatmap;
+
   const availW = width - padX * 2;
   const pitch = Math.floor(availW / Math.max(weekCount, 1));
   const cellSize = Math.max(7, Math.min(12, pitch - 3));
@@ -628,6 +685,13 @@ export function renderLangRadarWidget(ctx: WidgetRenderContext): WidgetRenderOut
   }
 
   const radarItems = langs.slice(0, 6);
+  const customRadar = renderLangRadarVariant({
+    ctx,
+    variant: widget.variant || 'polygon-glow',
+    height,
+    langs: radarItems,
+  });
+  if (customRadar) return customRadar;
   const axisCount = Math.max(4, radarItems.length);
   const maxPct = Math.max(...radarItems.map((l) => l.percent), 1);
 
@@ -750,6 +814,15 @@ export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       }),
     };
   }
+
+  const customTopLangs = renderTopLangsVariant({
+    ctx,
+    variant: widget.variant || 'progress-bars',
+    height,
+    langs,
+    formatBytes: formatCompactBytes,
+  });
+  if (customTopLangs) return customTopLangs;
 
   const totalPct = langs.reduce((sum, l) => sum + l.percent, 0) || 100;
   let cursorX = padX;

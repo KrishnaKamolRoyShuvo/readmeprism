@@ -50,10 +50,9 @@ export interface LangRadarVariantContext {
 
 export function renderContribGraphVariant(input: GraphVariantContext): WidgetRenderOutput | null {
   const { ctx, variant, height, series, maxVal, totalRecent } = input;
-  const { width, palette, doc, uid } = ctx;
-  const font = getFontStack(doc);
-  const scale = doc.theme.typographyScale || 1;
-  const sp = buildTextSpacingAttrs(doc);
+  const { width, palette, doc, uid, surfaceMode } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const sp = buildTextSpacingAttrs(doc.typography);
   const padX = 28;
   const topY = 58;
   const baseLine = height - 30;
@@ -79,15 +78,27 @@ export function renderContribGraphVariant(input: GraphVariantContext): WidgetRen
       </rect>`;
     }).join('');
 
-    const inner = `
-      <text x="24" y="32" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(15, scale)}" font-weight="800"${sp}>30-Day Activity Equalizer</text>
-      <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.accent}" font-family="${font}" font-size="${scaledFont(11.5, scale)}" font-weight="700">${totalRecent} COMMITS</text>
+    const body = `
+      <text data-display-text="true" x="24" y="32" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>30-Day Activity Equalizer</text>
+      <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="700">${totalRecent} COMMITS</text>
       <line x1="${padX}" y1="${baseLine}" x2="${width - padX}" y2="${baseLine}" stroke="${palette.border}" />
       ${bars}
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: '30-day audio equalizer contribution graph' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: '30-day audio equalizer contribution graph',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: `30-Day Activity Equalizer (${totalRecent} commits)`,
     };
   }
@@ -114,16 +125,28 @@ export function renderContribGraphVariant(input: GraphVariantContext): WidgetRen
       `;
     }).join('');
 
-    const inner = `
-      <text x="24" y="32" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(15, scale)}" font-weight="800"${sp}>Commit Velocity Tape</text>
-      <text x="${width - 24}" y="32" text-anchor="end" fill="#10B981" font-family="${font}" font-size="${scaledFont(11.5, scale)}" font-weight="800">▲ ${totalRecent} VOL</text>
+    const body = `
+      <text data-display-text="true" x="24" y="32" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Commit Velocity Tape</text>
+      <text x="${width - 24}" y="32" text-anchor="end" fill="#10B981" font-family="${fonts.mono}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="800">▲ ${totalRecent} VOL</text>
       <line x1="${padX}" y1="${topY + chartH * 0.5}" x2="${width - padX}" y2="${topY + chartH * 0.5}" stroke="${palette.border}" stroke-dasharray="4 4" />
       <line x1="${padX}" y1="${baseLine}" x2="${width - padX}" y2="${baseLine}" stroke="${palette.border}" />
       ${candles}
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Candlestick contribution velocity chart' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Candlestick contribution velocity chart',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: `Commit Velocity Tape (${totalRecent})`,
     };
   }
@@ -144,12 +167,10 @@ export function renderContribGraphVariant(input: GraphVariantContext): WidgetRen
       return `<line x1="${padX}" y1="${gy}" x2="${width - padX}" y2="${gy}" stroke="${palette.border}" stroke-opacity="0.45" stroke-dasharray="3 4" />`;
     }).join('');
 
-    const inner = `
-      <defs>
-        <filter id="${uid}-osc-glow"><feGaussianBlur stdDeviation="2.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-      </defs>
-      <text x="24" y="32" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(15, scale)}" font-weight="800"${sp}>Signal Oscilloscope</text>
-      <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.primary}" font-family="${font}" font-size="${scaledFont(11, scale)}" font-weight="700">PEAK ${peak}/DAY · ${totalRecent} TOTAL</text>
+    const extraDefs = `<filter id="${uid}-osc-glow"><feGaussianBlur stdDeviation="2.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>`;
+    const body = `
+      <text data-display-text="true" x="24" y="32" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Signal Oscilloscope</text>
+      <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="700">PEAK ${peak}/DAY · ${totalRecent} TOTAL</text>
       ${gridLines}
       <path d="${pathD}" fill="none" stroke="${palette.primary}" stroke-width="2.4" filter="url(#${uid}-osc-glow)" />
       <circle r="4.5" fill="${palette.accent}">
@@ -158,7 +179,20 @@ export function renderContribGraphVariant(input: GraphVariantContext): WidgetRen
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Step oscilloscope contribution wave' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Step oscilloscope contribution wave',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        extraDefs,
+        body,
+      }),
       altText: `Signal Oscilloscope (${totalRecent} commits)`,
     };
   }
@@ -168,10 +202,9 @@ export function renderContribGraphVariant(input: GraphVariantContext): WidgetRen
 
 export function renderContribHeatmapVariant(input: HeatmapVariantContext): WidgetRenderOutput | null {
   const { ctx, variant, height, cells, totalContribs } = input;
-  const { width, palette, doc } = ctx;
-  const font = getFontStack(doc);
-  const scale = doc.theme.typographyScale || 1;
-  const sp = buildTextSpacingAttrs(doc);
+  const { width, palette, doc, uid, surfaceMode } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const sp = buildTextSpacingAttrs(doc.typography);
   const weeks = cells.slice(-26);
 
   if (variant === 'isometric-skyline') {
@@ -184,24 +217,36 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
       const bw = Math.max(8, colW - 4);
       const x = padX + wi * colW;
       const y = baseLine - bH;
-      const col = sum > 10 ? palette.primary : sum > 4 ? palette.accent : palette.surfaceAlt;
+      const col = sum > 10 ? palette.primary : sum > 4 ? palette.accent : palette.canvasBg;
       const topFill = sum > 10 ? palette.accent : palette.primary;
       return `
         <g>
-          <rect x="${x.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="${bH}" rx="2" fill="${col}" fill-opacity="${sum > 0 ? '0.85' : '0.4'}" stroke="${palette.border}" stroke-width="0.6" />
+          <rect x="${x.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="${bH}" rx="2" fill="${col}" fill-opacity="${sum > 0 ? '0.85' : '0.45'}" stroke="${palette.border}" stroke-width="0.6" />
           <polygon points="${x.toFixed(1)},${y} ${(x + 4).toFixed(1)},${y - 4} ${(x + bw + 4).toFixed(1)},${y - 4} ${(x + bw).toFixed(1)},${y}" fill="${topFill}" fill-opacity="0.7" />
         </g>`;
     }).join('');
 
-    const inner = `
-      <text x="24" y="32" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(15, scale)}" font-weight="800"${sp}>Contribution Skyline</text>
-      <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.primary}" font-family="${font}" font-size="${scaledFont(11, scale)}" font-weight="700">26-WEEK CITY · ${totalContribs}</text>
+    const body = `
+      <text data-display-text="true" x="24" y="32" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Contribution Skyline</text>
+      <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="700">26-WEEK CITY · ${totalContribs}</text>
       <line x1="${padX}" y1="${baseLine}" x2="${width - padX}" y2="${baseLine}" stroke="${palette.border}" />
       ${buildings}
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Isometric contribution skyline' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Isometric contribution skyline',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: `Contribution Skyline (${totalContribs} commits)`,
     };
   }
@@ -220,15 +265,15 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
       week.slice(0, rows).map((val, ri) => {
         const x = startX + ci * step;
         const y = startY + ri * step;
-        const fill = val === 0 ? palette.surfaceAlt : val <= 2 ? `${palette.primary}55` : val <= 5 ? `${palette.primary}99` : palette.primary;
+        const fill = val === 0 ? palette.canvasBg : val <= 2 ? `${palette.primary}55` : val <= 3 ? `${palette.primary}99` : palette.primary;
         return `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="2.5" fill="${fill}" />`;
       }).join('')
     ).join('');
 
     const snakePath = `M ${startX + 4} ${startY + step * 2 + 4} L ${startX + cols * step - 8} ${startY + step * 2 + 4} L ${startX + cols * step - 8} ${startY + step * 5 + 4} L ${startX + 4} ${startY + step * 5 + 4} Z`;
-    const inner = `
-      <text x="24" y="32" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(15, scale)}" font-weight="800"${sp}>Contribution Snake Matrix</text>
-      <text x="${width - 24}" y="32" text-anchor="end" fill="#10B981" font-family="${font}" font-size="${scaledFont(11, scale)}" font-weight="800">SNAKE ACTIVE</text>
+    const body = `
+      <text data-display-text="true" x="24" y="32" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Contribution Snake Matrix</text>
+      <text x="${width - 24}" y="32" text-anchor="end" fill="#10B981" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">SNAKE ACTIVE</text>
       ${gridSvg}
       <circle r="5" fill="#10B981">
         <animateMotion dur="7s" repeatCount="indefinite" path="${snakePath}" />
@@ -236,7 +281,19 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Contribution snake grid' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Contribution snake grid',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: 'Contribution Snake Matrix',
     };
   }
@@ -254,14 +311,14 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
         const x = startX + ci * step;
         const y = startY + ri * step;
         const active = val > 0;
-        const fill = !active ? palette.surfaceAlt : val > 4 ? palette.accent : palette.primary;
-        return `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="1.5" fill="${fill}" fill-opacity="${active ? '0.92' : '0.45'}" />`;
+        const fill = !active ? palette.canvasBg : val >= 3 ? palette.accent : palette.primary;
+        return `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="1.5" fill="${fill}" fill-opacity="${active ? '0.92' : '0.5'}" />`;
       }).join('')
     ).join('');
 
-    const inner = `
-      <text x="24" y="32" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(15, scale)}" font-weight="800"${sp}>Arcade Commit Invaders</text>
-      <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.accent}" font-family="${font}" font-size="${scaledFont(11, scale)}" font-weight="800">SCORE ${totalContribs}</text>
+    const body = `
+      <text data-display-text="true" x="24" y="32" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Arcade Commit Invaders</text>
+      <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">SCORE ${totalContribs}</text>
       ${blocks}
       <g>
         <polygon points="0,12 10,0 20,12" fill="${palette.primary}" />
@@ -270,7 +327,19 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Space invaders contribution arcade' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Space invaders contribution arcade',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: `Arcade Commit Invaders (Score ${totalContribs})`,
     };
   }
@@ -280,16 +349,15 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
 
 export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRenderOutput | null {
   const { ctx, variant, height, langs, formatBytes } = input;
-  const { width, palette, doc } = ctx;
-  const font = getFontStack(doc);
-  const scale = doc.theme.typographyScale || 1;
-  const sp = buildTextSpacingAttrs(doc);
+  const { width, palette, doc, uid, surfaceMode } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const sp = buildTextSpacingAttrs(doc.typography);
   const list = langs.slice(0, 6);
 
   if (variant === 'donut-ring') {
-    const cx = width >= 620 ? 130 : 96;
-    const cy = Math.round(height / 2 + 12);
-    const r = width >= 620 ? 58 : 46;
+    const cx = width >= 620 ? 130 : 92;
+    const cy = Math.round(height / 2 + 14);
+    const r = width >= 620 ? 58 : 44;
     const circ = 2 * Math.PI * r;
     let offset = 0;
     const arcs = list.map((l) => {
@@ -299,25 +367,37 @@ export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRend
       return slice;
     }).join('');
 
-    const legendX = cx + r + 38;
+    const legendX = cx + r + 34;
     const legend = list.map((l, idx) => {
-      const y = 66 + idx * 24;
+      const y = 72 + idx * 30;
       return `
         <circle cx="${legendX}" cy="${y - 4}" r="4.5" fill="${l.color}" />
-        <text x="${legendX + 14}" y="${y}" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(12, scale)}" font-weight="700">${escapeXml(truncateText(l.name, 16))}</text>
-        <text x="${width - 24}" y="${y}" text-anchor="end" fill="${palette.textMuted}" font-family="${font}" font-size="${scaledFont(11.5, scale)}" font-weight="700">${l.percent.toFixed(1)}%</text>
+        <text x="${legendX + 14}" y="${y}" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(12, doc.typography)}" font-weight="700">${escapeXml(truncateText(l.name, 15))}</text>
+        <text x="${width - 24}" y="${y}" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="700">${l.percent.toFixed(1)}%</text>
       `;
     }).join('');
 
-    const inner = `
-      <text x="24" y="32" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(15, scale)}" font-weight="800"${sp}>Language Ring Breakdown</text>
+    const body = `
+      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Language Ring Breakdown</text>
       ${arcs}
-      <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(16, scale)}" font-weight="800">${list.length} LANGS</text>
+      <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(14, doc.typography)}" font-weight="800">${list.length} LANGS</text>
       ${legend}
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Top languages donut ring' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Top languages donut ring',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: 'Language Ring Breakdown',
     };
   }
@@ -327,55 +407,79 @@ export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRend
     const cy = Math.round(height / 2 + 12);
     const bubbles = list.map((l, idx) => {
       const angle = (idx / Math.max(1, list.length)) * Math.PI * 2 - Math.PI / 2;
-      const orbitR = width >= 620 ? 115 : 68;
+      const orbitR = width >= 620 ? 115 : 74;
       const bx = cx + Math.cos(angle) * orbitR * (width >= 620 ? 1.45 : 1.15);
-      const by = cy + Math.sin(angle) * (orbitR * 0.56);
+      const by = cy + Math.sin(angle) * (orbitR * 0.72);
       const rad = Math.max(18, Math.min(34, 16 + l.percent * 0.4));
       return `
         <line x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${l.color}" stroke-opacity="0.3" stroke-dasharray="3 3" />
         <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${rad.toFixed(1)}" fill="${l.color}" fill-opacity="0.22" stroke="${l.color}" stroke-width="1.8" />
-        <text x="${bx.toFixed(1)}" y="${(by - 2).toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(11, scale)}" font-weight="800">${escapeXml(truncateText(l.name, 9))}</text>
-        <text x="${bx.toFixed(1)}" y="${(by + 12).toFixed(1)}" text-anchor="middle" fill="${l.color}" font-family="${font}" font-size="${scaledFont(10, scale)}" font-weight="700">${l.percent.toFixed(0)}%</text>
+        <text x="${bx.toFixed(1)}" y="${(by - 2).toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">${escapeXml(truncateText(l.name, 9))}</text>
+        <text x="${bx.toFixed(1)}" y="${(by + 12).toFixed(1)}" text-anchor="middle" fill="${l.color}" font-family="${fonts.mono}" font-size="${scaledFont(10, doc.typography)}" font-weight="700">${l.percent.toFixed(0)}%</text>
       `;
     }).join('');
 
-    const inner = `
-      <text x="24" y="32" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(15, scale)}" font-weight="800"${sp}>Language Orbit Cluster</text>
-      <circle cx="${cx}" cy="${cy}" r="22" fill="${palette.surfaceAlt}" stroke="${palette.primary}" stroke-width="1.5" />
-      <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(10, scale)}" font-weight="800">CORE</text>
+    const body = `
+      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Language Orbit Cluster</text>
+      <circle cx="${cx}" cy="${cy}" r="22" fill="${palette.canvasBg}" stroke="${palette.primary}" stroke-width="1.5" />
+      <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(10, doc.typography)}" font-weight="800">CORE</text>
       ${bubbles}
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Language orbit cluster' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Language orbit cluster',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: 'Language Orbit Cluster',
     };
   }
 
   if (variant === 'metro-lines') {
     const padX = 24;
-    const trackW = width - padX * 2 - 150;
+    const trackW = Math.max(80, width - padX * 2 - 175);
     const lines = list.map((l, idx) => {
-      const y = 66 + idx * 25;
+      const y = 72 + idx * 32;
       const stopX = padX + 100 + Math.max(18, (l.percent / 100) * trackW);
       const byteTag = formatBytes(l.bytes);
       return `
-        <text x="${padX}" y="${y + 4}" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(11.5, scale)}" font-weight="700">${escapeXml(truncateText(l.name, 12))}</text>
+        <text x="${padX}" y="${y + 4}" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="700">${escapeXml(truncateText(l.name, 12))}</text>
         <line x1="${padX + 100}" y1="${y}" x2="${stopX.toFixed(1)}" y2="${y}" stroke="${l.color}" stroke-width="4" stroke-linecap="round" />
-        <circle cx="${padX + 100}" cy="${y}" r="4.5" fill="${palette.bg}" stroke="${l.color}" stroke-width="2" />
+        <circle cx="${padX + 100}" cy="${y}" r="4.5" fill="${palette.cardBg}" stroke="${l.color}" stroke-width="2" />
         <circle cx="${stopX.toFixed(1)}" cy="${y}" r="5" fill="${l.color}" />
-        <text x="${width - padX}" y="${y + 4}" text-anchor="end" fill="${palette.textMuted}" font-family="${font}" font-size="${scaledFont(11, scale)}" font-weight="700">${l.percent.toFixed(1)}%${byteTag ? ` · ${byteTag}` : ''}</text>
+        <text x="${width - padX}" y="${y + 4}" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="700">${l.percent.toFixed(1)}%${byteTag ? ` · ${byteTag}` : ''}</text>
       `;
     }).join('');
 
-    const inner = `
-      <text x="24" y="32" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(15, scale)}" font-weight="800"${sp}>Language Transit Lines</text>
-      <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.primary}" font-family="${font}" font-size="${scaledFont(11, scale)}" font-weight="700">STACK MAP</text>
+    const body = `
+      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Language Transit Lines</text>
+      <text x="${width - 24}" y="34" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="700">STACK MAP</text>
       ${lines}
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Language metro transit lines' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Language metro transit lines',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: 'Language Transit Lines',
     };
   }
@@ -385,23 +489,22 @@ export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRend
 
 export function renderLangRadarVariant(input: LangRadarVariantContext): WidgetRenderOutput | null {
   const { ctx, variant, height, langs } = input;
-  const { width, palette, doc } = ctx;
-  const font = getFontStack(doc);
-  const scale = doc.theme.typographyScale || 1;
-  const sp = buildTextSpacingAttrs(doc);
+  const { width, palette, doc, uid, surfaceMode } = ctx;
+  const fonts = getFontStack(doc.typography.fontId);
+  const sp = buildTextSpacingAttrs(doc.typography);
   const list = langs.slice(0, 6);
 
   if (variant === 'constellation-map') {
     const cx = Math.round(width / 2);
-    const cy = Math.round(height / 2 + 10);
-    const rMax = Math.min(72, Math.round(height / 2 - 42));
+    const cy = Math.round(height / 2 + 12);
+    const rMax = Math.min(72, Math.round(height / 2 - 48));
     const nodes = list.map((l, idx) => {
       const a = (idx / Math.max(1, list.length)) * Math.PI * 2 - Math.PI / 2;
       const dist = rMax * (0.45 + Math.min(0.55, l.percent / 80));
       return {
-        x: cx + Math.cos(a) * dist * 1.45,
+        x: cx + Math.cos(a) * dist * 1.35,
         y: cy + Math.sin(a) * dist,
-        lx: cx + Math.cos(a) * (rMax + 24) * 1.45,
+        lx: cx + Math.cos(a) * (rMax + 24) * 1.35,
         ly: cy + Math.sin(a) * (rMax + 18),
         l,
       };
@@ -417,18 +520,30 @@ export function renderLangRadarVariant(input: LangRadarVariantContext): WidgetRe
       <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="5" fill="${n.l.color}">
         <animate attributeName="opacity" values="0.6;1;0.6" dur="${(2 + i * 0.4).toFixed(1)}s" repeatCount="indefinite" />
       </circle>
-      <text x="${n.lx.toFixed(1)}" y="${n.ly.toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(10.5, scale)}" font-weight="700">${escapeXml(truncateText(n.l.name, 11))}</text>
+      <text x="${n.lx.toFixed(1)}" y="${n.ly.toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(10.5, doc.typography)}" font-weight="700">${escapeXml(truncateText(n.l.name, 11))}</text>
     `).join('');
 
-    const inner = `
-      <text x="24" y="30" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(14.5, scale)}" font-weight="800"${sp}>Skill Constellation Map</text>
+    const body = `
+      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14.5, doc.typography)}" font-weight="800"${sp}>Skill Constellation Map</text>
       ${links}
       <circle cx="${cx}" cy="${cy}" r="6" fill="${palette.primary}" />
       ${stars}
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Language constellation map' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Language constellation map',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: 'Skill Constellation Map',
     };
   }
@@ -436,7 +551,7 @@ export function renderLangRadarVariant(input: LangRadarVariantContext): WidgetRe
   if (variant === 'polar-rose') {
     const cx = Math.round(width / 2);
     const cy = Math.round(height / 2 + 12);
-    const rMax = Math.min(72, Math.round(height / 2 - 42));
+    const rMax = Math.min(72, Math.round(height / 2 - 48));
     const rings = [0.35, 0.7, 1].map((r) => `<circle cx="${cx}" cy="${cy}" r="${(rMax * r).toFixed(1)}" fill="none" stroke="${palette.border}" stroke-dasharray="3 3" />`).join('');
     const petals = list.map((l, idx) => {
       const a0 = (idx / Math.max(1, list.length)) * Math.PI * 2 - Math.PI / 2;
@@ -450,18 +565,30 @@ export function renderLangRadarVariant(input: LangRadarVariantContext): WidgetRe
       const ly = cy + Math.sin((a0 + a1) / 2) * (rMax + 18);
       return `
         <path d="M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${l.color}" fill-opacity="0.45" stroke="${l.color}" stroke-width="1.5" />
-        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(10, scale)}" font-weight="700">${escapeXml(truncateText(l.name, 10))}</text>
+        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(10, doc.typography)}" font-weight="700">${escapeXml(truncateText(l.name, 10))}</text>
       `;
     }).join('');
 
-    const inner = `
-      <text x="24" y="30" fill="${palette.text}" font-family="${font}" font-size="${scaledFont(14.5, scale)}" font-weight="800"${sp}>Polar Rose Distribution</text>
+    const body = `
+      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14.5, doc.typography)}" font-weight="800"${sp}>Polar Rose Distribution</text>
       ${rings}
       ${petals}
     `;
     return {
       kind: 'svg',
-      svg: wrapAnimatedSvgCard({ ctx, width, height, inner, ariaLabel: 'Polar rose language diagram' }),
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Polar rose language diagram',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
       altText: 'Polar Rose Distribution',
     };
   }
