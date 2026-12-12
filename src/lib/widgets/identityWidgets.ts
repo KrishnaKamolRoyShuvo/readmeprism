@@ -6,6 +6,9 @@ import type {
 } from '../layoutTypes';
 import { getGreetingFirstName } from '../brandIcons';
 import { pickReadableInk } from '../colorContrast';
+import { renderHeroGalleryA, type HeroSharedContext } from './heroGalleryA';
+import { renderHeroGalleryB } from './heroGalleryB';
+import { renderHeroGalleryC } from './heroGalleryC';
 import { buildAssetZipPath, type StoredMediaRecord } from '../mediaStore';
 import { sanitizeHref } from '../sanitize';
 import {
@@ -347,6 +350,37 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   const metaItems = [profile.location.trim(), profile.focusArea.trim(), education].filter(Boolean);
   const metaLine = truncateText(metaItems.join('  ·  '), maxMetaChars);
   const tagline = truncateText(widget.customText?.trim() || role, maxTagChars);
+
+  const heroShared: HeroSharedContext = {
+    displayName,
+    firstName,
+    role,
+    tagline,
+    metaLine,
+    status,
+    handle,
+    hasHeroMedia,
+    usedHeroMediaIds,
+    mediaPos,
+    textAreaLeft,
+    textAreaW,
+    isCenter,
+    titleClassAttr,
+    titleSize,
+    roleSize,
+    metaSize,
+    maxTitleChars,
+    maxTagChars,
+    fonts,
+    spacingAttrs,
+    makeHeroSlot,
+  };
+
+  const galleryHit =
+    renderHeroGalleryA(ctx, heroShared) ||
+    renderHeroGalleryB(ctx, heroShared) ||
+    renderHeroGalleryC(ctx, heroShared);
+  if (galleryHit) return galleryHit;
 
   /* --- Variant: terminal-window --- */
   if (variant === 'terminal-window') {
@@ -749,6 +783,49 @@ export function renderSocialsWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
     };
   }
 
+  if (widget.variant === 'glow-dock') {
+    const dockItems = items.slice(0, 4);
+    const padX = 18;
+    const gap = 12;
+    const pillW = Math.floor((ctx.width - padX * 2 - gap * (dockItems.length - 1)) / Math.max(1, dockItems.length));
+    const height = 74;
+    const dockColors = [palette.primary, palette.accent, '#FB7185', '#34D399'];
+    const pillsSvg = dockItems
+      .map((item, idx) => {
+        const x = padX + idx * (pillW + gap);
+        const c = dockColors[idx % dockColors.length];
+        return `
+      <rect x="${x}" y="15" width="${pillW}" height="44" rx="22" fill="${palette.canvasBg}" stroke="${c}" stroke-opacity="0.72" stroke-width="1.4"/>
+      <circle cx="${x + 22}" cy="37" r="6" fill="${c}" fill-opacity="0.88"/>
+      <text x="${x + 36}" y="42" fill="${palette.text}" font-family="${ctx.doc.typography.fontId === 'developer-mono' ? "'JetBrains Mono', monospace" : 'Inter, Segoe UI, sans-serif'}" font-size="13" font-weight="700">${escapeXml(truncateText(item.label, Math.max(8, Math.floor((pillW - 44) / 8))))}</text>`;
+      })
+      .join('');
+    const footerMd = dockItems
+      .map((item) => {
+        const safe = sanitizeHref(item.href, { allowMailto: true });
+        return safe ? `<a href="${escapeXml(safe)}" target="_blank" rel="noopener noreferrer"><strong>${escapeXml(item.label)}</strong></a>` : escapeXml(item.label);
+      })
+      .join(' &nbsp;·&nbsp; ');
+    return {
+      kind: 'svg',
+      altText: 'Social Action Dock',
+      footerMarkdown: `<p align="${alignAttr}">${footerMd}</p>`,
+      svg: wrapAnimatedSvgCard({
+        uid: ctx.uid,
+        width: ctx.width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Social Action Dock',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode: ctx.surfaceMode,
+        chrome: doc.cardChrome,
+        body: pillsSvg,
+      }),
+    };
+  }
+
   if (widget.variant === 'minimal-links') {
     const links = items
       .map((item) => {
@@ -827,6 +904,99 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
   const bodyFont = scaledFont(width >= 500 ? 13.5 : 12.5, doc.typography);
   const lineH = lineAdvance(bodyFont, doc.typography);
   const headingSize = scaledFont(16, doc.typography);
+
+  /* --- Variant: sweeping-header-bio (User's h-about.svg sweeping light bar + bio) --- */
+  if (variant === 'sweeping-header-bio') {
+    const bioLines = wrapTextLines(bioText, width - padX * 2, bodyFont, doc.typography, 5);
+    const bodyStartY = 82;
+    const chipsY = bodyStartY + bioLines.length * lineH + 14;
+    const height = Math.max(176, Math.round(chipsY + 34));
+    const bioSvg = bioLines
+      .map(
+        (line, i) =>
+          `<text x="${padX}" y="${bodyStartY + i * lineH}" fill="${palette.text}" font-family="${fonts.body}" font-size="${bodyFont}"${spacingAttrs}>${escapeXml(line)}</text>`
+      )
+      .join('\n    ');
+    const extraDefs = `
+    <linearGradient id="${uid}-swbar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${palette.primary}"/>
+      <stop offset="100%" stop-color="${palette.accent}"/>
+    </linearGradient>
+    <linearGradient id="${uid}-swbeam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="${palette.accent}" stop-opacity="0"/>
+      <stop offset="50%" stop-color="${palette.primary}" stop-opacity="1"/>
+      <stop offset="100%" stop-color="${palette.accent}" stop-opacity="0"/>
+    </linearGradient>`;
+    const body = `
+    <rect x="0" y="0" width="${width}" height="52" fill="${palette.canvasBg}" fill-opacity="0.72"/>
+    <rect x="0" y="0" width="6" height="52" fill="url(#${uid}-swbar)"/>
+    <rect x="-140" y="49" width="140" height="3" fill="url(#${uid}-swbeam)">
+      ${doc.animation.enabled ? `<animate attributeName="x" values="-140;${width}" dur="4.4s" repeatCount="indefinite"/>` : ''}
+    </rect>
+    <text data-display-text="true" x="${padX}" y="33" fill="${palette.text}" font-family="${fonts.display}" font-size="${headingSize}" font-weight="700">${escapeXml(heading)}</text>
+    <text x="${width - padX}" y="32" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">${escapeXml(truncateText(role, 28))}</text>
+    ${bioSvg}
+    <text x="${padX}" y="${chipsY}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700">${escapeXml(truncateText(facts.slice(0, 3).map((f) => `${f.k}: ${f.v}`).join('   ·   '), Math.max(24, Math.floor((width - padX * 2) / 6.6))))}</text>`;
+
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        extraDefs,
+        body,
+      }),
+    };
+  }
+
+  /* --- Variant: passport-stamp --- */
+  if (variant === 'passport-stamp') {
+    const bioLines = wrapTextLines(bioText, width - padX * 2 - 92, bodyFont, doc.typography, 4);
+    const height = Math.max(176, Math.round(76 + bioLines.length * lineH + 44));
+    const bioSvg = bioLines
+      .map(
+        (line, i) =>
+          `<text x="${padX}" y="${78 + i * lineH}" fill="${palette.text}" font-family="${fonts.body}" font-size="${bodyFont}"${spacingAttrs}>${escapeXml(line)}</text>`
+      )
+      .join('\n    ');
+    const sx = width - 64;
+    const sy = Math.round(height / 2) + 8;
+    const body = `
+    <text x="${padX}" y="34" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="800" letter-spacing="1.8">PASSPORT // ${escapeXml(heading.toUpperCase())}</text>
+    <line x1="${padX}" y1="46" x2="${width - padX}" y2="46" stroke="${palette.border}" stroke-dasharray="4 3"/>
+    ${bioSvg}
+    <circle cx="${sx}" cy="${sy}" r="34" fill="none" stroke="${palette.accent}" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="5 3"/>
+    <text x="${sx}" y="${sy - 4}" text-anchor="middle" fill="${palette.accent}" font-family="${fonts.mono}" font-size="9" font-weight="800">VERIFIED</text>
+    <text x="${sx}" y="${sy + 10}" text-anchor="middle" fill="${palette.accent}" font-family="${fonts.mono}" font-size="9" font-weight="700">2026</text>
+    <text x="${padX}" y="${height - 18}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">P&lt;DEV&lt;&lt;${escapeXml(displayName.toUpperCase().replace(/\s+/g, '&lt;').slice(0, 26))}</text>`;
+
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+    };
+  }
 
   /* --- Variant: terminal-neofetch --- */
   if (variant === 'terminal-neofetch') {
@@ -1060,6 +1230,110 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const heading = widget.title?.trim() || 'Currently Building';
 
   const padX = width >= 500 ? 26 : 20;
+  const statusVariant = widget.variant || 'beacon-card';
+
+  /* --- Variant: fact-pills (User's facts.svg 4 colored-dot rounded pills) --- */
+  if (statusVariant === 'fact-pills') {
+    const facts4 = [
+      { label: location, color: '#22D3EE' },
+      { label: resolveDropdownValue(profile.educationPreset, profile.educationCustom) || 'Software Engineer', color: '#A78BFA' },
+      { label: focus, color: '#F472B6' },
+      { label: status, color: '#34D399' },
+    ];
+    const isWideRow = width >= 680;
+    const cols = isWideRow ? 4 : 2;
+    const gap = 12;
+    const pillW = Math.floor((width - padX * 2 - gap * (cols - 1)) / cols);
+    const pillH = 40;
+    const height = isWideRow ? 68 : 118;
+    const pillsSvg = facts4
+      .map((f, idx) => {
+        const col = idx % cols;
+        const rw = Math.floor(idx / cols);
+        const x = padX + col * (pillW + gap);
+        const y = 14 + rw * (pillH + 10);
+        return `
+      <rect x="${x}" y="${y}" width="${pillW}" height="${pillH}" rx="20" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.1"/>
+      <circle cx="${x + 18}" cy="${y + 20}" r="4.2" fill="${f.color}"/>
+      <text x="${x + 30}" y="${y + 24.5}" fill="${palette.text}" font-family="${fonts.body}" font-size="12" font-weight="600">${escapeXml(truncateText(f.label, Math.max(12, Math.floor((pillW - 38) / 7))))}</text>`;
+      })
+      .join('');
+
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body: pillsSvg,
+      }),
+    };
+  }
+
+  /* --- Variant: terminal-htop / flight-board / quest-tracker --- */
+  if (statusVariant === 'terminal-htop' || statusVariant === 'flight-board' || statusVariant === 'quest-tracker') {
+    const height = 196;
+    const rowsData = [
+      { k: statusVariant === 'flight-board' ? 'GATE' : statusVariant === 'quest-tracker' ? 'QUEST' : 'AVAIL', v: status, pct: 0.92, c: palette.accent },
+      { k: statusVariant === 'flight-board' ? 'DEST' : statusVariant === 'quest-tracker' ? 'CLASS' : 'FOCUS', v: focus, pct: 0.84, c: palette.primary },
+      { k: statusVariant === 'flight-board' ? 'CARGO' : statusVariant === 'quest-tracker' ? 'LOOT' : 'BUILD', v: latestProject, pct: 0.76, c: palette.accent },
+      { k: statusVariant === 'flight-board' ? 'ORIGIN' : statusVariant === 'quest-tracker' ? 'REALM' : 'BASE', v: location, pct: 0.68, c: palette.primary },
+    ];
+    const itemsSvg = rowsData
+      .map((r, i) => {
+        const y = 62 + i * 31;
+        if (statusVariant === 'terminal-htop') {
+          const barW = Math.max(60, Math.round((width - padX * 2) * 0.34));
+          const barX = width - padX - barW;
+          return `
+        <text x="${padX}" y="${y}" fill="${r.c}" font-family="${fonts.mono}" font-size="11" font-weight="700">${r.k.padEnd(6, ' ')}</text>
+        <text x="${padX + 54}" y="${y}" fill="${palette.text}" font-family="${fonts.mono}" font-size="11">${escapeXml(truncateText(r.v, Math.max(12, Math.floor((barX - padX - 64) / 6.8))))}</text>
+        <rect x="${barX}" y="${y - 9}" width="${barW}" height="9" rx="3" fill="${palette.canvasBg}" stroke="${palette.border}"/>
+        <rect x="${barX + 1}" y="${y - 8}" width="${Math.round((barW - 2) * r.pct)}" height="7" rx="2" fill="${r.c}"/>`;
+        }
+        if (statusVariant === 'flight-board') {
+          return `
+        <rect x="${padX}" y="${y - 14}" width="64" height="20" rx="3" fill="${palette.canvasBg}" stroke="${palette.border}"/>
+        <text x="${padX + 32}" y="${y}" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10" font-weight="800">${r.k}</text>
+        <text x="${padX + 76}" y="${y}" fill="${palette.text}" font-family="${fonts.mono}" font-size="11.5" font-weight="600">${escapeXml(truncateText(r.v, Math.max(16, Math.floor((width - padX * 2 - 84) / 7))))}</text>`;
+        }
+        return `
+        <polygon points="${padX + 6},${y - 8} ${padX + 12},${y - 4} ${padX + 6},${y} ${padX},${y - 4}" fill="${r.c}"/>
+        <text x="${padX + 20}" y="${y}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${r.k}:</text>
+        <text x="${padX + 74}" y="${y}" fill="${palette.text}" font-family="${fonts.body}" font-size="12" font-weight="600">${escapeXml(truncateText(r.v, Math.max(16, Math.floor((width - padX * 2 - 82) / 6.8))))}</text>`;
+      })
+      .join('');
+    const body = `
+    <text data-display-text="true" x="${padX}" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+    <line x1="${padX}" y1="44" x2="${width - padX}" y2="44" stroke="${palette.border}"/>
+    ${itemsSvg}`;
+    return {
+      kind: 'svg',
+      altText: heading,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: heading,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+    };
+  }
+
   const pulseCss = doc.animation.enabled
     ? `@keyframes ${uid}-ping { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(2.6); opacity: 0; } } .${uid}-ring { transform-box: fill-box; transform-origin: center; animation: ${uid}-ping 2.2s ease-out infinite; }`
     : '';
@@ -1275,6 +1549,70 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
     widget.customText?.trim() ||
     status ||
     "Thanks for visiting — let's build something remarkable together.";
+
+  /* --- Variant: triple-wave-ocean (User's footer.svg 3-layer animated sinusoidal waves) --- */
+  if (variant === 'triple-wave-ocean') {
+    const height = 136;
+    const wavePathA = `M0,66 C${Math.round(width * 0.15)},40 ${Math.round(width * 0.35)},92 ${Math.round(width * 0.5)},66 C${Math.round(width * 0.65)},40 ${Math.round(width * 0.85)},92 ${width},66 C${Math.round(width * 1.15)},40 ${Math.round(width * 1.35)},92 ${width * 1.5},66 C${Math.round(width * 1.65)},40 ${Math.round(width * 1.85)},92 ${width * 2},66 V${height} H0 Z`;
+    const wavePathB = `M0,78 C${Math.round(width * 0.15)},56 ${Math.round(width * 0.35)},100 ${Math.round(width * 0.5)},78 C${Math.round(width * 0.65)},56 ${Math.round(width * 0.85)},100 ${width},78 C${Math.round(width * 1.15)},56 ${Math.round(width * 1.35)},100 ${width * 1.5},78 C${Math.round(width * 1.65)},56 ${Math.round(width * 1.85)},100 ${width * 2},78 V${height} H0 Z`;
+    const wavePathC = `M0,92 C${Math.round(width * 0.15)},74 ${Math.round(width * 0.35)},110 ${Math.round(width * 0.5)},92 C${Math.round(width * 0.65)},74 ${Math.round(width * 0.85)},110 ${width},92 C${Math.round(width * 1.15)},74 ${Math.round(width * 1.35)},110 ${width * 1.5},92 C${Math.round(width * 1.65)},74 ${Math.round(width * 1.85)},110 ${width * 2},92 V${height} H0 Z`;
+    const waveInk = pickReadableInk(palette.primary);
+    const body = `
+    <path d="${wavePathA}" fill="${palette.accent}" opacity="0.3">
+      ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="0 0;-420 0;0 0" dur="10s" repeatCount="indefinite"/>` : ''}
+    </path>
+    <path d="${wavePathB}" fill="${palette.primary}" opacity="0.48">
+      ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="-280 0;0 0;-280 0" dur="13s" repeatCount="indefinite"/>` : ''}
+    </path>
+    <path d="${wavePathC}" fill="${palette.primary}" opacity="0.9">
+      ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="0 0;-340 0;0 0" dur="16s" repeatCount="indefinite"/>` : ''}
+    </path>
+    <text x="${Math.round(width / 2)}" y="118" text-anchor="middle" fill="${waveInk}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(message, Math.max(26, Math.floor(width / 10))))}</text>`;
+
+    return {
+      kind: 'svg',
+      altText: 'Animated Wave Footer',
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Animated Wave Footer',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+    };
+  }
+
+  /* --- Variant: marquee-ticker (Scrolling high-contrast ribbon ticker) --- */
+  if (variant === 'marquee-ticker') {
+    const height = 74;
+    const itemsLine = (profile.skills.slice(0, 6).join('  ✦  ') || 'TypeScript  ✦  React  ✦  Node.js') + `  ✦  ${truncateText(message, 40)}`;
+    const body = `
+    <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.primary}"/>
+    <text x="24" y="43" fill="${pickReadableInk(palette.primary)}" font-family="${fonts.mono}" font-size="14" font-weight="800" letter-spacing="1.2">${escapeXml(itemsLine)}${doc.animation.enabled ? `<animate attributeName="x" values="24;-220;24" dur="14s" repeatCount="indefinite"/>` : ''}</text>`;
+    return {
+      kind: 'svg',
+      altText: 'Skills & Message Ticker',
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Skills & Message Ticker',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+    };
+  }
 
   /* --- Variant: cyber-footer --- */
   if (variant === 'cyber-footer') {
