@@ -189,7 +189,7 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
   const ringR = isNarrow ? 26 : isCompact ? 30 : 40;
   const ringCx = width - (isNarrow ? 44 : isCompact ? 52 : 76);
   const ringCy = 118;
-  const valueX = ringCx - ringR - (isNarrow ? 12 : isCompact ? 18 : 30);
+  const valueX = ringCx - ringR - (isNarrow ? 12 : isCompact ? 14 : 30);
 
   const rows: Array<[string, string]> = contrib
     ? isNarrow
@@ -226,7 +226,7 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
   const rowsSvg = rows
     .map(([label, val], idx) => {
       const y = 76 + idx * 24;
-      const maxLabelChars = isNarrow ? 15 : isCompact ? 20 : 28;
+      const maxLabelChars = isNarrow ? 15 : isCompact ? 24 : 28;
       return `
   <circle cx="${padX + 4}" cy="${y - 4}" r="2.5" fill="${idx % 2 === 0 ? palette.primary : palette.accent}"/>
   <text x="${padX + 14}" y="${y}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${rowFont}" font-weight="600">${escapeXml(truncateText(label, maxLabelChars))}</text>

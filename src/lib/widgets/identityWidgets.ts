@@ -466,7 +466,6 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     const anchor = isCenter ? 'middle' : 'start';
 
     const body = `
-    <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.canvasBg}"/>
     <rect class="${uid}-beam" x="0" y="0" width="140" height="${height}" fill="url(#${uid}-beam-g)"/>
     <path d="M 24 44 L 180 44 L 194 30 L ${width - 24} 30" fill="none" stroke="${palette.primary}" stroke-opacity="0.35" stroke-width="1"/>
     <text x="32" y="24" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" letter-spacing="1.8">SYS // ONLINE :: @${escapeXml(handle.toUpperCase())}</text>
@@ -492,6 +491,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
         animation: doc.animation,
         surfaceMode,
         chrome: doc.cardChrome,
+        bgFill: palette.canvasBg,
         extraDefs,
         extraStyles: scanCss,
         body,
@@ -506,7 +506,6 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     const tx = hasHeroMedia && mediaPos === 'left' ? textAreaLeft : 34;
     const badgeInk = pickReadableInk(palette.accent);
     const body = `
-    <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.canvasBg}"/>
     <rect x="22" y="22" width="${width - 40}" height="${height - 40}" rx="4" fill="${palette.primary}"/>
     <rect x="16" y="16" width="${width - 40}" height="${height - 40}" rx="4" fill="${palette.cardBg}" stroke="${palette.text}" stroke-width="2.5"/>
     <rect x="${tx}" y="34" width="124" height="24" rx="2" fill="${palette.accent}"/>
@@ -531,6 +530,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
         animation: doc.animation,
         surfaceMode,
         chrome: doc.cardChrome,
+        bgFill: palette.canvasBg,
         extraDefs: slot.defs,
         body,
       }),
@@ -545,7 +545,6 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     const xpFill = Math.round(Math.min(1, (level % 25) / 25 + 0.25) * 180);
     const cx = hasHeroMedia ? Math.round(textAreaLeft + textAreaW / 2) : Math.round(width / 2);
     const body = `
-    <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.canvasBg}"/>
     <rect x="18" y="18" width="10" height="10" fill="${palette.primary}"/>
     <rect x="32" y="18" width="10" height="10" fill="${palette.accent}"/>
     <rect x="46" y="18" width="10" height="10" fill="${palette.primary}" opacity="0.5"/>
@@ -572,6 +571,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
         animation: doc.animation,
         surfaceMode,
         chrome: doc.cardChrome,
+        bgFill: palette.canvasBg,
         extraDefs: slot.defs,
         body,
       }),
@@ -1282,7 +1282,6 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
     const cx = Math.round(width / 2);
     const maxFooterChars = Math.max(20, Math.floor((width - 64) / 6.8));
     const body = `
-    <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.canvasBg}"/>
     <path d="M 32 76 L ${cx - 64} 76 M ${cx + 64} 76 L ${width - 32} 76 M 96 46 L ${cx - 48} 76 L 96 106 M ${width - 96} 46 L ${cx + 48} 76 L ${width - 96} 106" stroke="${palette.primary}" stroke-opacity="0.4" stroke-width="1.5" fill="none"/>
     <circle cx="${cx}" cy="74" r="34" fill="none" stroke="${palette.primary}" stroke-width="2" stroke-dasharray="6 4"/>
     <text x="${cx}" y="82" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="20" font-weight="800">&lt;/&gt;</text>
@@ -1302,6 +1301,7 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
         animation: doc.animation,
         surfaceMode,
         chrome: doc.cardChrome,
+        bgFill: palette.canvasBg,
         body,
       }),
     };
