@@ -520,6 +520,125 @@ export function buildSvgEffectsBundle(options: {
     <path d="M ${inset + 6} ${height - b} L ${inset + 6} ${height - inset - 6} L ${b + 10} ${height - inset - 6}"/>
     <path d="M ${width - b - 10} ${height - inset - 6} L ${width - inset - 6} ${height - inset - 6} L ${width - inset - 6} ${height - b}"/>
   </g>`;
+  } else if (animation.borderEffect === 'plasma-surge') {
+    const durA = sec(4.4, speed);
+    const durB = sec(5.9, speed);
+    const arcInset = Math.max(7.5, inset + 5);
+    const arcW = Math.max(10, Number((width - arcInset * 2).toFixed(1)));
+    const arcH = Math.max(10, Number((height - arcInset * 2).toFixed(1)));
+    const arcRx = Math.max(0, effRadius - 2);
+    const regX = -140;
+    const regY = -140;
+    const regW = width + 280;
+    const regH = height + 280;
+    const glowBlur = Number((3.0 * Math.max(0.35, glowIntensity)).toFixed(1));
+    defs.push(
+      `<filter id="${uid}-plasma" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="${regX}" y="${regY}" width="${regW}" height="${regH}">
+        <feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" result="pNoiseA" seed="9" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
+        <feOffset in="pNoiseA" dx="0" dy="0" result="pOffA">
+          ${enabled ? `<animate attributeName="dy" values="-75;75;-75" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" dur="${durA}" repeatCount="indefinite"/>` : ''}
+        </feOffset>
+        <feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" result="pNoiseB" seed="17" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
+        <feOffset in="pNoiseB" dx="0" dy="0" result="pOffB">
+          ${enabled ? `<animate attributeName="dx" values="75;-75;75" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" dur="${durB}" repeatCount="indefinite"/>` : ''}
+        </feOffset>
+        <feComposite in="pOffA" in2="pOffB" operator="arithmetic" k1="0" k2="0.5" k3="0.5" k4="0" result="pBlend"/>
+        <feDisplacementMap in="SourceGraphic" in2="pBlend" scale="${enabled ? 8 : 4}" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>`,
+      `<filter id="${uid}-plasma-aura" x="-15%" y="-15%" width="130%" height="130%">
+        <feGaussianBlur stdDeviation="${glowBlur}"/>
+      </filter>`
+    );
+    borderLayer = `
+  ${glowIntensity > 0.05 ? `<rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="${stopB}" stroke-opacity="${Math.min(0.85, 0.45 * borderOpacity * Math.max(0.35, glowIntensity)).toFixed(2)}" stroke-width="${Number((strokeW + 2.4).toFixed(1))}" filter="url(#${uid}-plasma-aura)"/>` : ''}
+  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="url(#${uid}-grad)" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${strokeW}" filter="url(#${uid}-plasma)"/>
+  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="#FFFFFF" stroke-opacity="${(0.28 * borderOpacity).toFixed(2)}" stroke-width="${Math.max(0.8, Number((strokeW * 0.4).toFixed(1)))}" filter="url(#${uid}-plasma)"/>`;
+  } else if (animation.borderEffect === 'double-rail') {
+    const innerInset = inset + 5;
+    const innerW = Math.max(10, Number((width - innerInset * 2).toFixed(1)));
+    const innerH = Math.max(10, Number((height - innerInset * 2).toFixed(1)));
+    const innerRx = Math.max(0, effRadius - 3);
+    const innerPerim = Math.round((innerW + innerH) * 2 - Math.min(innerRx, innerW / 2, innerH / 2) * (8 - 2 * Math.PI));
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-railA { 0% { stroke-dashoffset: ${perimeter}; } 100% { stroke-dashoffset: 0; } }`,
+        `@keyframes ${uid}-railB { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: ${innerPerim}; } }`,
+        `.${uid}-rail-outer { stroke-dasharray: ${Math.round(perimeter * 0.18)} ${Math.round(perimeter * 0.32)}; animation: ${uid}-railA ${sec(5.0, speed)} linear infinite; }`,
+        `.${uid}-rail-inner { stroke-dasharray: ${Math.round(innerPerim * 0.15)} ${Math.round(innerPerim * 0.35)}; animation: ${uid}-railB ${sec(6.2, speed)} linear infinite; }`
+      );
+    }
+    borderLayer = `
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.border}" stroke-opacity="${(0.55 * borderOpacity).toFixed(2)}" stroke-width="1"/>
+  <rect x="${innerInset}" y="${innerInset}" width="${innerW}" height="${innerH}" rx="${innerRx}" fill="none" stroke="${palette.border}" stroke-opacity="${(0.45 * borderOpacity).toFixed(2)}" stroke-width="1"/>
+  <rect class="${uid}-rail-outer" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.primary}" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${Math.max(1.2, strokeW * 0.85)}" stroke-linecap="round"/>
+  <rect class="${uid}-rail-inner" x="${innerInset}" y="${innerInset}" width="${innerW}" height="${innerH}" rx="${innerRx}" fill="none" stroke="${stopB}" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${Math.max(1, strokeW * 0.72)}" stroke-linecap="round"/>`;
+  } else if (animation.borderEffect === 'corner-sparks') {
+    const c = 18;
+    const sparkInset = inset + 2;
+    const pts = [
+      [sparkInset + 2, sparkInset + 2],
+      [width - sparkInset - 2, sparkInset + 2],
+      [sparkInset + 2, height - sparkInset - 2],
+      [width - sparkInset - 2, height - sparkInset - 2],
+    ];
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-spark { 0%,100% { opacity: ${(0.45 * borderOpacity).toFixed(2)}; transform: scale(0.85); } 50% { opacity: ${borderOpacity.toFixed(2)}; transform: scale(1.25); } }`,
+        `.${uid}-spark-node { transform-box: fill-box; transform-origin: center; animation: ${uid}-spark ${sec(2.4, speed)} ease-in-out infinite; }`
+      );
+    }
+    const diamonds = pts
+      .map(
+        ([sx, sy]) =>
+          `<polygon class="${uid}-spark-node" points="${sx},${sy - 4.5} ${sx + 4.5},${sy} ${sx},${sy + 4.5} ${sx - 4.5},${sy}" fill="${stopB}"/>`
+      )
+      .join('\n    ');
+    borderLayer = `
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="${palette.border}" stroke-opacity="${(0.65 * borderOpacity).toFixed(2)}" stroke-width="1"/>
+  <g fill="none" stroke="${palette.primary}" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${Math.max(1.8, strokeW)}" stroke-linecap="round">
+    <path d="M ${sparkInset} ${c + 8} L ${sparkInset} ${sparkInset} L ${c + 8} ${sparkInset}"/>
+    <path d="M ${width - c - 8} ${sparkInset} L ${width - sparkInset} ${sparkInset} L ${width - sparkInset} ${c + 8}"/>
+    <path d="M ${sparkInset} ${height - c - 8} L ${sparkInset} ${height - sparkInset} L ${c + 8} ${height - sparkInset}"/>
+    <path d="M ${width - c - 8} ${height - sparkInset} L ${width - sparkInset} ${height - sparkInset} L ${width - sparkInset} ${height - c - 8}"/>
+  </g>
+  ${diamonds}`;
+  } else if (animation.borderEffect === 'prism-frame') {
+    defs.push(
+      `<linearGradient id="${uid}-prism-rot" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#38BDF8"/>
+        <stop offset="25%" stop-color="#818CF8"/>
+        <stop offset="50%" stop-color="#EC4899"/>
+        <stop offset="75%" stop-color="#F59E0B"/>
+        <stop offset="100%" stop-color="#34D399"/>
+        ${enabled ? `<animateTransform attributeName="gradientTransform" type="rotate" from="0 0.5 0.5" to="360 0.5 0.5" dur="${sec(6.0, speed)}" repeatCount="indefinite"/>` : ''}
+      </linearGradient>`
+    );
+    borderLayer = `<rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="url(#${uid}-prism-rot)" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${strokeW}"/>`;
+  } else if (animation.borderEffect === 'glitch-frame') {
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-fglitchA { 0%,86%,100% { transform: translate(0,0); } 88% { transform: translate(-2px, 0); } 92% { transform: translate(2px, 0); } 96% { transform: translate(-1px, 0); } }`,
+        `@keyframes ${uid}-fglitchB { 0%,86%,100% { transform: translate(0,0); } 89% { transform: translate(2px, 0); } 93% { transform: translate(-2px, 0); } 97% { transform: translate(1px, 0); } }`,
+        `.${uid}-gf-a { animation: ${uid}-fglitchA ${sec(3.8, speed)} steps(2, end) infinite; }`,
+        `.${uid}-gf-b { animation: ${uid}-fglitchB ${sec(3.8, speed)} steps(2, end) infinite; }`
+      );
+    }
+    borderLayer = `
+  <rect class="${uid}-gf-a" x="${inset + 1}" y="${inset + 1}" width="${Math.max(10, rectW - 2)}" height="${Math.max(10, rectH - 2)}" rx="${effRadius}" fill="none" stroke="${palette.primary}" stroke-opacity="${(0.55 * borderOpacity).toFixed(2)}" stroke-width="${Math.max(1.2, strokeW * 0.8)}"/>
+  <rect class="${uid}-gf-b" x="${inset + 1}" y="${inset + 1}" width="${Math.max(10, rectW - 2)}" height="${Math.max(10, rectH - 2)}" rx="${effRadius}" fill="none" stroke="${stopB}" stroke-opacity="${(0.55 * borderOpacity).toFixed(2)}" stroke-width="${Math.max(1.2, strokeW * 0.8)}"/>
+  <rect x="${inset + 1}" y="${inset + 1}" width="${Math.max(10, rectW - 2)}" height="${Math.max(10, rectH - 2)}" rx="${effRadius}" fill="none" stroke="${palette.text}" stroke-opacity="${(0.75 * borderOpacity).toFixed(2)}" stroke-width="${Math.max(1, strokeW * 0.65)}"/>`;
+  } else if (animation.borderEffect === 'liquid-mercury') {
+    const arc = Math.round(perimeter * 0.14);
+    const gap = Math.round(perimeter * 0.36);
+    if (enabled) {
+      cssRules.push(
+        `@keyframes ${uid}-merc { 0% { stroke-dashoffset: ${perimeter}; } 100% { stroke-dashoffset: 0; } }`,
+        `.${uid}-merc-glint { stroke-dasharray: ${arc} ${gap}; animation: ${uid}-merc ${sec(4.4, speed)} linear infinite; }`
+      );
+    }
+    borderLayer = `
+  <rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="#94A3B8" stroke-opacity="${(0.45 * borderOpacity).toFixed(2)}" stroke-width="${strokeW}"/>
+  <rect class="${uid}-merc-glint" x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${effRadius}" fill="none" stroke="#F8FAFC" stroke-opacity="${(0.92 * borderOpacity).toFixed(2)}" stroke-width="${Math.max(1.4, strokeW * 0.9)}" stroke-linecap="round"/>`;
   }
 
   /* --- Animated Text Effects --- */
