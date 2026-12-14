@@ -33,7 +33,7 @@ export function BentoGalleryGrid({
         {blocks.map((block) => (
           <section
             key={block.key}
-            className="rounded-[20px] border border-[#D0D7DE]/80 dark:border-white/[0.08] bg-[#F6F8FA]/80 dark:bg-[#101113]/92 p-3.5 sm:p-4"
+            className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/45 dark:bg-[#0D1117]/45 backdrop-blur-md p-3.5 sm:p-4"
           >
             <div className={block.gridClass}>
               {block.items.map((item) => (
@@ -52,14 +52,14 @@ export function BentoGalleryGrid({
         ))}
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-[16px] border border-[#D0D7DE]/80 dark:border-white/[0.08] bg-white/85 dark:bg-[#101113]/92 backdrop-blur-md px-5 py-4">
-        <p className="text-xs font-medium text-[#57606A] dark:text-[#8E9299]">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md px-5 py-4">
+        <p className="text-xs font-medium text-[#57606A] dark:text-[#8B949E]">
           Showing{' '}
-          <strong className="text-[#1F2328] dark:text-[#F4F4F5]">
+          <strong className="text-[#1F2328] dark:text-[#E6EDF3]">
             {visibleCount}
           </strong>{' '}
           of{' '}
-          <strong className="text-[#1F2328] dark:text-[#F4F4F5]">
+          <strong className="text-[#1F2328] dark:text-[#E6EDF3]">
             {totalCount}
           </strong>{' '}
           unique designs
@@ -69,14 +69,14 @@ export function BentoGalleryGrid({
             <button
               type="button"
               onClick={onSeeMore}
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#1F2328] dark:bg-white text-white dark:text-[#101113] hover:opacity-90 transition cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white transition cursor-pointer"
             >
               See More Designs (+{nextBatch})
             </button>
             <button
               type="button"
               onClick={onShowAll}
-              className="px-4 py-2 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-white/15 text-[#1F2328] dark:text-[#F4F4F5] hover:border-[#6366F1]/60 transition cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer"
             >
               Show All ({totalCount})
             </button>
