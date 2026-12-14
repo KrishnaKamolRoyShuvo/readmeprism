@@ -544,54 +544,241 @@ export default function LandingStudioHub() {
         </div>
       </section>
 
-      {/* ==================== STAGE 3: 3-STEP WORKFLOW HIGHLIGHTS ==================== */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {[
-          {
-            step: '01',
-            title: 'Connect GitHub or CV',
-            desc: 'Pull real GraphQL commits, streaks, 52-week heatmaps, and byte-weighted languages — or parse any PDF/DOCX resume locally.',
-            href: studioUrl('preview', { template: activeTemplate.id }),
-            cta: 'Open Preview →',
-          },
-          {
-            step: '02',
-            title: 'Compare & Customize',
-            desc: 'Compare GitHub Only vs. GitHub + CV side-by-side, tune typography, swap split-row ratios, add pure-SVG motion, and upload GIFs.',
-            href: studioUrl('customize', { template: activeTemplate.id }),
-            cta: 'Launch Studio →',
-          },
-          {
-            step: '03',
-            title: 'One-Click ZIP Export',
-            desc: 'Download README.md, every dark/light SVG and uploaded media asset inside assets/, plus a personalized upload guide.',
-            href: studioUrl('templates'),
-            cta: 'Explore All Templates →',
-          },
-        ].map((card) => (
-          <div
-            key={card.step}
-            className="glow-card rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 flex flex-col justify-between gap-4"
+      {/* ==================== STAGE 3: SUPABASE-STYLE 6-CARD BENTO FEATURE MODULE ==================== */}
+      <section className="rounded-[20px] border border-[#D0D7DE]/80 dark:border-white/[0.08] bg-[#F6F8FA]/80 dark:bg-[#101113]/92 p-3.5 sm:p-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+          {/* Row 1, Card 1 (col-span-2): Live GitHub GraphQL Telemetry */}
+          <a
+            href={studioUrl('preview', { template: activeTemplate.id })}
+            className="group md:col-span-2 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
           >
-            <div className="space-y-2">
-              <span className="inline-block font-mono text-xs font-extrabold text-[#6366F1] dark:text-[#A5B4FC]">
-                STEP {card.step}
+            <div className="grid grid-cols-1 sm:grid-cols-12 h-full">
+              <div className="sm:col-span-6 flex flex-col justify-between p-6 z-10 gap-4">
+                <div className="space-y-3">
+                  <span className="w-8 h-8 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4">
+                      <path d="M3 14.5l4-4 3.5 2.5L17 5.5" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M13.5 5.5H17V9" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                  <div className="space-y-1.5">
+                    <h3 className="text-[16px] font-semibold tracking-tight text-[#1F2328] dark:text-[#F4F4F5]">
+                      Live GitHub GraphQL
+                    </h3>
+                    <p className="text-[12px] leading-relaxed text-[#656D76] dark:text-[#8E9299]">
+                      Pull real commits, streaks, 52-week heatmaps, and byte-weighted language stats in seconds.
+                    </p>
+                  </div>
+                </div>
+                <ul className="space-y-1.5 text-[11.5px] text-[#57606A] dark:text-[#A1A1AA]">
+                  <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>Real GraphQL telemetry</span></li>
+                  <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>52-week heatmap &amp; streaks</span></li>
+                  <li className="flex items-center gap-2"><span className="text-emerald-400">✓</span><span>Zero third-party downtime</span></li>
+                </ul>
+              </div>
+              <div className="sm:col-span-6 relative h-[180px] sm:h-full flex items-center justify-center overflow-hidden p-4">
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{ background: 'radial-gradient(circle at 55% 50%, rgba(16,185,129,0.16), transparent 68%)' }}
+                />
+                <svg viewBox="0 0 220 180" fill="none" className="relative w-full max-w-[210px] opacity-85 group-hover:scale-105 transition-transform duration-300">
+                  <rect x="16" y="24" width="188" height="132" rx="12" stroke="currentColor" className="text-[#CBD5E1] dark:text-white/10" />
+                  <path d="M32 126 L68 96 L104 110 L144 62 L186 76" stroke="#10B981" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="144" cy="62" r="4" fill="#10B981" />
+                  <circle cx="186" cy="76" r="3.5" fill="#34D399" />
+                  <rect x="34" y="42" width="52" height="10" rx="3" fill="currentColor" className="text-black/10 dark:text-white/10" />
+                </svg>
+              </div>
+            </div>
+          </a>
+
+          {/* Row 1, Card 2 (col-span-1): Local & AI CV Parser */}
+          <a
+            href={studioUrl('cv-to-github-readme')}
+            className="group md:col-span-1 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden flex flex-col hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+          >
+            <div className="px-5 pt-5 pb-2 text-center flex flex-col items-center gap-1.5 z-10">
+              <span className="w-7 h-7 rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400 flex items-center justify-center">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4">
+                  <rect x="4" y="2.5" width="12" height="15" rx="2" />
+                  <path d="M7 7h6M7 10.5h6M7 14h3.5" strokeLinecap="round" />
+                </svg>
               </span>
-              <h3 className="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3]">
-                {card.title}
+              <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#F4F4F5] mt-0.5">
+                PDF &amp; DOCX CV Parser
               </h3>
-              <p className="text-xs leading-relaxed text-[#656D76] dark:text-[#8B949E]">
-                {card.desc}
+              <p className="text-[11.5px] leading-snug text-[#656D76] dark:text-[#8E9299] line-clamp-2">
+                Parse resumes locally in your browser with field-level merge toggles.
               </p>
             </div>
-            <a
-              href={card.href}
-              className="text-xs font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline"
-            >
-              {card.cta}
-            </a>
-          </div>
-        ))}
+            <div className="relative flex-1 flex items-end justify-center px-4 pb-4 overflow-hidden">
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ background: 'radial-gradient(circle at 50% 60%, rgba(56,189,248,0.16), transparent 72%)' }}
+              />
+              <div className="relative w-full space-y-2 [mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {['Experience', 'Education', 'Core Skills', 'Projects'].map((pill) => (
+                    <div key={pill} className="rounded-md border border-[#D0D7DE] dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.03] px-2.5 py-2 text-[10px] font-mono text-[#57606A] dark:text-[#A1A1AA]">
+                      {pill}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </a>
+
+          {/* Row 1, Card 3 (col-span-1): 54 Animated SVG Designs */}
+          <a
+            href={studioUrl('templates')}
+            className="group md:col-span-1 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden flex flex-col hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+          >
+            <div className="px-5 pt-5 pb-2 text-center flex flex-col items-center gap-1.5 z-10">
+              <span className="w-7 h-7 rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-400 flex items-center justify-center">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4">
+                  <rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="11" y="2.5" width="6.5" height="10" rx="1.5" />
+                  <rect x="2.5" y="11" width="6.5" height="6.5" rx="1.5" />
+                </svg>
+              </span>
+              <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#F4F4F5] mt-0.5">
+                54 Unique Templates
+              </h3>
+              <p className="text-[11.5px] leading-snug text-[#656D76] dark:text-[#8E9299] line-clamp-2">
+                Bento, Terminal, Cyber HUD, Editorial, and Artifact suites — 100% free.
+              </p>
+            </div>
+            <div className="relative flex-1 flex items-center justify-center px-3 overflow-hidden">
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ background: 'radial-gradient(circle at 50% 60%, rgba(139,92,246,0.18), transparent 72%)' }}
+              />
+              <svg viewBox="0 0 180 120" fill="none" className="relative w-full opacity-80 group-hover:scale-105 transition-transform duration-300">
+                <ellipse cx="90" cy="70" rx="72" ry="34" stroke="currentColor" className="text-black/10 dark:text-white/10" />
+                <ellipse cx="90" cy="70" rx="46" ry="22" stroke="#8B5CF6" strokeOpacity="0.55" />
+                <circle cx="132" cy="58" r="4" fill="#A78BFA" />
+                <circle cx="52" cy="78" r="3" fill="#38BDF8" />
+              </svg>
+            </div>
+          </a>
+
+          {/* Row 2, Card 4 (col-span-1): IndexedDB Media Vault */}
+          <a
+            href={studioUrl('customize', { template: activeTemplate.id })}
+            className="group md:col-span-1 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden flex flex-col hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+          >
+            <div className="px-5 pt-5 pb-2 text-center flex flex-col items-center gap-1.5 z-10">
+              <span className="w-7 h-7 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4">
+                  <rect x="3" y="4" width="14" height="12" rx="2" />
+                  <circle cx="7.5" cy="8.5" r="1.2" />
+                  <path d="M4.5 14l4-3.5 3 2.5 2-2 2.5 3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#F4F4F5] mt-0.5">
+                Local Media Vault
+              </h3>
+              <p className="text-[11.5px] leading-snug text-[#656D76] dark:text-[#8E9299] line-clamp-2">
+                Bundle custom avatars, banners, and GIFs directly in browser IndexedDB.
+              </p>
+            </div>
+            <div className="relative flex-1 flex items-end justify-center px-4 pb-3 overflow-hidden">
+              <div className="grid grid-cols-4 gap-1.5 w-full [mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]">
+                {Array.from({ length: 8 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={`aspect-square rounded-md border flex items-center justify-center ${
+                      idx === 2
+                        ? 'border-amber-400/50 bg-amber-500/10 text-amber-400'
+                        : 'border-[#D0D7DE]/70 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] text-[#8E9299]/50'
+                    }`}
+                  >
+                    <span className="text-[9px] font-mono">{idx === 2 ? 'GIF' : 'SVG'}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </a>
+
+          {/* Row 2, Card 5 (col-span-1): Split-Row Studio */}
+          <a
+            href={studioUrl('customize', { template: activeTemplate.id })}
+            className="group md:col-span-1 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden flex flex-col hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+          >
+            <div className="px-5 pt-5 pb-2 text-center flex flex-col items-center gap-1.5 z-10">
+              <span className="w-7 h-7 rounded-lg border border-pink-500/30 bg-pink-500/10 text-pink-400 flex items-center justify-center">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4">
+                  <path d="M4 6h12M4 10h7M4 14h10" strokeLinecap="round" />
+                </svg>
+              </span>
+              <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#F4F4F5] mt-0.5">
+                Split-Row Studio
+              </h3>
+              <p className="text-[11.5px] leading-snug text-[#656D76] dark:text-[#8E9299] line-clamp-2">
+                Swap 50/50, 60/40, and 40/60 rows with 80+ section variants.
+              </p>
+            </div>
+            <div className="relative flex-1 flex items-center justify-center px-4 overflow-hidden">
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ background: 'radial-gradient(circle at 50% 60%, rgba(236,72,153,0.16), transparent 72%)' }}
+              />
+              <div className="relative w-full space-y-2 [mask-image:linear-gradient(to_bottom,black_65%,transparent_100%)]">
+                <div className="grid grid-cols-12 gap-1.5">
+                  <div className="col-span-7 h-9 rounded-md border border-pink-400/40 bg-pink-500/10" />
+                  <div className="col-span-5 h-9 rounded-md border border-[#D0D7DE] dark:border-white/10 bg-white/[0.03]" />
+                </div>
+                <div className="grid grid-cols-12 gap-1.5">
+                  <div className="col-span-5 h-9 rounded-md border border-[#D0D7DE] dark:border-white/10 bg-white/[0.03]" />
+                  <div className="col-span-7 h-9 rounded-md border border-emerald-400/40 bg-emerald-500/10" />
+                </div>
+              </div>
+            </div>
+          </a>
+
+          {/* Row 2, Card 6 (col-span-2): Zero-Watermark ZIP Export */}
+          <a
+            href={studioUrl('preview', { template: activeTemplate.id })}
+            className="group md:col-span-2 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-12 h-full">
+              <div className="sm:col-span-6 flex flex-col justify-between p-6 z-10 gap-4">
+                <div className="space-y-3">
+                  <span className="w-8 h-8 rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4">
+                      <path d="M10 3v9m0 0l-3.5-3.5M10 12l3.5-3.5M4 15.5h12" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                  <div className="space-y-1.5">
+                    <h3 className="text-[16px] font-semibold tracking-tight text-[#1F2328] dark:text-[#F4F4F5]">
+                      One-Click ZIP Export
+                    </h3>
+                    <p className="text-[12px] leading-relaxed text-[#656D76] dark:text-[#8E9299]">
+                      Download clean README.md, Dark/Light &lt;picture&gt; SVGs inside assets/, and an upload guide.
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-1.5 text-[11.5px] text-[#57606A] dark:text-[#A1A1AA]">
+                  <div className="flex items-center gap-2"><span className="text-indigo-400">✓</span><span>README.md + assets/</span></div>
+                  <div className="flex items-center gap-2"><span className="text-indigo-400">✓</span><span>GitHub Camo safe</span></div>
+                </div>
+              </div>
+              <div className="sm:col-span-6 relative h-[180px] sm:h-full flex items-center justify-center overflow-hidden p-4">
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{ background: 'radial-gradient(circle at 55% 50%, rgba(99,102,241,0.20), transparent 68%)' }}
+                />
+                <svg viewBox="0 0 180 160" fill="none" className="relative w-full max-w-[165px] opacity-90 group-hover:scale-105 transition-transform duration-300">
+                  <polygon points="90,22 146,54 146,114 90,146 34,114 34,54" stroke="#6366F1" strokeOpacity="0.65" strokeWidth="1.5" fill="#6366F1" fillOpacity="0.08" />
+                  <path d="M90 22 V84 M90 84 L146 54 M90 84 L34 54 M90 84 V146" stroke="#818CF8" strokeOpacity="0.45" strokeWidth="1.2" />
+                  <circle cx="90" cy="84" r="4" fill="#A5B4FC" />
+                  <circle cx="62" cy="68" r="2.5" fill="#34D399" />
+                  <circle cx="118" cy="98" r="2.5" fill="#38BDF8" />
+                </svg>
+              </div>
+            </div>
+          </a>
+        </div>
       </section>
     </div>
   );
