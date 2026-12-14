@@ -42,11 +42,11 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
         ? 'Animated SVG'
         : 'Clean Hairline';
 
-  const cardShell = `group relative flex flex-col rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden cursor-pointer transition-all duration-200 hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] hover:shadow-[0_14px_38px_-18px_rgba(0,0,0,0.6)] ${spanClass}`;
+  const cardShell = `glow-card group relative flex flex-col rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/75 backdrop-blur-md overflow-hidden cursor-pointer transition-all duration-200 hover:border-[#6366F1]/60 hover:bg-white/90 dark:hover:bg-[#161B22]/90 hover:shadow-[0_14px_38px_-18px_rgba(99,102,241,0.45)] ${spanClass}`;
 
   const floatingActions = (
     <div
-      className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-lg border border-[#D0D7DE]/80 dark:border-white/15 bg-white/90 dark:bg-[#101216]/90 backdrop-blur-md p-1 shadow-lg opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:focus-within:opacity-100 sm:focus-within:translate-y-0 transition-all duration-200"
+      className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#0D1117]/88 backdrop-blur-md p-1 shadow-lg opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:focus-within:opacity-100 sm:focus-within:translate-y-0 transition-all duration-200"
       onClick={(e) => e.stopPropagation()}
     >
       <button
@@ -55,7 +55,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           e.stopPropagation();
           onOpenPreview(template);
         }}
-        className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#1F2328] dark:bg-white text-white dark:text-[#101113] hover:opacity-90 transition cursor-pointer whitespace-nowrap"
+        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white transition cursor-pointer whitespace-nowrap"
       >
         Preview
       </button>
@@ -65,7 +65,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           e.stopPropagation();
           onOpenCustomize(template);
         }}
-        className="px-2.5 py-1 rounded-md text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer whitespace-nowrap"
+        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:bg-[#6366F1]/10 transition cursor-pointer whitespace-nowrap"
       >
         Customize
       </button>
@@ -96,16 +96,16 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
                 <BentoCategoryGlyph category={template.category} />
               </BentoIconBadge>
               <div className="space-y-1.5">
-                <h3 className="text-[16px] font-semibold tracking-tight text-[#1F2328] dark:text-[#F4F4F5] leading-snug">
+                <h3 className="text-[16px] font-semibold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] leading-snug">
                   {template.name}
                 </h3>
-                <p className="text-[12px] leading-relaxed text-[#656D76] dark:text-[#8E9299] line-clamp-3">
+                <p className="text-[12px] leading-relaxed text-[#656D76] dark:text-[#8B949E] line-clamp-3">
                   {template.tagline}
                 </p>
               </div>
             </div>
 
-            <ul className="space-y-1.5 text-[11.5px] text-[#57606A] dark:text-[#A1A1AA]">
+            <ul className="space-y-1.5 text-[11.5px] text-[#57606A] dark:text-[#8B949E]">
               <li className="flex items-center gap-2">
                 <span style={{ color: accentHex }}>✓</span>
                 <span>{template.document.surfaceMode === 'dark' ? 'Dark Mode Canvas' : 'Light Mode Canvas'}</span>
@@ -165,10 +165,10 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           <BentoIconBadge accentHex={accentHex} size="sm">
             <BentoCategoryGlyph category={template.category} />
           </BentoIconBadge>
-          <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#F4F4F5] truncate w-full mt-0.5">
+          <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] truncate w-full mt-0.5">
             {template.name}
           </h3>
-          <p className="text-[11.5px] leading-snug text-[#656D76] dark:text-[#8E9299] line-clamp-2">
+          <p className="text-[11.5px] leading-snug text-[#656D76] dark:text-[#8B949E] line-clamp-2">
             {template.tagline}
           </p>
         </div>
@@ -229,10 +229,10 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
       </div>
 
       <div className="flex flex-1 flex-col justify-end p-5 pt-1 z-10 space-y-1">
-        <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#F4F4F5] truncate">
+        <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] truncate">
           {template.name}
         </h3>
-        <p className="text-[12px] leading-snug text-[#656D76] dark:text-[#8E9299] line-clamp-2">
+        <p className="text-[12px] leading-snug text-[#656D76] dark:text-[#8B949E] line-clamp-2">
           {template.tagline}
         </p>
       </div>
