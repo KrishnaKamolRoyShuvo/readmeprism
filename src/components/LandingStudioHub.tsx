@@ -545,12 +545,12 @@ export default function LandingStudioHub() {
       </section>
 
       {/* ==================== STAGE 3: SUPABASE-STYLE 6-CARD BENTO FEATURE MODULE ==================== */}
-      <section className="rounded-[20px] border border-[#D0D7DE]/80 dark:border-white/[0.08] bg-[#F6F8FA]/80 dark:bg-[#101113]/92 p-3.5 sm:p-4">
+      <section className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/45 dark:bg-[#0D1117]/45 backdrop-blur-md p-3.5 sm:p-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
           {/* Row 1, Card 1 (col-span-2): Live GitHub GraphQL Telemetry */}
           <a
             href={studioUrl('preview', { template: activeTemplate.id })}
-            className="group md:col-span-2 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+            className="glow-card group md:col-span-2 md:h-[310px] relative rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/75 backdrop-blur-md overflow-hidden hover:border-[#6366F1]/60 hover:bg-white/90 dark:hover:bg-[#161B22]/90 transition-all duration-200"
           >
             <div className="grid grid-cols-1 sm:grid-cols-12 h-full">
               <div className="sm:col-span-6 flex flex-col justify-between p-6 z-10 gap-4">
@@ -595,7 +595,7 @@ export default function LandingStudioHub() {
           {/* Row 1, Card 2 (col-span-1): Local & AI CV Parser */}
           <a
             href={studioUrl('cv-to-github-readme')}
-            className="group md:col-span-1 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden flex flex-col hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+            className="glow-card group md:col-span-1 md:h-[310px] relative rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/75 backdrop-blur-md overflow-hidden flex flex-col hover:border-[#6366F1]/60 hover:bg-white/90 dark:hover:bg-[#161B22]/90 transition-all duration-200"
           >
             <div className="px-5 pt-5 pb-2 text-center flex flex-col items-center gap-1.5 z-10">
               <span className="w-7 h-7 rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400 flex items-center justify-center">
@@ -631,7 +631,7 @@ export default function LandingStudioHub() {
           {/* Row 1, Card 3 (col-span-1): 54 Animated SVG Designs */}
           <a
             href={studioUrl('templates')}
-            className="group md:col-span-1 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden flex flex-col hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+            className="glow-card group md:col-span-1 md:h-[310px] relative rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/75 backdrop-blur-md overflow-hidden flex flex-col hover:border-[#6366F1]/60 hover:bg-white/90 dark:hover:bg-[#161B22]/90 transition-all duration-200"
           >
             <div className="px-5 pt-5 pb-2 text-center flex flex-col items-center gap-1.5 z-10">
               <span className="w-7 h-7 rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-400 flex items-center justify-center">
@@ -665,7 +665,7 @@ export default function LandingStudioHub() {
           {/* Row 2, Card 4 (col-span-1): IndexedDB Media Vault */}
           <a
             href={studioUrl('customize', { template: activeTemplate.id })}
-            className="group md:col-span-1 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden flex flex-col hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+            className="glow-card group md:col-span-1 md:h-[310px] relative rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/75 backdrop-blur-md overflow-hidden flex flex-col hover:border-[#6366F1]/60 hover:bg-white/90 dark:hover:bg-[#161B22]/90 transition-all duration-200"
           >
             <div className="px-5 pt-5 pb-2 text-center flex flex-col items-center gap-1.5 z-10">
               <span className="w-7 h-7 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400 flex items-center justify-center">
@@ -703,7 +703,7 @@ export default function LandingStudioHub() {
           {/* Row 2, Card 5 (col-span-1): Split-Row Studio */}
           <a
             href={studioUrl('customize', { template: activeTemplate.id })}
-            className="group md:col-span-1 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden flex flex-col hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+            className="glow-card group md:col-span-1 md:h-[310px] relative rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/75 backdrop-blur-md overflow-hidden flex flex-col hover:border-[#6366F1]/60 hover:bg-white/90 dark:hover:bg-[#161B22]/90 transition-all duration-200"
           >
             <div className="px-5 pt-5 pb-2 text-center flex flex-col items-center gap-1.5 z-10">
               <span className="w-7 h-7 rounded-lg border border-pink-500/30 bg-pink-500/10 text-pink-400 flex items-center justify-center">
@@ -739,7 +739,7 @@ export default function LandingStudioHub() {
           {/* Row 2, Card 6 (col-span-2): Zero-Watermark ZIP Export */}
           <a
             href={studioUrl('preview', { template: activeTemplate.id })}
-            className="group md:col-span-2 md:h-[310px] relative rounded-[14px] border border-[#D0D7DE]/85 dark:border-white/[0.07] bg-white/95 dark:bg-[#161719] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.03),transparent_65%)] overflow-hidden hover:border-[#6366F1]/50 dark:hover:border-white/[0.18] transition-all duration-200"
+            className="glow-card group md:col-span-2 md:h-[310px] relative rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/75 backdrop-blur-md overflow-hidden hover:border-[#6366F1]/60 hover:bg-white/90 dark:hover:bg-[#161B22]/90 transition-all duration-200"
           >
             <div className="grid grid-cols-1 sm:grid-cols-12 h-full">
               <div className="sm:col-span-6 flex flex-col justify-between p-6 z-10 gap-4">
