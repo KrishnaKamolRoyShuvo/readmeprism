@@ -153,6 +153,7 @@ export function MediaStudioPanel({
         <input
           ref={mediaInputRef}
           type="file"
+          aria-label="Upload image or GIF to local media vault"
           accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
           onChange={onUploadChange}
           className="hidden"

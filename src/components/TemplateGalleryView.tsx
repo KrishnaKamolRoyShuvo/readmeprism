@@ -207,6 +207,7 @@ export default function TemplateGalleryView() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <input
               type="search"
+              aria-label="Search templates by style, role, or widget"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search styles, roles, or widgets (e.g. radar, terminal, brutalist, monochrome)..."

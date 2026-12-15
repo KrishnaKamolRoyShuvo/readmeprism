@@ -329,6 +329,7 @@ export default function LandingStudioHub() {
             <input
               ref={cvInputRef}
               type="file"
+              aria-label="Upload CV file (PDF, DOCX, TXT, or Markdown)"
               accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
               onChange={handleCvUpload}
               className="hidden"
