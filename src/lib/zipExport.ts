@@ -19,19 +19,27 @@ function escapeGuideTableCell(input: string): string {
     .trim();
 }
 
-export async function downloadReadmeZip(
+export interface CreatedReadmeZip {
+  zip: JSZip;
+  zipFilename: string;
+  assetPaths: string[];
+  guideMarkdown: string;
+}
+
+export async function createReadmeZip(
   bundle: ExportableBundle,
   username: string,
   displayName?: string,
-  studioState?: StudioSessionState
-): Promise<string> {
+  studioState?: StudioSessionState,
+  options: { skipFontVectorization?: boolean } = {}
+): Promise<CreatedReadmeZip> {
   const zip = new JSZip();
 
   zip.file('README.md', bundle.readmeMarkdown);
 
   let exportSvgAssets = bundle.assets || {};
   const fontId = studioState?.activeDocument?.typography?.fontId;
-  if (fontId && isExpressiveDisplayFont(fontId)) {
+  if (!options.skipFontVectorization && fontId && isExpressiveDisplayFont(fontId)) {
     try {
       exportSvgAssets = await vectorizeBundleDisplayFonts(exportSvgAssets, fontId);
     } catch {
@@ -166,9 +174,30 @@ git push origin main
 `;
 
   zip.file('HOW-TO-UPLOAD.md', guide);
+  const zipFilename = `${targetUser.toLowerCase()}-github-readme.zip`;
+
+  return {
+    zip,
+    zipFilename,
+    assetPaths: allAssetPaths,
+    guideMarkdown: guide,
+  };
+}
+
+export async function downloadReadmeZip(
+  bundle: ExportableBundle,
+  username: string,
+  displayName?: string,
+  studioState?: StudioSessionState
+): Promise<string> {
+  const { zip, zipFilename } = await createReadmeZip(
+    bundle,
+    username,
+    displayName,
+    studioState
+  );
 
   const blob = await zip.generateAsync({ type: 'blob' });
-  const zipFilename = `${targetUser.toLowerCase()}-github-readme.zip`;
 
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
