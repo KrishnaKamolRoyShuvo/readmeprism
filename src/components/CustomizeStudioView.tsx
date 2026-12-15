@@ -23,6 +23,7 @@ import {
   type CardChromeStyle,
   type LayoutDocument,
   type LayoutRow,
+  type MediaAssetRef,
   type MediaPurpose,
   type RowLayoutKind,
   type TypographyConfig,
@@ -42,6 +43,7 @@ import {
   deleteMediaRecord,
   listMediaRecords,
   saveMediaFile,
+  updateMediaRef,
   type StoredMediaRecord,
 } from '../lib/mediaStore';
 import { fetchGitHubProfile } from '../lib/github';
@@ -69,6 +71,7 @@ import {
   type StudioSessionState,
 } from '../lib/studioStore';
 import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview';
+import { MediaStudioPanel } from './MediaStudioPanel';
 import { copyTextToClipboard } from '../lib/clipboard';
 
 type StudioTab = 'layout' | 'theme' | 'motion' | 'media' | 'data';
@@ -787,10 +790,28 @@ export default function CustomizeStudioView() {
     }
   };
 
-  const handleAssignHeroMedia = (mediaId: string | undefined) => {
+  const handleUpdateMediaAsset = (
+    id: string,
+    patch: Partial<Pick<MediaAssetRef, 'frameStyle' | 'altText' | 'purpose' | 'crop'>>
+  ) => {
+    setVaultRecords((prev) =>
+      prev.map((rec) =>
+        rec.ref.id === id ? { ...rec, ref: { ...rec.ref, ...patch } } : rec
+      )
+    );
+    void updateMediaRef(id, patch);
+  };
+
+  const handleAssignHeroMedia = (
+    mediaId: string | undefined,
+    position?: 'left' | 'right'
+  ) => {
     mutateDoc((doc) => ({
       ...doc,
       heroMediaId: mediaId,
+      heroMediaPosition: mediaId
+        ? position ?? doc.heroMediaPosition ?? 'right'
+        : doc.heroMediaPosition,
       rows: doc.rows.map((row) => ({
         ...row,
         slots: row.slots.map((w) =>
@@ -800,11 +821,18 @@ export default function CustomizeStudioView() {
     }));
   };
 
+  const handleSetHeroMediaPosition = (position: 'left' | 'right') => {
+    mutateDoc((doc) => ({
+      ...doc,
+      heroMediaPosition: position,
+    }));
+  };
+
   const handleInsertMediaRow = (rec: StoredMediaRecord) => {
     const widget: WidgetNode = {
       id: makeId('media'),
       type: 'media-banner',
-      variant: 'wave-cta',
+      variant: 'framed-media',
       title: rec.ref.altText || 'Custom Media',
       mediaAssetId: rec.ref.id,
       align: 'center',
@@ -814,6 +842,32 @@ export default function CustomizeStudioView() {
       rows: [...doc.rows, { id: makeId('row'), layout: 'full', slots: [widget] }],
     }));
     setSelectedWidgetId(widget.id);
+    setViewMode('edit');
+  };
+
+  const handlePairMediaWithRow = (
+    rec: StoredMediaRecord,
+    rowId: string,
+    side: 'left' | 'right'
+  ) => {
+    const mediaWidget: WidgetNode = {
+      id: makeId('media'),
+      type: 'media-banner',
+      variant: 'framed-media',
+      title: rec.ref.altText || 'Custom Media',
+      mediaAssetId: rec.ref.id,
+      align: 'center',
+    };
+    mutateDoc((doc) => ({
+      ...doc,
+      rows: doc.rows.map((row) => {
+        if (row.id !== rowId || row.slots.length !== 1) return row;
+        return side === 'left'
+          ? { ...row, layout: '40-60', slots: [mediaWidget, row.slots[0]] }
+          : { ...row, layout: '60-40', slots: [row.slots[0], mediaWidget] };
+      }),
+    }));
+    setSelectedWidgetId(mediaWidget.id);
     setViewMode('edit');
   };
 
@@ -2184,114 +2238,20 @@ export default function CustomizeStudioView() {
 
             {/* ==================== TAB 4: LOCAL MEDIA VAULT ==================== */}
             {activeTab === 'media' && (
-              <div className="space-y-4">
-                <div className="rounded-xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2.5">
-                  <div className="font-bold text-[#1F2328] dark:text-[#E6EDF3]">
-                    Private Local Media Vault
-                  </div>
-                  <p className="text-[11px] text-[#656D76] dark:text-[#8B949E]">
-                    Upload custom photos, banners, SVGs, or animated GIFs (under 5 MB). Files stay
-                    100% in your browser’s IndexedDB and bundle into <code>assets/</code> when you
-                    download the ZIP.
-                  </p>
-                  <input
-                    ref={mediaInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                    onChange={handleMediaUpload}
-                    className="hidden"
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={mediaUploading}
-                      onClick={() => mediaInputRef.current?.click()}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 cursor-pointer"
-                    >
-                      {mediaUploading ? 'Optimizing...' : '+ Upload Image or GIF'}
-                    </button>
-                    {activeDoc.heroMediaId && (
-                      <button
-                        type="button"
-                        onClick={() => handleAssignHeroMedia(undefined)}
-                        className="px-3 py-2 rounded-xl text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] text-[#57606A] dark:text-[#8B949E] cursor-pointer"
-                      >
-                        Restore SVG Hero
-                      </button>
-                    )}
-                  </div>
-                  {mediaMsg && (
-                    <p
-                      className={`text-[11px] font-medium ${
-                        mediaMsg.type === 'ok'
-                          ? 'text-emerald-700 dark:text-emerald-400'
-                          : 'text-rose-600 dark:text-rose-400'
-                      }`}
-                    >
-                      {mediaMsg.text}
-                    </p>
-                  )}
-                </div>
-
-                {vaultRecords.length === 0 ? (
-                  <p className="text-center py-6 text-[11.5px] text-[#8B949E]">
-                    No images or GIFs uploaded yet.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {vaultRecords.map((rec) => {
-                      const isHero = activeDoc.heroMediaId === rec.ref.id;
-                      return (
-                        <div
-                          key={rec.ref.id}
-                          className="rounded-xl p-2.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <img
-                              src={rec.dataUrl}
-                              alt={rec.ref.altText || 'Uploaded media'}
-                              className="w-14 h-10 object-cover rounded-lg border border-[#D0D7DE] dark:border-[#30363D] shrink-0"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
-                                {rec.ref.altText || rec.ref.filename}
-                              </div>
-                              <div className="text-[10px] font-mono text-[#8B949E]">
-                                {rec.ref.mimeType.replace('image/', '').toUpperCase()} ·{' '}
-                                {Math.max(1, Math.round(rec.ref.sizeBytes / 1024))} KB
-                                {isHero ? ' · Active Hero' : ''}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleAssignHeroMedia(rec.ref.id)}
-                              className="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] hover:bg-[#6366F1]/22 cursor-pointer"
-                            >
-                              Set as Hero
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleInsertMediaRow(rec)}
-                              className="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-[#1F2328] dark:bg-[#E6EDF3] text-white dark:text-[#0D1117] cursor-pointer"
-                            >
-                              + Add Banner Row
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteVaultItem(rec.ref.id)}
-                              className="ml-auto px-2 py-1 rounded-lg text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <MediaStudioPanel
+                vaultRecords={vaultRecords}
+                activeDoc={activeDoc}
+                mediaUploading={mediaUploading}
+                mediaMsg={mediaMsg}
+                mediaInputRef={mediaInputRef}
+                onUploadChange={handleMediaUpload}
+                onUpdateMedia={handleUpdateMediaAsset}
+                onAssignHeroMedia={handleAssignHeroMedia}
+                onSetHeroMediaPosition={handleSetHeroMediaPosition}
+                onInsertMediaRow={handleInsertMediaRow}
+                onPairMediaWithRow={handlePairMediaWithRow}
+                onDeleteVaultItem={handleDeleteVaultItem}
+              />
             )}
 
             {/* ==================== TAB 5: DATA, CV TOGGLES & DRAFTS ==================== */}
