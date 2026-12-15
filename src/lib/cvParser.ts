@@ -5,7 +5,6 @@ import {
   type ProfileData,
   type ProjectItem,
 } from './types';
-import { parseCVWithAI } from './geminiClient';
 import { sanitizeHref } from './sanitize';
 import {
   KNOWN_SKILLS,
@@ -611,14 +610,26 @@ function parseCVLocally(rawText: string, links: string[]): Omit<CVParseResult, '
     }
   }
 
-  // 6. Location (e.g. Dhaka, Bangladesh or San Francisco, CA or Remote)
-  const topSlice = rawText.slice(0, 750);
-  const locMatch = topSlice.match(
-    /\b([A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+)?,\s*(?:[A-Z]{2}|[A-Z][a-zA-Z.'-]+))\b/
+  // 6. Location (e.g. Dhaka, Bangladesh or San Francisco, CA or Remote) — scan header lines before first section
+  const headerTopLines: string[] = [];
+  for (const rawLine of rawText.split(/\r?\n/)) {
+    const t = rawLine.trim();
+    if (!t) continue;
+    if (detectSectionHeader(t)) break;
+    headerTopLines.push(t);
+    if (headerTopLines.length >= 10) break;
+  }
+  const topHeaderBlock = headerTopLines.join('\n');
+  const locMatch = topHeaderBlock.match(
+    /\b([A-Z][a-zA-Z.'-]+(?:[ \t]+[A-Z][a-zA-Z.'-]+)?,[ \t]*(?:[A-Z]{2}|[A-Z][a-zA-Z.'-]+))\b/
   );
-  if (locMatch && !/university|college|institute/i.test(locMatch[1])) {
+  if (
+    locMatch &&
+    !/university|college|institute|skills|tools/i.test(locMatch[1]) &&
+    !KNOWN_SKILLS.some((s) => s.label.toLowerCase() === locMatch[1].split(',')[0].trim().toLowerCase())
+  ) {
     patch.location = locMatch[1].trim();
-  } else if (/(?:^|[\s|·•])Remote\b/i.test(topSlice)) {
+  } else if (/(?:^|[\s|·•])Remote\b/i.test(topHeaderBlock)) {
     patch.location = 'Remote';
   }
 
@@ -775,6 +786,7 @@ export async function parseCVFile(
 
   // Opt-in AI extraction via Cloudflare Worker (scrub phone numbers first)
   try {
+    const { parseCVWithAI } = await import('./geminiClient');
     const ai = await parseCVWithAI(scrubSensitivePhoneNumbers(doc.text), doc.links);
     return mergeAiAndLocalPatches(local, ai);
   } catch {
