@@ -160,8 +160,9 @@ export default function CustomCursor({ base }: CustomCursorProps) {
 
   useEffect(() => {
     const finePointer = window.matchMedia('(pointer: fine)').matches;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!finePointer || reducedMotion) return;
+    const hasHover = window.matchMedia('(hover: hover)').matches;
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!finePointer || !hasHover || reducedMotionQuery.matches) return;
 
     const readPrefEnabled = (): boolean => {
       try {
@@ -182,8 +183,35 @@ export default function CustomCursor({ base }: CustomCursorProps) {
     m.lastX = window.innerWidth / 2;
     m.lastY = window.innerHeight / 2;
 
+    let rafId = 0;
+    const stopDayRaf = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const syncDayRaf = () => {
+      if (prefEnabled && !isDarkRef.current && !reducedMotionQuery.matches) {
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      } else {
+        stopDayRaf();
+      }
+    };
+
     const onMove = (e: PointerEvent) => {
-      if (!prefEnabled) return;
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        setVisible(false);
+        setIsPressed(false);
+        document.documentElement.classList.remove('rp-custom-cursor');
+        stopDayRaf();
+        return;
+      }
+      if (!prefEnabled || reducedMotionQuery.matches) return;
+      if (!document.documentElement.classList.contains('rp-custom-cursor')) {
+        document.documentElement.classList.add('rp-custom-cursor');
+        syncDayRaf();
+      }
       if (wrapRef.current) {
         wrapRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
       }
@@ -221,20 +249,21 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       }
     };
 
-    const onDown = () => setIsPressed(true);
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        setVisible(false);
+        setIsPressed(false);
+        document.documentElement.classList.remove('rp-custom-cursor');
+        stopDayRaf();
+        return;
+      }
+      setIsPressed(true);
+    };
     const onUp = () => setIsPressed(false);
     const onLeave = () => {
       setVisible(false);
       setIsPressed(false);
       m.targetPace = 0;
-    };
-
-    let rafId = 0;
-    const stopDayRaf = () => {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
     };
 
     const tick = (now: number) => {
@@ -326,34 +355,27 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       rafId = requestAnimationFrame(tick);
     };
 
-    const syncDayRaf = () => {
-      if (prefEnabled && !isDarkRef.current) {
-        if (!rafId) rafId = requestAnimationFrame(tick);
-      } else {
-        stopDayRaf();
-      }
-    };
-
-    const themeObserver = new MutationObserver(() => {
-      const nextDark = document.documentElement.classList.contains('dark');
-      isDarkRef.current = nextDark;
-      setIsDark(nextDark);
-      syncDayRaf();
-    });
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-
     const onCursorToggle = () => {
       prefEnabled = readPrefEnabled();
-      setEnabled(prefEnabled);
-      document.documentElement.classList.toggle('rp-custom-cursor', prefEnabled);
-      if (!prefEnabled) {
+      const allow = prefEnabled && !reducedMotionQuery.matches;
+      setEnabled(allow);
+      document.documentElement.classList.toggle('rp-custom-cursor', allow);
+      if (!allow) {
         setVisible(false);
         stopDayRaf();
       } else {
         syncDayRaf();
+      }
+    };
+
+    const onReducedMotionChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setEnabled(false);
+        setVisible(false);
+        document.documentElement.classList.remove('rp-custom-cursor');
+        stopDayRaf();
+      } else {
+        onCursorToggle();
       }
     };
 
@@ -367,6 +389,7 @@ export default function CustomCursor({ base }: CustomCursorProps) {
     window.addEventListener('blur', onUp);
     window.addEventListener('rp-cursor-toggle', onCursorToggle);
     document.addEventListener('pointerleave', onLeave, { passive: true });
+    reducedMotionQuery.addEventListener('change', onReducedMotionChange);
 
     return () => {
       stopDayRaf();
@@ -379,6 +402,7 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       window.removeEventListener('blur', onUp);
       window.removeEventListener('rp-cursor-toggle', onCursorToggle);
       document.removeEventListener('pointerleave', onLeave);
+      reducedMotionQuery.removeEventListener('change', onReducedMotionChange);
     };
   }, []);
 
