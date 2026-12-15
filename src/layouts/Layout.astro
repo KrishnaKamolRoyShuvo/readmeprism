@@ -162,12 +162,18 @@ const extraSchemas = Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [];
     </script>
   </head>
   <body class="min-h-screen font-sans antialiased selection:bg-[#6366F1]/25">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#6366F1] focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg"
+    >
+      Skip to main content
+    </a>
     <InteractiveBackground base={base} client:only="react" />
     <CustomCursor base={base} client:only="react" />
     <Navbar base={base} client:load />
 
     <div class="relative z-10 flex flex-col min-h-screen">
-      <main class="flex-1 pt-28 pb-20 px-4 sm:px-6">
+      <main id="main-content" tabindex="-1" class="flex-1 pt-28 pb-20 px-4 sm:px-6 focus:outline-none">
         <slot />
       </main>
 
