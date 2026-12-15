@@ -58,9 +58,13 @@ export function classifyCamoSafety(bytes: number): CamoSafetyLevel {
  * Inspects a compiled README bundle and enumerates every file that will be written
  * into the downloadable ZIP archive, along with exact byte sizes and Camo status.
  */
+export type InspectableBundle = Pick<CompiledLayoutBundle, 'readmeMarkdown' | 'assets'> & {
+  binaryAssets?: Record<string, Uint8Array>;
+};
+
 export function inspectCompiledBundle(
-  bundle: Pick<CompiledLayoutBundle, 'readmeMarkdown' | 'assets' | 'usedMediaIds'>,
-  mediaMap: Record<string, StoredMediaRecord> = {},
+  bundle: InspectableBundle,
+  _mediaMap: Record<string, StoredMediaRecord> = {},
   includeStudioConfig = true
 ): BundleInspectionReport {
   const files: BundleFileEntry[] = [];
@@ -94,11 +98,10 @@ export function inspectCompiledBundle(
     });
   }
 
-  for (const mediaId of bundle.usedMediaIds || []) {
-    const rec = mediaMap[mediaId];
-    const ext = rec?.ref.mimeType.split('/')[1]?.replace('svg+xml', 'svg') || 'png';
-    const mediaPath = `assets/media-${mediaId}.${ext}`;
-    const bytes = rec?.ref.sizeBytes ?? 0;
+  const binaryMap = bundle.binaryAssets || {};
+  const binaryPaths = Object.keys(binaryMap).sort();
+  for (const mediaPath of binaryPaths) {
+    const bytes = binaryMap[mediaPath]?.byteLength ?? 0;
     mediaCount += 1;
     largestAssetBytes = Math.max(largestAssetBytes, bytes);
     totalBytes += bytes;
@@ -154,13 +157,14 @@ export function inspectCompiledBundle(
  * zero visible watermarks, zero forbidden CSS/script patterns, and GitHub Camo size safety.
  */
 export function validateBundleIntegrity(
-  bundle: Pick<CompiledLayoutBundle, 'readmeMarkdown' | 'assets' | 'usedMediaIds'>,
+  bundle: InspectableBundle,
   expectDualTheme = false
 ): BundleValidationReport {
   const errors: string[] = [];
   const warnings: string[] = [];
   const md = bundle.readmeMarkdown || '';
   const assets = bundle.assets || {};
+  const binaryMap = bundle.binaryAssets || {};
 
   if (md.trim().length < 20) {
     errors.push('README.md output is unexpectedly empty.');
@@ -178,10 +182,8 @@ export function validateBundleIntegrity(
   );
   for (const refPath of assetRefs) {
     const inSvgAssets = Object.prototype.hasOwnProperty.call(assets, refPath);
-    const inUsedMedia =
-      refPath.startsWith('assets/media-') &&
-      (bundle.usedMediaIds || []).some((id) => refPath.includes(`media-${id}`));
-    if (!inSvgAssets && !inUsedMedia) {
+    const inBinaryAssets = Object.prototype.hasOwnProperty.call(binaryMap, refPath);
+    if (!inSvgAssets && !inBinaryAssets) {
       errors.push(`Broken asset reference in README.md: ${refPath}`);
     }
   }

@@ -34,6 +34,7 @@ import {
   type StudioSessionState,
 } from '../lib/studioStore';
 import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview';
+import { BundleInspectorModal } from './BundleInspectorModal';
 import { copyTextToClipboard } from '../lib/clipboard';
 
 type PreviewCompareMode = 'single' | 'compare-cv' | 'compare-design';
@@ -61,6 +62,7 @@ export default function TemplatePreviewView() {
   const [sandboxImgPreview, setSandboxImgPreview] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
 
   // Sync URL ?template= param with persistent studioStore on mount
   useEffect(() => {
@@ -563,9 +565,12 @@ export default function TemplatePreviewView() {
                 activeBundle.stats.totalBytes
               );
               return (
-                <span
+                <button
+                  type="button"
+                  onClick={() => setInspectorOpen(true)}
                   data-camo-pill={camo.level}
-                  className={`px-2 py-0.5 rounded-full font-mono font-semibold border ${
+                  title="Inspect bundled ZIP files & Camo checks"
+                  className={`px-2 py-0.5 rounded-full font-mono font-semibold border cursor-pointer transition hover:opacity-85 ${
                     camo.level === 'risk'
                       ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40'
                       : camo.level === 'advisory'
@@ -573,8 +578,8 @@ export default function TemplatePreviewView() {
                         : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
                   }`}
                 >
-                  {camo.label}
-                </span>
+                  {camo.label} · Inspect
+                </button>
               );
             })()}
             <button
@@ -749,6 +754,16 @@ export default function TemplatePreviewView() {
           })}
         </div>
       </section>
+
+      <BundleInspectorModal
+        open={inspectorOpen}
+        onClose={() => setInspectorOpen(false)}
+        bundle={activeBundle}
+        mediaMap={mediaMap}
+        expectDualTheme={activeDoc.exportDualTheme}
+        exportingZip={exportingZip}
+        onDownloadZip={handleDownloadZip}
+      />
     </div>
   );
 }

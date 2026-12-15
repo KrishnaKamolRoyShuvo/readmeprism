@@ -72,6 +72,7 @@ import {
 } from '../lib/studioStore';
 import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview';
 import { MediaStudioPanel } from './MediaStudioPanel';
+import { BundleInspectorModal } from './BundleInspectorModal';
 import { copyTextToClipboard } from '../lib/clipboard';
 
 type StudioTab = 'layout' | 'theme' | 'motion' | 'media' | 'data';
@@ -386,6 +387,7 @@ export default function CustomizeStudioView() {
   const [sandboxImgPreview, setSandboxImgPreview] = useState(false);
   const [copyOk, setCopyOk] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
 
   // Media vault state
   const [vaultRecords, setVaultRecords] = useState<StoredMediaRecord[]>([]);
@@ -1201,9 +1203,12 @@ export default function CustomizeStudioView() {
             GitHub &lt;img&gt; Check
           </button>
 
-          <span
+          <button
+            type="button"
+            onClick={() => setInspectorOpen(true)}
             data-camo-pill={camoStatus.level}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border ${
+            title="Inspect bundled ZIP files & Camo checks"
+            className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border cursor-pointer transition hover:opacity-85 ${
               camoStatus.level === 'risk'
                 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40'
                 : camoStatus.level === 'advisory'
@@ -1211,8 +1216,8 @@ export default function CustomizeStudioView() {
                   : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
             }`}
           >
-            {camoStatus.label}
-          </span>
+            {camoStatus.label} · Inspect
+          </button>
 
           <button
             type="button"
@@ -2661,6 +2666,16 @@ export default function CustomizeStudioView() {
           )}
         </section>
       </div>
+
+      <BundleInspectorModal
+        open={inspectorOpen}
+        onClose={() => setInspectorOpen(false)}
+        bundle={activeBundle}
+        mediaMap={mediaMap}
+        expectDualTheme={activeDoc.exportDualTheme}
+        exportingZip={exportingZip}
+        onDownloadZip={handleDownloadZip}
+      />
     </div>
   );
 }
