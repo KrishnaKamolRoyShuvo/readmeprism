@@ -137,8 +137,10 @@ export function inspectCompiledBundle(
   });
 
   const isDualTheme =
-    bundle.readmeMarkdown.includes('#gh-dark-mode-only') &&
-    bundle.readmeMarkdown.includes('#gh-light-mode-only');
+    (bundle.readmeMarkdown.includes('prefers-color-scheme: dark') &&
+      bundle.readmeMarkdown.includes('prefers-color-scheme: light')) ||
+    (bundle.readmeMarkdown.includes('#gh-dark-mode-only') &&
+      bundle.readmeMarkdown.includes('#gh-light-mode-only'));
 
   return {
     files,
@@ -213,11 +215,12 @@ export function validateBundleIntegrity(
   }
 
   const hasDualThemePicture =
-    md.includes('#gh-dark-mode-only') && md.includes('#gh-light-mode-only');
+    (md.includes('prefers-color-scheme: dark') && md.includes('prefers-color-scheme: light')) ||
+    (md.includes('#gh-dark-mode-only') && md.includes('#gh-light-mode-only'));
 
   if (expectDualTheme) {
     if (!hasDualThemePicture) {
-      errors.push('Dual-theme mode enabled, but README.md is missing #gh-dark-mode-only / #gh-light-mode-only pairs.');
+      errors.push('Dual-theme mode enabled, but README.md is missing <picture> dark/light theme sources.');
     }
     const hasDarkSvg = Object.keys(assets).some((p) => p.endsWith('-dark.svg'));
     const hasLightSvg = Object.keys(assets).some((p) => p.endsWith('-light.svg'));
