@@ -1126,6 +1126,7 @@ export default function CustomizeStudioView() {
               Base Template:
             </span>
             <select
+              aria-label="Base template"
               value={templateDef.id}
               onChange={(e) => handleSwitchTemplate(e.target.value)}
               className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
@@ -1303,6 +1304,7 @@ export default function CustomizeStudioView() {
                         Visual Style Variant
                       </label>
                       <select
+                        aria-label="Visual style variant"
                         value={
                           selectedSelection.widget.variant ||
                           WIDGET_CATALOG[selectedSelection.widget.type].defaultVariant
@@ -1327,6 +1329,7 @@ export default function CustomizeStudioView() {
                           </label>
                           <input
                             type="text"
+                            aria-label="Section heading"
                             value={selectedSelection.widget.title || ''}
                             onChange={(e) => updateSelectedWidget({ title: e.target.value })}
                             placeholder={WIDGET_CATALOG[selectedSelection.widget.type].label}
@@ -1346,6 +1349,11 @@ export default function CustomizeStudioView() {
                         </label>
                         <input
                           type="text"
+                          aria-label={
+                            selectedSelection.widget.type === 'hero'
+                              ? 'Custom hero tagline'
+                              : 'Custom banner caption'
+                          }
                           value={selectedSelection.widget.customText || ''}
                           onChange={(e) => updateSelectedWidget({ customText: e.target.value })}
                           placeholder="Leave blank to use profile default"
@@ -1393,6 +1401,7 @@ export default function CustomizeStudioView() {
                         </div>
                         <input
                           type="range"
+                          aria-label="Maximum items shown"
                           min={selectedSelection.widget.type === 'skills' ? 4 : 1}
                           max={selectedSelection.widget.type === 'skills' ? 24 : 5}
                           value={
@@ -1604,6 +1613,11 @@ export default function CustomizeStudioView() {
                       <div className="flex items-center gap-1.5">
                         <input
                           type="color"
+                          aria-label={
+                            (activeDoc.palette.accentMode ?? 'gradient') === 'single'
+                              ? 'Single color picker'
+                              : 'Gradient start color picker'
+                          }
                           value={activeDoc.palette.primary}
                           onChange={(e) => {
                             const val = e.target.value.toUpperCase();
@@ -1622,6 +1636,11 @@ export default function CustomizeStudioView() {
                         />
                         <input
                           type="text"
+                          aria-label={
+                            (activeDoc.palette.accentMode ?? 'gradient') === 'single'
+                              ? 'Single color hex value'
+                              : 'Gradient start hex value'
+                          }
                           value={hexPrimaryInput}
                           maxLength={7}
                           placeholder="#38BDF8"
@@ -1654,6 +1673,7 @@ export default function CustomizeStudioView() {
                         <div className="flex items-center gap-1.5">
                           <input
                             type="color"
+                            aria-label="Gradient end color picker"
                             value={activeDoc.palette.accent}
                             onChange={(e) => {
                               const val = e.target.value.toUpperCase();
@@ -1667,6 +1687,7 @@ export default function CustomizeStudioView() {
                           />
                           <input
                             type="text"
+                            aria-label="Gradient end hex value"
                             value={hexAccentInput}
                             maxLength={7}
                             placeholder="#2DD4BF"
@@ -1701,6 +1722,7 @@ export default function CustomizeStudioView() {
                       </div>
                       <input
                         type="range"
+                        aria-label="Gradient angle in degrees"
                         min={0}
                         max={360}
                         step={15}
@@ -1911,6 +1933,7 @@ export default function CustomizeStudioView() {
                       Font Family
                     </label>
                     <select
+                      aria-label="Font family"
                       value={activeDoc.typography.fontId}
                       onChange={(e) =>
                         updateTypography({
@@ -1985,6 +2008,7 @@ export default function CustomizeStudioView() {
                       </div>
                       <input
                         type="range"
+                        aria-label={label}
                         min={min}
                         max={max}
                         step={step}
@@ -2068,6 +2092,7 @@ export default function CustomizeStudioView() {
                     </div>
                     <input
                       type="range"
+                      aria-label="Border stroke width"
                       min={1}
                       max={6}
                       step={0.2}
@@ -2090,6 +2115,7 @@ export default function CustomizeStudioView() {
                     </div>
                     <input
                       type="range"
+                      aria-label="Motion border radius"
                       min={0}
                       max={28}
                       step={2}
@@ -2117,6 +2143,7 @@ export default function CustomizeStudioView() {
                     </div>
                     <input
                       type="range"
+                      aria-label="Border opacity"
                       min={0.25}
                       max={1}
                       step={0.05}
@@ -2139,6 +2166,7 @@ export default function CustomizeStudioView() {
                     </div>
                     <input
                       type="range"
+                      aria-label="Glow intensity"
                       min={0}
                       max={2}
                       step={0.1}
@@ -2270,6 +2298,7 @@ export default function CustomizeStudioView() {
                   <div className="flex gap-2">
                     <input
                       type="text"
+                      aria-label="GitHub username to sync"
                       value={ghInput}
                       onChange={(e) => setGhInput(e.target.value)}
                       placeholder="username"
@@ -2318,6 +2347,7 @@ export default function CustomizeStudioView() {
                     <input
                       ref={cvInputRef}
                       type="file"
+                      aria-label="Upload CV file (PDF, DOCX, TXT, or Markdown)"
                       accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
                       onChange={handleCvUpload}
                       className="hidden"
@@ -2424,6 +2454,7 @@ export default function CustomizeStudioView() {
                       </label>
                       <input
                         type="text"
+                        aria-label={label}
                         value={
                           (studio.manualPatch[field] as string | undefined) ?? val ?? ''
                         }
@@ -2438,6 +2469,7 @@ export default function CustomizeStudioView() {
                     </label>
                     <textarea
                       rows={3}
+                      aria-label="Short bio"
                       value={studio.manualPatch.bio ?? combinedProfile.bio ?? ''}
                       onChange={(e) => updateManualField('bio', e.target.value)}
                       className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
@@ -2453,6 +2485,7 @@ export default function CustomizeStudioView() {
                   <div className="flex gap-2">
                     <input
                       type="text"
+                      aria-label="Draft name"
                       value={draftName}
                       onChange={(e) => setDraftName(e.target.value)}
                       placeholder="Draft name..."
@@ -2478,6 +2511,7 @@ export default function CustomizeStudioView() {
                     <input
                       ref={configImportRef}
                       type="file"
+                      aria-label="Import ReadmePrism JSON configuration"
                       accept=".json,application/json"
                       onChange={handleImportConfigJson}
                       className="hidden"
