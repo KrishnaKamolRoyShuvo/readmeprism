@@ -42,6 +42,17 @@ export default function Navbar({ base }: NavbarProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
   const toggleCustomCursor = () => {
     const next = !customCursorOn;
     setCustomCursorOn(next);
@@ -99,7 +110,7 @@ export default function Navbar({ base }: NavbarProps) {
         {/* Animated Brand Logo */}
         <a
           href={base}
-          className="flex items-center gap-2 group shrink-0 outline-none"
+          className="flex items-center gap-2 group shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0D1117]"
           aria-label="ReadmePrism Homepage"
         >
           <Logo variant="both" height={34} animate={true} />
@@ -188,7 +199,9 @@ export default function Navbar({ base }: NavbarProps) {
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label="Toggle menu"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             className="md:hidden p-1.5 rounded-lg text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]"
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -198,20 +211,32 @@ export default function Navbar({ base }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {menuOpen && (
-        <div className="md:hidden max-w-6xl mx-auto mt-2 p-2 rounded-2xl prism-card">
+        <nav
+          id="mobile-nav-drawer"
+          aria-label="Mobile navigation"
+          className="md:hidden max-w-6xl mx-auto mt-2 p-2 rounded-2xl prism-card"
+        >
           <div className="flex flex-col gap-1">
-            {links.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                className="px-3 py-2 rounded-xl text-sm font-medium text-[#1F2328] dark:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]"
-              >
-                {item.label}
-              </a>
-            ))}
+            {links.map((item) => {
+              const isCurrent = currentPath === item.href;
+              return (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className={`px-3 py-2 rounded-xl text-sm font-medium hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117] ${
+                    isCurrent
+                      ? 'text-[#6366F1] dark:text-[#818CF8] bg-[#F6F8FA]/80 dark:bg-[#0D1117]/70'
+                      : 'text-[#1F2328] dark:text-[#E6EDF3]'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );
