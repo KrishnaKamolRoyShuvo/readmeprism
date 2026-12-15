@@ -7,10 +7,15 @@ import {
 } from './types';
 import { parseCVWithAI } from './geminiClient';
 import { sanitizeHref } from './sanitize';
+import {
+  KNOWN_SKILLS,
+  dedupeSkillList,
+  extractSkillsFromText,
+} from './cvSkillsCatalog';
 
 const MAX_CV_BYTES = 10 * 1024 * 1024; // 10 MB safety limit
 
-interface PdfToken {
+export interface PdfToken {
   x: number;
   y: number;
   w: number;
@@ -60,6 +65,36 @@ function detectTwoColumnGutter(tokens: PdfToken[], pageWidth: number): number | 
   return bestGutter;
 }
 
+/**
+ * Reconstructs readable text from coordinate-positioned PDF tokens, preserving
+ * full-width top headers before splitting left/right columns when a 2-column gutter exists.
+ */
+export function reconstructPdfPageText(tokens: PdfToken[], pageWidth: number): string {
+  if (tokens.length === 0) return '';
+  const gutterX = detectTwoColumnGutter(tokens, pageWidth);
+  if (gutterX === null) {
+    return reconstructLinesFromTokens(tokens);
+  }
+
+  const leftTokens = tokens.filter((t) => t.x + t.w * 0.5 < gutterX);
+  const rightTokens = tokens.filter((t) => t.x + t.w * 0.5 >= gutterX);
+  const leftTop = leftTokens.length ? Math.max(...leftTokens.map((t) => t.y)) : 0;
+  const rightTop = rightTokens.length ? Math.max(...rightTokens.map((t) => t.y)) : 0;
+  const splitTop = Math.min(leftTop, rightTop) + 18;
+
+  const headerTokens = tokens.filter((t) => t.y > splitTop);
+  const leftBody = leftTokens.filter((t) => t.y <= splitTop);
+  const rightBody = rightTokens.filter((t) => t.y <= splitTop);
+
+  return [
+    reconstructLinesFromTokens(headerTokens),
+    reconstructLinesFromTokens(leftBody),
+    reconstructLinesFromTokens(rightBody),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 function decodeHtmlEntities(input: string): string {
   return input
     .replace(/&amp;/gi, '&')
@@ -84,90 +119,6 @@ interface ExtractedDoc {
   text: string;
   links: string[];
 }
-
-const KNOWN_SKILLS: Array<{ label: string; pattern: RegExp }> = [
-  { label: 'TypeScript', pattern: /\btypescript\b/i },
-  { label: 'JavaScript', pattern: /\bjavascript\b|\bjs\b/i },
-  { label: 'Python', pattern: /\bpython\b/i },
-  { label: 'C#', pattern: /\bc#|c\s*sharp\b/i },
-  { label: 'C++', pattern: /\bc\+\+/i },
-  { label: 'C', pattern: /(?:^|[\s/,·(|])c(?:$|[\s/,·)|])/i },
-  { label: 'Java', pattern: /\bjava\b(?!script)/i },
-  { label: 'Go', pattern: /\bgolang\b|\bgo\s+1\.\d+/i },
-  { label: 'Rust', pattern: /\brust\b/i },
-  { label: 'Swift', pattern: /\bswift(?:ui)?\b/i },
-  { label: 'Kotlin', pattern: /\bkotlin\b/i },
-  { label: 'Dart', pattern: /\bdart\b/i },
-  { label: 'PHP', pattern: /\bphp\b/i },
-  { label: 'Ruby', pattern: /\bruby\b/i },
-  { label: 'SQL', pattern: /\bsql\b/i },
-  { label: 'React', pattern: /\breact(?:\.js| native)?\b/i },
-  { label: 'Next.js', pattern: /\bnext\.?js\b/i },
-  { label: 'Astro', pattern: /\bastro\b/i },
-  { label: 'Vue.js', pattern: /\bvue(?:\.js)?\b/i },
-  { label: 'Nuxt', pattern: /\bnuxt(?:\.js)?\b/i },
-  { label: 'Angular', pattern: /\bangular\b/i },
-  { label: 'Svelte', pattern: /\bsvelte(?:kit)?\b/i },
-  { label: 'Remix', pattern: /\bremix\b/i },
-  { label: 'Tailwind CSS', pattern: /\btailwind(?:\s*css)?\b/i },
-  { label: 'HTML5', pattern: /\bhtml5?\b/i },
-  { label: 'CSS3', pattern: /\bcss3?\b/i },
-  { label: 'Flutter', pattern: /\bflutter\b/i },
-  { label: 'Blazor', pattern: /\bblazor\b/i },
-  { label: 'Node.js', pattern: /\bnode\.?js\b/i },
-  { label: 'Express', pattern: /\bexpress(?:\.js)?\b/i },
-  { label: 'NestJS', pattern: /\bnest\.?js\b/i },
-  { label: 'ASP.NET Core', pattern: /\basp\.?net(?:\s*core)?\b/i },
-  { label: '.NET', pattern: /(?:^|[\s/,·(|])\.net\b/i },
-  { label: 'Django', pattern: /\bdjango\b/i },
-  { label: 'FastAPI', pattern: /\bfastapi\b/i },
-  { label: 'Flask', pattern: /\bflask\b/i },
-  { label: 'Spring Boot', pattern: /\bspring\s*boot\b/i },
-  { label: 'Laravel', pattern: /\blaravel\b/i },
-  { label: 'Ruby on Rails', pattern: /\brails\b|ruby on rails/i },
-  { label: 'GraphQL', pattern: /\bgraphql\b/i },
-  { label: 'gRPC', pattern: /\bgrpc\b/i },
-  { label: 'PostgreSQL', pattern: /\bpostgres(?:ql)?\b/i },
-  { label: 'MySQL', pattern: /\bmysql\b/i },
-  { label: 'MongoDB', pattern: /\bmongodb\b/i },
-  { label: 'Redis', pattern: /\bredis\b/i },
-  { label: 'SQL Server', pattern: /\bsql\s*server\b|\bmssql\b/i },
-  { label: 'SQLite', pattern: /\bsqlite\b/i },
-  { label: 'Prisma', pattern: /\bprisma\b/i },
-  { label: 'Drizzle', pattern: /\bdrizzle\b/i },
-  { label: 'Supabase', pattern: /\bsupabase\b/i },
-  { label: 'Firebase', pattern: /\bfirebase\b/i },
-  { label: 'Elasticsearch', pattern: /\belasticsearch\b/i },
-  { label: 'Kafka', pattern: /\bkafka\b/i },
-  { label: 'WordPress', pattern: /\bwordpress\b/i },
-  { label: 'PyTorch', pattern: /\bpytorch\b/i },
-  { label: 'TensorFlow', pattern: /\btensorflow\b/i },
-  { label: 'OpenCV', pattern: /\bopencv\b/i },
-  { label: 'Scikit-learn', pattern: /\bscikit-?learn\b/i },
-  { label: 'LangChain', pattern: /\blangchain\b/i },
-  { label: 'Docker', pattern: /\bdocker\b/i },
-  { label: 'Kubernetes', pattern: /\bkubernetes\b|\bk8s\b/i },
-  { label: 'Terraform', pattern: /\bterraform\b/i },
-  { label: 'Ansible', pattern: /\bansible\b/i },
-  { label: 'Git', pattern: /\bgit\b(?!hub|lab)/i },
-  { label: 'GitHub Actions', pattern: /\bgithub\s*actions\b/i },
-  { label: 'CI/CD', pattern: /\bci\/cd\b/i },
-  { label: 'Linux', pattern: /\blinux\b/i },
-  { label: 'Nginx', pattern: /\bnginx\b/i },
-  { label: 'Cloudflare', pattern: /\bcloudflare\b/i },
-  { label: 'Vercel', pattern: /\bvercel\b/i },
-  { label: 'AWS', pattern: /\baws\b|amazon web services/i },
-  { label: 'Google Cloud', pattern: /\bgcp\b|google cloud/i },
-  { label: 'Azure', pattern: /\bazure\b/i },
-  { label: 'Playwright', pattern: /\bplaywright\b/i },
-  { label: 'Vitest', pattern: /\bvitest\b/i },
-  { label: 'Jest', pattern: /\bjest\b/i },
-  { label: 'Cypress', pattern: /\bcypress\b/i },
-  { label: 'WebAssembly', pattern: /\bwebassembly\b|\bwasm\b/i },
-  { label: 'Solidity', pattern: /\bsolidity\b/i },
-  { label: 'Unity', pattern: /\bunity\b/i },
-  { label: 'Figma', pattern: /\bfigma\b/i },
-];
 
 const RESERVED_GITHUB_PATHS = new Set([
   'sponsors',
@@ -246,30 +197,7 @@ async function extractPdfDocument(file: File): Promise<ExtractedDoc> {
         tokens.push({ x, y, w, str: rawItem.str });
       }
 
-      const gutterX = detectTwoColumnGutter(tokens, viewport.width);
-      let reconstructed = '';
-      if (gutterX !== null) {
-        // Preserve full-width top header lines (above any multi-column split) first
-        const leftTokens = tokens.filter((t) => t.x + t.w * 0.5 < gutterX);
-        const rightTokens = tokens.filter((t) => t.x + t.w * 0.5 >= gutterX);
-        const leftTop = leftTokens.length ? Math.max(...leftTokens.map((t) => t.y)) : 0;
-        const rightTop = rightTokens.length ? Math.max(...rightTokens.map((t) => t.y)) : 0;
-        const splitTop = Math.min(leftTop, rightTop) + 18;
-
-        const headerTokens = tokens.filter((t) => t.y > splitTop);
-        const leftBody = leftTokens.filter((t) => t.y <= splitTop);
-        const rightBody = rightTokens.filter((t) => t.y <= splitTop);
-
-        reconstructed = [
-          reconstructLinesFromTokens(headerTokens),
-          reconstructLinesFromTokens(leftBody),
-          reconstructLinesFromTokens(rightBody),
-        ]
-          .filter(Boolean)
-          .join('\n\n');
-      } else {
-        reconstructed = reconstructLinesFromTokens(tokens);
-      }
+      const reconstructed = reconstructPdfPageText(tokens, viewport.width);
 
       if (reconstructed) {
         pageTexts.push(reconstructed);
@@ -373,15 +301,32 @@ function guessEducationPreset(text: string): string | undefined {
 
 type CvSectionKey = 'summary' | 'experience' | 'projects' | 'education' | 'skills' | 'other';
 
+const BULLET_LINE_RE = /^[•\-*▪◦‣▸➤]\s+/;
+
 function detectSectionHeader(line: string): CvSectionKey | null {
-  const clean = line.replace(/[:\-_#|*]+$/g, '').trim();
-  if (clean.length < 3 || clean.length > 42) return null;
-  if (/^(?:summary|profile|about(?:\s+me)?|objective|bio)$/i.test(clean)) return 'summary';
-  if (/^(?:work\s+)?(?:experience|employment|career|internships?)$/i.test(clean)) return 'experience';
-  if (/^(?:selected\s+|featured\s+|key\s+)?projects?$/i.test(clean)) return 'projects';
-  if (/^(?:education|academic(?:\s+background)?|qualifications?)$/i.test(clean)) return 'education';
-  if (/^(?:technical\s+)?(?:skills?|technologies|tech\s+stack|tools?)$/i.test(clean)) return 'skills';
-  if (/^(?:certifications?|awards?|honors?|languages?|publications?|references?)$/i.test(clean)) return 'other';
+  const clean = line
+    .replace(/^[#•▪*—\-\s]+/, '')
+    .replace(/[:\-_#|*]+$/g, '')
+    .trim();
+  if (clean.length < 3 || clean.length > 48) return null;
+  if (/^(?:summary|profile|about(?:\s+me)?|objective|bio|(?:professional|executive)\s+summary)$/i.test(clean)) {
+    return 'summary';
+  }
+  if (/^(?:(?:work|professional|relevant)\s+)?(?:experience|employment|career|work\s+history|internships?)$/i.test(clean)) {
+    return 'experience';
+  }
+  if (/^(?:(?:selected|featured|key|personal|academic)\s+)?(?:projects?|open\s+source(?:\s+projects?)?)$/i.test(clean)) {
+    return 'projects';
+  }
+  if (/^(?:education|academic(?:\s+background)?|qualifications?)$/i.test(clean)) {
+    return 'education';
+  }
+  if (/^(?:(?:technical|core)\s+)?(?:skills?(?:\s*(?:&|and)\s*(?:tools?|technologies))?|technologies|tech\s+stack|core\s+competencies|tools?)$/i.test(clean)) {
+    return 'skills';
+  }
+  if (/^(?:certifications?|awards?|honors?|languages?|publications?|references?)$/i.test(clean)) {
+    return 'other';
+  }
   return null;
 }
 
@@ -415,25 +360,42 @@ function extractLocalJourney(expLines: string[], eduLines: string[]): JourneyIte
   const items: JourneyItem[] = [];
   for (let i = 0; i < expLines.length && items.length < 3; i += 1) {
     const line = expLines[i];
-    if (/^[•\-*▪]\s+/.test(line)) continue;
+    if (BULLET_LINE_RE.test(line)) continue;
     const dateMatch = line.match(DATE_RANGE_RE);
     const nextLine = expLines[i + 1] ?? '';
-    const nextDate = nextLine.match(DATE_RANGE_RE);
+    const nextDate = !BULLET_LINE_RE.test(nextLine) ? nextLine.match(DATE_RANGE_RE) : null;
 
     if (dateMatch || nextDate) {
       const period = (dateMatch?.[0] ?? nextDate?.[0] ?? '').trim();
       const head = line
         .replace(DATE_RANGE_RE, '')
-        .replace(/[|•·]+$/g, '')
+        .replace(/[|•·—–-]+$/g, '')
         .trim();
-      const parts = head.split(/\s+(?:@|at|\||–|-)\s+/i).map((p) => p.trim()).filter(Boolean);
+      const parts = head.split(/\s+(?:@|at|\||—|–|-)\s+/i).map((p) => p.trim()).filter(Boolean);
       const title = parts[0] || head || 'Software Engineer';
-      const organization =
-        parts[1] ||
-        (nextDate ? nextLine.replace(DATE_RANGE_RE, '').replace(/[|•·]+$/g, '').trim() : '') ||
-        'Organization';
-      const detailSource = expLines[i + (nextDate ? 2 : 1)] ?? '';
-      const detail = detailSource.replace(/^[•\-*▪]\s+/, '').slice(0, 140);
+
+      let organization = parts[1] || '';
+      if (!organization && nextDate) {
+        organization = nextLine
+          .replace(DATE_RANGE_RE, '')
+          .replace(/^[|•·—–\s-]+|[|•·—–\s-]+$/g, '')
+          .trim();
+      }
+      if (!organization) organization = 'Organization';
+
+      const detailStart = i + (nextDate ? 2 : 1);
+      const bullets: string[] = [];
+      for (let b = detailStart; b < expLines.length && bullets.length < 2; b += 1) {
+        const candidate = expLines[b];
+        if (!BULLET_LINE_RE.test(candidate)) break;
+        if (DATE_RANGE_RE.test(candidate)) break;
+        bullets.push(candidate.replace(BULLET_LINE_RE, '').trim());
+      }
+      const fallbackDetail =
+        bullets.length === 0 && expLines[detailStart] && !DATE_RANGE_RE.test(expLines[detailStart])
+          ? expLines[detailStart].replace(BULLET_LINE_RE, '').trim()
+          : '';
+      const detail = (bullets.join(' ') || fallbackDetail).slice(0, 140);
 
       if (title.length >= 2) {
         items.push({
@@ -444,20 +406,44 @@ function extractLocalJourney(expLines: string[], eduLines: string[]): JourneyIte
           detail,
         });
       }
+
+      // Advance past wrapped date line + bullets so nextLine is never re-parsed as a second job
+      if (nextDate) i += 1;
+      i += bullets.length;
     }
   }
 
   for (let i = 0; i < eduLines.length && items.length < 4; i += 1) {
     const line = eduLines[i];
-    if (/b\.?sc|b\.?s\.?|m\.?sc|m\.?s\.?|bachelor|master|university|institute|college/i.test(line)) {
-      const yearMatch = line.match(/\b(19|20)\d{2}\b/);
-      const period = line.match(DATE_RANGE_RE)?.[0] ?? yearMatch?.[0] ?? '';
-      const clean = line.replace(DATE_RANGE_RE, '').trim();
-      const parts = clean.split(/\s*(?:@|at|\||,|–|-)\s*/i).map((p) => p.trim()).filter(Boolean);
+    if (BULLET_LINE_RE.test(line)) continue;
+    if (/b\.?sc|b\.?s\.?|m\.?sc|m\.?s\.?|ph\.?d|bachelor|master|university|institute|college/i.test(line)) {
+      const nextLine = eduLines[i + 1] ?? '';
+      const nextHasOrgOrYear =
+        Boolean(nextLine) &&
+        !BULLET_LINE_RE.test(nextLine) &&
+        /university|institute|college|\b(19|20)\d{2}\b|gpa/i.test(nextLine);
+
+      const dateMatch = line.match(DATE_RANGE_RE) ?? (nextHasOrgOrYear ? nextLine.match(DATE_RANGE_RE) : null);
+      const yearMatch =
+        line.match(/\b(19|20)\d{2}\b/) ?? (nextHasOrgOrYear ? nextLine.match(/\b(19|20)\d{2}\b/) : null);
+      const period = (dateMatch?.[0] ?? yearMatch?.[0] ?? '').trim();
+
+      const clean = line.replace(DATE_RANGE_RE, '').replace(/\b(19|20)\d{2}\b/g, '').trim();
+      const parts = clean.split(/\s*(?:@|at|\||,|—|–|-)\s*/i).map((p) => p.trim()).filter(Boolean);
+
+      let organization = parts[1] || '';
+      if (!organization && nextHasOrgOrYear) {
+        organization = nextLine
+          .replace(DATE_RANGE_RE, '')
+          .replace(/\b(19|20)\d{2}\b/g, '')
+          .split(/\s*(?:\||·|,)\s*/)[0]
+          .trim();
+      }
+
       items.push({
         id: `cv-edu-${items.length + 1}`,
         title: (parts[0] || clean).slice(0, 72),
-        organization: (parts[1] || 'University').slice(0, 64),
+        organization: (organization || 'University').slice(0, 64),
         period,
         detail: '',
       });
@@ -476,25 +462,45 @@ function extractLocalProjects(
   const out: ProjectItem[] = [];
   for (let i = 0; i < projLines.length && out.length < 4; i += 1) {
     const line = projLines[i];
-    if (/^[•\-*▪]\s+/.test(line) && line.length > 65) continue;
-    const cleanHead = line.replace(/^[•\-*▪]\s+/, '').trim();
-    if (cleanHead.length < 3 || cleanHead.length > 90) continue;
+    // Never treat bullet detail lines as new project headers
+    if (BULLET_LINE_RE.test(line)) continue;
+    const cleanHead = line.trim();
+    if (cleanHead.length < 3 || cleanHead.length > 120) continue;
 
-    const splitTitle = cleanHead.split(/\s*(?:\||—|–|:)\s*/);
-    const name = splitTitle[0].replace(/https?:\/\/\S+/gi, '').trim().slice(0, 48);
+    // Parse Markdown link [Name](url) or bare URL on the header line
+    const mdLinkMatch = cleanHead.match(/\[([^\]]{2,56})\]\((https?:\/\/[^\s)]+)\)/i);
+    const bareUrlMatch = cleanHead.match(/https?:\/\/[^\s)]+/i);
+    const headerUrl = mdLinkMatch?.[2] ?? bareUrlMatch?.[0] ?? '';
+
+    const normalizedHead = cleanHead
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi, '$1')
+      .replace(/https?:\/\/\S+/gi, '')
+      .trim();
+
+    const splitTitle = normalizedHead.split(/\s*(?:\||—|–|:)\s*/);
+    const name = splitTitle[0].trim().slice(0, 48);
     if (!name || name.split(' ').length > 7) continue;
 
     const inlineRest = splitTitle.slice(1).join(' · ').trim();
-    const nextLine = projLines[i + 1] && /^[•\-*▪]/.test(projLines[i + 1])
-      ? projLines[i + 1].replace(/^[•\-*▪]\s+/, '').trim()
-      : inlineRest;
+    const bullets: string[] = [];
+    for (let b = i + 1; b < projLines.length && bullets.length < 2; b += 1) {
+      if (!BULLET_LINE_RE.test(projLines[b])) break;
+      bullets.push(projLines[b].replace(BULLET_LINE_RE, '').trim());
+    }
+    const descText = bullets.join(' ') || inlineRest || 'Featured project from resume.';
+
     const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '');
     const matchedUrl =
-      links.find((l) => l.toLowerCase().includes(slug) && /github\.com/i.test(l)) ?? '';
+      (headerUrl && /github\.com/i.test(headerUrl) ? headerUrl : '') ||
+      links.find((l) => slug.length >= 3 && l.toLowerCase().includes(slug) && /github\.com/i.test(l)) ||
+      '';
     const matchedDemo =
-      links.find((l) => l.toLowerCase().includes(slug) && !/github\.com/i.test(l)) ?? '';
+      (headerUrl && !/github\.com/i.test(headerUrl) ? headerUrl : '') ||
+      links.find((l) => slug.length >= 3 && l.toLowerCase().includes(slug) && !/github\.com/i.test(l)) ||
+      '';
+
     const stackHints = KNOWN_SKILLS.filter((s) =>
-      s.pattern.test(`${cleanHead} ${nextLine}`)
+      s.pattern.test(`${normalizedHead} ${descText}`)
     )
       .map((s) => s.label)
       .slice(0, 3);
@@ -502,12 +508,14 @@ function extractLocalProjects(
     out.push({
       id: `cv-proj-${out.length + 1}`,
       name,
-      description: (nextLine || 'Featured project from resume.').slice(0, 140),
+      description: descText.slice(0, 140),
       url: matchedUrl ? sanitizeHref(matchedUrl, { allowMailto: false }) : '',
       demoUrl: matchedDemo ? sanitizeHref(matchedDemo, { allowMailto: false }) : '',
       stack: (stackHints.length > 0 ? stackHints : skills.slice(0, 3)).join(' · '),
       category: 'PROJECT',
     });
+
+    i += bullets.length;
   }
   return out;
 }
@@ -556,12 +564,16 @@ function parseCVLocally(rawText: string, links: string[]): Omit<CVParseResult, '
     if (safeTw) patch.twitter = safeTw;
   }
 
-  // 4. Portfolio URL
+  // 4. Portfolio URL (prefer top header block; exclude social & academic paper domains)
+  const NON_PORTFOLIO_DOMAIN_RE =
+    /github\.com|linkedin\.com|twitter\.com|x\.com|facebook\.com|instagram\.com|doi\.org|arxiv\.org|springer\.com|ieee\.org|coursera\.org|udemy\.com|credly\.com/i;
+  const headerBlock = rawText.slice(0, 650);
+  const headerUrls = headerBlock.match(/https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:\/[^\s,)]*)?/gi) ?? [];
   const textUrls = rawText.match(/https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:\/[^\s,)]*)?/gi) ?? [];
   const allUrls = [...links.filter((l) => /^https?:\/\//i.test(l)), ...textUrls];
-  const portfolioUrl = allUrls.find(
-    (u) => !/github\.com|linkedin\.com|twitter\.com|x\.com|facebook\.com|instagram\.com|doi\.org/i.test(u)
-  );
+  const portfolioUrl =
+    headerUrls.find((u) => !NON_PORTFOLIO_DOMAIN_RE.test(u)) ??
+    allUrls.find((u) => !NON_PORTFOLIO_DOMAIN_RE.test(u));
   if (portfolioUrl) {
     const safePort = sanitizeHref(portfolioUrl.replace(/[.,;)]+$/, ''), { allowMailto: false });
     if (safePort) {
@@ -600,20 +612,18 @@ function parseCVLocally(rawText: string, links: string[]): Omit<CVParseResult, '
   }
 
   // 6. Location (e.g. Dhaka, Bangladesh or San Francisco, CA or Remote)
-  const locMatch = rawText
-    .slice(0, 600)
-    .match(/\b([A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+)?,\s*(?:[A-Z]{2}|[A-Z][a-zA-Z.'-]+))\b/);
+  const topSlice = rawText.slice(0, 750);
+  const locMatch = topSlice.match(
+    /\b([A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+)?,\s*(?:[A-Z]{2}|[A-Z][a-zA-Z.'-]+))\b/
+  );
   if (locMatch && !/university|college|institute/i.test(locMatch[1])) {
     patch.location = locMatch[1].trim();
+  } else if (/(?:^|[\s|·•])Remote\b/i.test(topSlice)) {
+    patch.location = 'Remote';
   }
 
   // 7. Skills (scan text stripped of URLs/emails so .net domains never false-positive)
-  const textWithoutUrls = rawText
-    .replace(/https?:\/\/\S+/gi, ' ')
-    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, ' ');
-  const foundSkills = KNOWN_SKILLS.filter((s) => s.pattern.test(textWithoutUrls)).map(
-    (s) => s.label
-  );
+  const foundSkills = extractSkillsFromText(rawText);
   if (foundSkills.length > 0) {
     patch.skills = foundSkills.slice(0, 20);
     patch.focusArea = foundSkills.slice(0, 4).join(', ');
@@ -666,6 +676,56 @@ function parseCVLocally(rawText: string, links: string[]): Omit<CVParseResult, '
   return { patch, extractedSummary };
 }
 
+/**
+ * Deterministic text-based CV parser entrypoint (usable in browser & unit tests).
+ */
+export function parseCVText(
+  rawText: string,
+  links: string[] = []
+): Omit<CVParseResult, 'source'> {
+  const inlineUrls = rawText.match(/https?:\/\/[^\s,)]+/gi) ?? [];
+  const mergedLinks = Array.from(new Set([...links, ...inlineUrls]));
+  return parseCVLocally(rawText, mergedLinks);
+}
+
+/**
+ * Merges deterministic local CV extraction with optional AI-enhanced extraction,
+ * preserving exact email/URLs and deduplicating combined skill lists.
+ */
+export function mergeAiAndLocalPatches(
+  local: Omit<CVParseResult, 'source'>,
+  ai: Omit<CVParseResult, 'source'>
+): CVParseResult {
+  const mergedSkills = dedupeSkillList(ai.patch.skills, local.patch.skills, 20);
+  const mergedPatch: Partial<ProfileData> = {
+    ...local.patch,
+    ...ai.patch,
+    email: ai.patch.email || local.patch.email,
+    username: ai.patch.username || local.patch.username,
+    linkedin: ai.patch.linkedin || local.patch.linkedin,
+    portfolio: ai.patch.portfolio || local.patch.portfolio,
+    twitter: ai.patch.twitter || local.patch.twitter,
+    skills: mergedSkills.length > 0 ? mergedSkills : local.patch.skills,
+    projects:
+      ai.patch.projects && ai.patch.projects.length > 0
+        ? ai.patch.projects
+        : local.patch.projects,
+    journey:
+      ai.patch.journey && ai.patch.journey.length > 0
+        ? ai.patch.journey
+        : local.patch.journey,
+  };
+
+  const summary =
+    ai.extractedSummary.length > 0 ? ai.extractedSummary : local.extractedSummary;
+
+  return {
+    patch: mergedPatch,
+    extractedSummary: summary,
+    source: 'ai',
+  };
+}
+
 function scrubSensitivePhoneNumbers(text: string): string {
   return text.replace(
     /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)\d{3}[\s.-]?\d{4}/g,
@@ -716,34 +776,7 @@ export async function parseCVFile(
   // Opt-in AI extraction via Cloudflare Worker (scrub phone numbers first)
   try {
     const ai = await parseCVWithAI(scrubSensitivePhoneNumbers(doc.text), doc.links);
-    const mergedPatch: Partial<ProfileData> = {
-      ...local.patch,
-      ...ai.patch,
-      email: ai.patch.email || local.patch.email,
-      username: ai.patch.username || local.patch.username,
-      linkedin: ai.patch.linkedin || local.patch.linkedin,
-      portfolio: ai.patch.portfolio || local.patch.portfolio,
-      twitter: ai.patch.twitter || local.patch.twitter,
-      skills:
-        ai.patch.skills && ai.patch.skills.length > 0 ? ai.patch.skills : local.patch.skills,
-      projects:
-        ai.patch.projects && ai.patch.projects.length > 0
-          ? ai.patch.projects
-          : local.patch.projects,
-      journey:
-        ai.patch.journey && ai.patch.journey.length > 0
-          ? ai.patch.journey
-          : local.patch.journey,
-    };
-
-    const summary =
-      ai.extractedSummary.length > 0 ? ai.extractedSummary : local.extractedSummary;
-
-    return {
-      patch: mergedPatch,
-      extractedSummary: summary,
-      source: 'ai',
-    };
+    return mergeAiAndLocalPatches(local, ai);
   } catch {
     return {
       ...local,
