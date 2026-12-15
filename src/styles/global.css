@@ -44,6 +44,11 @@ body {
   color: var(--rp-text);
 }
 
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--rp-accent);
+  outline-offset: 2px;
+}
+
 /* Smooth synchronized color crossfade while toggling Day <-> Night */
 html.rp-theme-switching *,
 html.rp-theme-switching *::before,
@@ -173,10 +178,26 @@ html[data-scrolling] .prism-card:not([data-keep-blur="true"]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   .animate-sheen,
   .flash-ray-1,
   .flash-ray-2,
   .flash-ray-3 {
     animation: none !important;
+  }
+
+  .animate-hud-rise {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: translate(-50%, 0) scale(1) !important;
+  }
+
+  html.rp-theme-switching *,
+  html.rp-theme-switching *::before,
+  html.rp-theme-switching *::after {
+    transition: none !important;
   }
 }
