@@ -355,6 +355,17 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       rafId = requestAnimationFrame(tick);
     };
 
+    const themeObserver = new MutationObserver(() => {
+      const nextDark = document.documentElement.classList.contains('dark');
+      isDarkRef.current = nextDark;
+      setIsDark(nextDark);
+      syncDayRaf();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
     const onCursorToggle = () => {
       prefEnabled = readPrefEnabled();
       const allow = prefEnabled && !reducedMotionQuery.matches;
