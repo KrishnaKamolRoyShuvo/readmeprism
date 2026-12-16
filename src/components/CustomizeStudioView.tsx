@@ -49,7 +49,6 @@ import {
 import { fetchGitHubProfile } from '../lib/github';
 import { parseCVFile } from '../lib/cvParser';
 import { formatFriendlyError } from '../lib/errorMessages';
-import { downloadReadmeZip } from '../lib/zipExport';
 import {
   clearStudioSessionData,
   createEmptyStudioState,
@@ -1080,6 +1079,7 @@ export default function CustomizeStudioView() {
   const handleDownloadZip = async () => {
     setExportingZip(true);
     try {
+      const { downloadReadmeZip } = await import('../lib/zipExport');
       await downloadReadmeZip(
         activeBundle,
         combinedProfile.username || 'developer',

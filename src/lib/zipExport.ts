@@ -1,10 +1,21 @@
 import JSZip from 'jszip';
 import type { GeneratedBundle } from './layoutTypes';
 import type { StudioSessionState } from './studioStore';
-import {
-  isExpressiveDisplayFont,
-  vectorizeBundleDisplayFonts,
-} from './svgFontVectorizer';
+
+const EXPRESSIVE_DISPLAY_FONT_IDS = new Set<string>([
+  'geometric-display',
+  'cyber-orbit',
+  'quantum-exo',
+  'neo-chakra',
+  'hyper-syne',
+  'aero-rajdhani',
+  'luxury-cinzel',
+  'royal-bodoni',
+  'signature-script',
+  'retro-arcade',
+  'art-deco',
+  'neon-righteous',
+]);
 
 export interface ExportableBundle extends GeneratedBundle {
   binaryAssets?: Record<string, Uint8Array>;
@@ -39,8 +50,9 @@ export async function createReadmeZip(
 
   let exportSvgAssets = bundle.assets || {};
   const fontId = studioState?.activeDocument?.typography?.fontId;
-  if (!options.skipFontVectorization && fontId && isExpressiveDisplayFont(fontId)) {
+  if (!options.skipFontVectorization && fontId && EXPRESSIVE_DISPLAY_FONT_IDS.has(fontId)) {
     try {
+      const { vectorizeBundleDisplayFonts } = await import('./svgFontVectorizer');
       exportSvgAssets = await vectorizeBundleDisplayFonts(exportSvgAssets, fontId);
     } catch {
       exportSvgAssets = bundle.assets || {};

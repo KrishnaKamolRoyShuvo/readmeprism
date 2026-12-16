@@ -20,7 +20,6 @@ import { loadMediaMap, type StoredMediaRecord } from '../lib/mediaStore';
 import { fetchGitHubProfile } from '../lib/github';
 import { parseCVFile } from '../lib/cvParser';
 import { formatFriendlyError } from '../lib/errorMessages';
-import { downloadReadmeZip } from '../lib/zipExport';
 import {
   createEmptyStudioState,
   hasLayoutCustomizations,
@@ -279,6 +278,7 @@ export default function TemplatePreviewView() {
     setExportingZip(true);
     setExportError(null);
     try {
+      const { downloadReadmeZip } = await import('../lib/zipExport');
       await downloadReadmeZip(
         activeBundle,
         combinedProfile.username || 'developer',
