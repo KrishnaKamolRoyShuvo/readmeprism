@@ -1,7 +1,7 @@
 import {
   buildSkillBadgeUrl,
   categorizeSkillsForBlueprint,
-} from '../blueprintEngine';
+} from '../skillBadges';
 import { getBrandIconMeta } from '../brandIcons';
 import type { ProjectItem } from '../types';
 import type { StudioPalette } from '../layoutTypes';
