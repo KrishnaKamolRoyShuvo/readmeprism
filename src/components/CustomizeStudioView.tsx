@@ -47,7 +47,6 @@ import {
   type StoredMediaRecord,
 } from '../lib/mediaStore';
 import { fetchGitHubProfile } from '../lib/github';
-import { parseCVFile } from '../lib/cvParser';
 import { formatFriendlyError } from '../lib/errorMessages';
 import {
   clearStudioSessionData,
@@ -957,6 +956,7 @@ export default function CustomizeStudioView() {
     setCvLoading(true);
     setCvMsg(null);
     try {
+      const { parseCVFile } = await import('../lib/cvParser');
       const parsed = await parseCVFile(file, {
         useAI: Boolean(studio.aiCvEnhancementEnabled),
       });

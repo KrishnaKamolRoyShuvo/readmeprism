@@ -30,7 +30,6 @@ import {
   searchGitHubSuggestions,
   type GitHubUserSuggestion,
 } from '../lib/github';
-import { parseCVFile } from '../lib/cvParser';
 import { formatFriendlyError } from '../lib/errorMessages';
 import {
   createEmptyStudioState,
@@ -192,6 +191,7 @@ export default function LandingStudioHub() {
     setCvLoading(true);
     setCvFeedback(null);
     try {
+      const { parseCVFile } = await import('../lib/cvParser');
       const parsed = await parseCVFile(file, {
         useAI: Boolean(studio.aiCvEnhancementEnabled),
       });
