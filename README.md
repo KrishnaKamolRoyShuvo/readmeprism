@@ -1,43 +1,64 @@
-# Astro Starter Kit: Minimal
+# ReadmePrism
+
+Free, privacy-first GitHub Profile README studio that turns your GitHub username or a local PDF/DOCX/TXT/MD resume into a clean `README.md` and self-hosted animated SVG asset pack.
+
+**Live App:** https://krishnakamolroyshuvo.github.io/readmeprism/
+
+---
+
+## Quick Start
 
 ```sh
-npm create astro@latest -- --template minimal
+npm install
+npm run dev       # Local dev server at http://localhost:4321/readmeprism/
+npm run build     # Production static build to ./dist/
+npm run preview   # Preview production build locally
+npx astro check   # TypeScript & Astro diagnostics
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Requires **Node.js >= 22.23.4**.
 
-## 🚀 Project Structure
+---
 
-Inside of your Astro project, you'll see the following folders and files:
+## Core Capabilities
+
+- **54 Animated Designs & 80+ Variants:** Unique SVG layouts across 9 categories (`Bento & Spatial`, `Terminal & IDE`, `Cyber & Sci-Fi HUD`, `Pixel & Creative`, `Editorial & Brutalist`, `Data & Telemetry`, `Minimal & Luxury`, `Role-Specific`, `Physical Artifacts`), paired with 16 architectural card chromes and 20 pure-SVG border effects.
+- **Live GitHub GraphQL Telemetry:** Fetches public bio, avatar, top repositories, star counts, live demo URLs, 52-week contribution heatmap, active streaks, and byte-weighted language stats with zero login required.
+- **Local-First CV / Resume Parser:** Extracts name, links, email, skills, projects, experience, and education from `.pdf`, `.docx`, `.txt`, and `.md` files directly in the browser (`PDF.js` + `Mammoth`), with an optional opt-in AI refinement toggle.
+- **Interactive Media Cropper & IndexedDB Vault:** Upload photos, SVGs, or animated GIFs locally, adjust zoom, pan, and aspect ratio, and place media in the hero or paired beside any section.
+- **Dual-Theme `<picture>` ZIP Export & Live Bundle Inspector:** Packages `README.md`, `HOW-TO-UPLOAD.md`, `readmeprism-config.json`, and self-hosted Dark/Light SVGs into a downloadable ZIP with pre-export file inspection and GitHub Camo byte-size validation. Zero visible watermarks.
+
+---
+
+## Tech Stack & Architecture
+
+- **Framework:** Astro 7 (static output), React 19, Tailwind CSS v4, TypeScript
+- **SVG & Export:** Pure CSS `@keyframes` inside self-hosted SVGs; `JSZip` and `opentype.js` display-font vectorization lazy-loaded on export
+- **CV Parsing:** `pdfjs-dist` and `mammoth` lazy-loaded on file upload
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+src/
+├── components/
+│   ├── bento/          # Translucent glass Bento template gallery
+│   ├── media/          # Interactive media crop & placement preview
+│   ├── CustomizeStudioView.tsx
+│   ├── LandingStudioHub.tsx
+│   ├── TemplateGalleryView.tsx
+│   └── TemplatePreviewView.tsx
+├── lib/
+│   ├── templates/      # 54 template definitions across 9 category packs
+│   ├── widgets/        # Pure-SVG widget renderers, card chromes & motion shaders
+│   ├── bundleInspector.ts
+│   ├── cvParser.ts
+│   ├── github.ts
+│   ├── layoutCompiler.ts
+│   └── zipExport.ts
+└── pages/              # Astro static routes (/, /templates/, /preview/, /customize/, /cv-to-github-readme/, /guide/)
+tests/                  # Unit & integrity test suites (cvParser, bundleIntegrity)
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+---
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Author
 
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Built by [Krishna Kamol Roy Shuvo](https://github.com/KrishnaKamolRoyShuvo).
