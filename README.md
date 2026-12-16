@@ -11,9 +11,10 @@ Free, privacy-first GitHub Profile README studio that turns your GitHub username
 ```sh
 npm install
 npm run dev       # Local dev server at http://localhost:4321/readmeprism/
+npm test          # Run automated unit & 54-template integrity suite
+npm run verify    # Typecheck + tests + production build
 npm run build     # Production static build to ./dist/
 npm run preview   # Preview production build locally
-npx astro check   # TypeScript & Astro diagnostics
 ```
 
 Requires **Node.js >= 22.23.4**.

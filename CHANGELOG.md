@@ -1,0 +1,16 @@
+# Changelog
+
+All notable releases for ReadmePrism are documented here.
+
+## [1.0.0] - 2026-12-17
+
+### Added
+- **54 Unique Animated Templates & 80+ Variants:** Complete catalog across 9 categories (`Bento & Spatial`, `Terminal & IDE`, `Cyber & Sci-Fi HUD`, `Pixel & Creative`, `Editorial & Brutalist`, `Data & Telemetry`, `Minimal & Luxury`, `Role-Specific`, `Physical Artifacts`), paired with 16 architectural card chromes, 20 pure-SVG border animations, and a translucent glass Bento gallery.
+- **Interactive Media Cropper & Placement Studio:** Non-destructive zoom, pan, aspect-ratio, and rounded-corner controls for custom photos, SVGs, and animated GIFs stored in local IndexedDB, with direct hero or side-by-side section placement.
+- **Hardened Local & AI CV Parser:** Structured extraction for `.pdf`, `.docx`, `.txt`, and `.md` resumes with wrapped-date deduplication, project-bullet attachment, two-column PDF reconstruction, and opt-in AI refinement.
+- **Live Bundle File Inspector & GitHub Camo Validator:** Pre-export modal inspecting `README.md`, `HOW-TO-UPLOAD.md`, `readmeprism-config.json`, and every Dark/Light `<picture>` SVG asset against GitHub's 5 MB Camo proxy ceiling.
+- **Automated Test Suite & CI Gate:** Zero-dependency Vite SSR test runner (`npm test`, `npm run verify`) covering all 54 templates, ZIP export roundtrips, CV parsing fixtures, URL/SVG sanitization, WCAG color contrast, and Bento grid partitioning, enforced before GitHub Pages deploys.
+
+### Improved
+- **Accessibility & Cross-Device Support:** Keyboard `Skip to main content` link, global `:focus-visible` outlines, full `prefers-reduced-motion` support, mobile navigation drawer ARIA & `Escape` dismiss, hybrid touch/pen cursor guards, and 100% labeled form controls across all 6 routes and 5 studio tabs.
+- **Bundle & SEO:** Removed ~7,400 lines of unused legacy code, lazy-loaded `jszip`, `opentype.js`, `pdfjs-dist`, and `mammoth` (`clipboard` chunk reduced from 252 KB to 12 KB), added a `1200x630` Open Graph card (`public/og-card.png`), and updated structured metadata and `README.md`.
