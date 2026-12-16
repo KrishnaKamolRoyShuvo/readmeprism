@@ -19,7 +19,7 @@ import {
   resolveSurfacePalette,
   type WidgetRenderOutput,
 } from './widgets';
-import type { GeneratedBundle } from './svgEngine';
+import type { GeneratedBundle } from './layoutTypes';
 import { sanitizeHref } from './sanitize';
 
 export interface CompiledSlotPreview {

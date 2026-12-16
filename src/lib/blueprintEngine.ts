@@ -7,7 +7,7 @@ import {
   type ProfileData,
   type ProjectItem,
 } from './types';
-import type { GeneratedBundle } from './svgEngine';
+import type { GeneratedBundle } from './layoutTypes';
 import { getGreetingFirstName } from './brandIcons';
 
 export interface SkillBadgeSpec {

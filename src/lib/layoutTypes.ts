@@ -625,3 +625,8 @@ export function removeWidgetById(rows: LayoutRow[], widgetId: string): LayoutRow
   }
   return next;
 }
+
+export interface GeneratedBundle {
+  readmeMarkdown: string;
+  assets: Record<string, string>;
+}

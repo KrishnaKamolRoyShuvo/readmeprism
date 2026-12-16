@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import type { GeneratedBundle } from './svgEngine';
+import type { GeneratedBundle } from './layoutTypes';
 import type { StudioSessionState } from './studioStore';
 import {
   isExpressiveDisplayFont,
