@@ -9,7 +9,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "check": "astro check",
+    "test": "node tests/run-tests.mjs",
+    "verify": "npm run check && npm test && npm run build"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
