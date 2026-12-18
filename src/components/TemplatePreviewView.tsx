@@ -34,6 +34,7 @@ import {
 import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview';
 import { BundleInspectorModal } from './BundleInspectorModal';
 import { copyTextToClipboard } from '../lib/clipboard';
+import { DEFAULT_AUTO_REFRESH } from '../lib/autoRefresh';
 
 type PreviewCompareMode = 'single' | 'compare-cv' | 'compare-design';
 
@@ -595,6 +596,31 @@ export default function TemplatePreviewView() {
             >
               GitHub &lt;img&gt; Check
             </button>
+            <button
+              type="button"
+              aria-pressed={studio.autoRefresh?.enabled ?? DEFAULT_AUTO_REFRESH.enabled}
+              onClick={() => {
+                const current = studio.autoRefresh ?? DEFAULT_AUTO_REFRESH;
+                const next = updateStudioState((prev) => ({
+                  ...prev,
+                  autoRefresh: {
+                    ...(prev.autoRefresh ?? DEFAULT_AUTO_REFRESH),
+                    enabled: !current.enabled,
+                  },
+                }));
+                setStudio(next);
+              }}
+              title="Include scheduled GitHub Actions workflow in ZIP export"
+              className={`px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition ${
+                (studio.autoRefresh?.enabled ?? DEFAULT_AUTO_REFRESH.enabled)
+                  ? 'bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] border-[#6366F1]/40'
+                  : 'border-[#D0D7DE] dark:border-[#30363D] text-[#656D76] dark:text-[#8B949E]'
+              }`}
+            >
+              {(studio.autoRefresh?.enabled ?? DEFAULT_AUTO_REFRESH.enabled)
+                ? `Auto-Refresh: ${(studio.autoRefresh?.schedule ?? DEFAULT_AUTO_REFRESH.schedule) === 'twice-daily' ? '12h' : (studio.autoRefresh?.schedule ?? DEFAULT_AUTO_REFRESH.schedule) === 'weekly' ? 'Weekly' : 'Daily'}`
+                : 'Auto-Refresh: Off'}
+            </button>
             <span>
               {activeBundle.stats.rowCount} rows · {activeBundle.stats.svgCount} animated SVGs
               {activeBundle.stats.mediaCount > 0
@@ -762,6 +788,7 @@ export default function TemplatePreviewView() {
         bundle={activeBundle}
         mediaMap={mediaMap}
         expectDualTheme={activeDoc.exportDualTheme}
+        autoRefresh={studio.autoRefresh}
         exportingZip={exportingZip}
         onDownloadZip={handleDownloadZip}
       />
