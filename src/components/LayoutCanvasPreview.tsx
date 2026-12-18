@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type {
   CompiledLayoutBundle,
   CompiledRowPreview,
@@ -53,6 +53,11 @@ export interface LayoutCanvasPreviewProps {
   onCycleRatio?: (rowId: string) => void;
   onUnpairRow?: (rowId: string) => void;
   onMoveRow?: (rowId: string, direction: 'up' | 'down') => void;
+  onDropRow?: (
+    sourceRowId: string,
+    targetRowId: string,
+    mode: 'above' | 'below' | 'pair'
+  ) => void;
   onRemoveWidget?: (widgetId: string) => void;
 }
 
@@ -490,11 +495,17 @@ export default function LayoutCanvasPreview({
   onCycleRatio,
   onUnpairRow,
   onMoveRow,
+  onDropRow,
   onRemoveWidget,
 }: LayoutCanvasPreviewProps) {
   const { palette, surfaceMode, typography } = doc;
   const rawScopeId = useId();
   const scopePrefix = `s${rawScopeId.replace(/[^a-zA-Z0-9_-]/g, '') || 'rp'}`;
+  const [draggedRowId, setDraggedRowId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    rowId: string;
+    mode: 'above' | 'below' | 'pair';
+  } | null>(null);
   const mediaLookup = buildMediaPathLookup(mediaMap);
   const gapPx = compact
     ? Math.max(6, Math.round((typography.sectionGap || 16) * 0.55))
@@ -642,12 +653,97 @@ export default function LayoutCanvasPreview({
             const { row, slots } = compiledRow;
             const isSplit = slots.length === 2;
             const gridClass = getRowGridClass(row.layout, slots.length);
+            const canDrag = editable && Boolean(onDropRow);
+            const isDraggingThis = draggedRowId === row.id;
+            const activeDrop =
+              dropTarget && dropTarget.rowId === row.id ? dropTarget.mode : null;
+            const draggedRow = draggedRowId
+              ? bundle.renderedRows.find((r) => r.row.id === draggedRowId)?.row
+              : undefined;
+            const canPairDrop =
+              !isSplit &&
+              Boolean(draggedRow && draggedRow.id !== row.id && draggedRow.slots.length === 1);
 
             return (
-              <div key={row.id} className="group/row relative">
+              <div
+                key={row.id}
+                onDragOver={(e) => {
+                  if (!canDrag || !draggedRowId || draggedRowId === row.id) return;
+                  e.preventDefault();
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const relY = (e.clientY - rect.top) / Math.max(1, rect.height);
+                  const mode: 'above' | 'below' | 'pair' =
+                    canPairDrop && relY > 0.28 && relY < 0.72
+                      ? 'pair'
+                      : relY < 0.5
+                        ? 'above'
+                        : 'below';
+                  if (dropTarget?.rowId !== row.id || dropTarget.mode !== mode) {
+                    setDropTarget({ rowId: row.id, mode });
+                  }
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setDropTarget((prev) => (prev?.rowId === row.id ? null : prev));
+                  }
+                }}
+                onDrop={(e) => {
+                  if (!canDrag || !onDropRow) return;
+                  e.preventDefault();
+                  const srcId = draggedRowId || e.dataTransfer.getData('text/plain');
+                  const mode = activeDrop ?? 'below';
+                  setDraggedRowId(null);
+                  setDropTarget(null);
+                  if (srcId && srcId !== row.id) {
+                    onDropRow(srcId, row.id, mode);
+                  }
+                }}
+                className={`group/row relative transition-opacity ${
+                  isDraggingThis ? 'opacity-45' : ''
+                }`}
+              >
+                {activeDrop === 'above' && (
+                  <div className="absolute -top-2 left-0 right-0 z-20 h-1 rounded-full bg-[#6366F1] shadow-[0_0_10px_#6366F1]" />
+                )}
+                {activeDrop === 'below' && (
+                  <div className="absolute -bottom-2 left-0 right-0 z-20 h-1 rounded-full bg-[#6366F1] shadow-[0_0_10px_#6366F1]" />
+                )}
+                {activeDrop === 'pair' && (
+                  <div className="pointer-events-none absolute inset-0 z-20 rounded-xl border-2 border-dashed border-emerald-500 bg-emerald-500/10 flex items-center justify-center">
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-lg">
+                      Drop to pair 50 / 50
+                    </span>
+                  </div>
+                )}
                 {editable && (
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     <div className="flex items-center gap-1.5">
+                      {canDrag && (
+                        <button
+                          type="button"
+                          draggable
+                          data-drag-row={row.id}
+                          aria-label={`Drag Row ${rowIndex + 1} to reorder or pair`}
+                          title="Drag to reorder above/below, or drop onto the center of another single-widget row to pair 50/50"
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData('text/plain', row.id);
+                            e.dataTransfer.effectAllowed = 'move';
+                            setDraggedRowId(row.id);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedRowId(null);
+                            setDropTarget(null);
+                          }}
+                          className="px-1.5 py-0.5 rounded-md font-mono cursor-grab active:cursor-grabbing hover:opacity-90"
+                          style={{
+                            backgroundColor: palette.cardBg,
+                            border: `1px solid ${palette.border}`,
+                            color: palette.muted,
+                          }}
+                        >
+                          ⠿
+                        </button>
+                      )}
                       <span
                         className="px-2 py-0.5 rounded-md font-mono font-semibold"
                         style={{
