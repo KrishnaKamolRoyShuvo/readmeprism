@@ -16,6 +16,11 @@ import {
   type WidgetType,
 } from './layoutTypes';
 import { sanitizeHref, sanitizePalette } from './sanitize';
+import {
+  DEFAULT_AUTO_REFRESH,
+  sanitizeAutoRefreshConfig,
+  type AutoRefreshConfig,
+} from './autoRefresh';
 
 export interface CvMergeToggles {
   bio: boolean;
@@ -67,6 +72,8 @@ export interface StudioSessionState {
   baseDocument: LayoutDocument | null;
   /** Opt-in flag for AI-enhanced CV parsing (local-only is default) */
   aiCvEnhancementEnabled?: boolean;
+  /** Scheduled GitHub Actions auto-refresh configuration */
+  autoRefresh?: AutoRefreshConfig;
   /** Live customized LayoutDocument */
   activeDocument: LayoutDocument | null;
   updatedAt: number;
@@ -90,7 +97,11 @@ export const DEFAULT_CV_TOGGLES: CvMergeToggles = {
  * Builds a base-aware URL that respects Astro's `base: '/readmeprism'` and `trailingSlash: 'always'`.
  */
 export function studioUrl(path: string, query?: Record<string, string | undefined>): string {
-  const rawBase = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+  const envBase =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.BASE_URL
+      : undefined;
+  const rawBase = (envBase || '/').replace(/\/+$/, '');
   const cleanPath = path.replace(/^\/+/, '').replace(/\/+$/, '');
   const baseHref = cleanPath ? `${rawBase}/${cleanPath}/` : `${rawBase}/`;
 
@@ -120,6 +131,7 @@ export function createEmptyStudioState(): StudioSessionState {
     selectedTemplateId: 'bento-obsidian-prism',
     baseDocument: null,
     activeDocument: null,
+    autoRefresh: { ...DEFAULT_AUTO_REFRESH },
     updatedAt: Date.now(),
   };
 }
@@ -269,6 +281,7 @@ export function migrateStudioState(raw: unknown): StudioSessionState {
     },
     baseDocument: sanitizeLayoutDocument(parsed.baseDocument),
     activeDocument: sanitizeLayoutDocument(parsed.activeDocument),
+    autoRefresh: sanitizeAutoRefreshConfig(parsed.autoRefresh),
   };
 }
 
