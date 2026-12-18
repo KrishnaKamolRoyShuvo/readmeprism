@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   STUDIO_TEMPLATES,
   TEMPLATE_CATEGORY_META,
+  filterStudioTemplates,
 } from '../src/lib/studioTemplates';
 import { buildBentoBlocks } from '../src/components/bento/bentoLayout';
 import {
@@ -110,4 +111,25 @@ test('categorizeSkillsForBlueprint and buildSkillBadgeUrl group real skills accu
     });
     assert.ok(url.startsWith('https://img.shields.io/badge/'));
   }
+});
+
+test('filterStudioTemplates filters accurately by density, animationLevel, category, and query', () => {
+  const compact = filterStudioTemplates({ density: 'compact' });
+  const balanced = filterStudioTemplates({ density: 'balanced' });
+  const portfolio = filterStudioTemplates({ density: 'portfolio' });
+
+  assert.equal(compact.length + balanced.length + portfolio.length, 54);
+  assert.ok(compact.every((t) => t.density === 'compact'));
+  assert.ok(balanced.every((t) => t.density === 'balanced'));
+  assert.ok(portfolio.every((t) => t.density === 'portfolio'));
+
+  const allDensity = filterStudioTemplates({ density: 'all' });
+  assert.equal(allDensity.length, 54);
+
+  const vividBento = filterStudioTemplates({ category: 'bento', animationLevel: 'vivid' });
+  assert.ok(vividBento.length > 0);
+  assert.ok(vividBento.every((t) => t.category === 'bento' && t.animationLevel === 'vivid'));
+
+  const radarHits = filterStudioTemplates({ query: 'radar' });
+  assert.ok(radarHits.length > 0);
 });
