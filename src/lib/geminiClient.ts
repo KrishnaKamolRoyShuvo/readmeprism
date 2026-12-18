@@ -1,4 +1,11 @@
 import type { JourneyItem, ProfileData, ProjectItem } from './types';
+import {
+  analyzeScreenshotLocallyToLayout,
+  compressScreenshotForVision,
+  mapVisionPayloadToLayoutDocument,
+  type ClonedLayoutResult,
+  type RawVisionLayoutPayload,
+} from './screenshotLayoutCloner';
 
 const DEFAULT_WORKER_URL = 'https://readmeprism-ai.kk-roy-shuvo.workers.dev/';
 
@@ -21,7 +28,7 @@ function cleanUrl(val: unknown): string {
 }
 
 async function postWorker<T>(
-  action: 'parse-cv',
+  action: 'parse-cv' | 'analyze-screenshot',
   payload: Record<string, unknown>,
   timeoutMs = 24000
 ): Promise<T> {
@@ -214,4 +221,46 @@ export async function parseCVWithAI(
   }
 
   return { patch, extractedSummary };
+}
+
+/**
+ * Analyzes an uploaded profile/portfolio screenshot via Cloudflare Worker Vision AI
+ * and maps it into a validated LayoutDocument, automatically falling back to local
+ * browser canvas palette extraction if the Worker is offline or rate-limited.
+ */
+export async function cloneLayoutFromScreenshot(
+  file: File
+): Promise<ClonedLayoutResult> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Please upload a PNG, JPG, or WEBP screenshot.');
+  }
+
+  try {
+    const { imageBase64, mimeType } = await compressScreenshotForVision(file);
+    const data = await postWorker<RawVisionLayoutPayload>(
+      'analyze-screenshot',
+      { imageBase64, mimeType },
+      20000
+    );
+
+    const mappedDoc = mapVisionPayloadToLayoutDocument(data);
+    return {
+      document: mappedDoc,
+      source: 'ai',
+      surfaceMode: mappedDoc.surfaceMode,
+      detectedPalette: {
+        canvasBg: mappedDoc.palette.canvasBg,
+        cardBg: mappedDoc.palette.cardBg,
+        primary: mappedDoc.palette.primary,
+        accent: mappedDoc.palette.accent,
+      },
+      summary: `Cloned ${mappedDoc.surfaceMode}-mode layout (${mappedDoc.rows.length} rows) with AI Vision.`,
+    };
+  } catch {
+    const localResult = await analyzeScreenshotLocallyToLayout(file);
+    return {
+      ...localResult,
+      summary: 'Extracted palette & layout locally in your browser (AI Vision temporarily unavailable).',
+    };
+  }
 }
