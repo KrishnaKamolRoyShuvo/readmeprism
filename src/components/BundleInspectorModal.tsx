@@ -6,6 +6,7 @@ import {
 } from '../lib/bundleInspector';
 import type { CompiledLayoutBundle } from '../lib/layoutCompiler';
 import type { StoredMediaRecord } from '../lib/mediaStore';
+import { AUTO_REFRESH_LABELS, type AutoRefreshConfig } from '../lib/autoRefresh';
 
 export interface BundleInspectorModalProps {
   open: boolean;
@@ -13,6 +14,7 @@ export interface BundleInspectorModalProps {
   bundle: CompiledLayoutBundle;
   mediaMap?: Record<string, StoredMediaRecord>;
   expectDualTheme?: boolean;
+  autoRefresh?: AutoRefreshConfig;
   exportingZip?: boolean;
   onDownloadZip: () => void;
 }
@@ -38,6 +40,14 @@ const KIND_BADGES: Record<BundleFileEntry['kind'], { label: string; cls: string 
     label: 'GUIDE',
     cls: 'bg-neutral-500/15 text-[#57606A] dark:text-[#8B949E]',
   },
+  workflow: {
+    label: 'YML',
+    cls: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+  },
+  script: {
+    label: 'MJS',
+    cls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300',
+  },
 };
 
 export function BundleInspectorModal({
@@ -46,6 +56,7 @@ export function BundleInspectorModal({
   bundle,
   mediaMap = {},
   expectDualTheme = false,
+  autoRefresh,
   exportingZip = false,
   onDownloadZip,
 }: BundleInspectorModalProps) {
@@ -59,8 +70,8 @@ export function BundleInspectorModal({
   }, [open, onClose]);
 
   const inspection = useMemo(
-    () => inspectCompiledBundle(bundle, mediaMap, true),
-    [bundle, mediaMap]
+    () => inspectCompiledBundle(bundle, mediaMap, true, autoRefresh),
+    [bundle, mediaMap, autoRefresh]
   );
 
   const validation = useMemo(
@@ -110,6 +121,11 @@ export function BundleInspectorModal({
               {inspection.isDualTheme && (
                 <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/30">
                   Dual-Theme &lt;picture&gt;
+                </span>
+              )}
+              {inspection.hasAutoRefresh && inspection.autoRefreshSchedule && (
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] border border-[#6366F1]/30">
+                  Auto-Refresh · {AUTO_REFRESH_LABELS[inspection.autoRefreshSchedule]}
                 </span>
               )}
             </div>

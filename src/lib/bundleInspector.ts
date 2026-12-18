@@ -1,11 +1,18 @@
 import type { CompiledLayoutBundle } from './layoutCompiler';
 import type { StoredMediaRecord } from './mediaStore';
+import {
+  AUTO_REFRESH_SCRIPT_PATH,
+  AUTO_REFRESH_WORKFLOW_PATH,
+  sanitizeAutoRefreshConfig,
+  type AutoRefreshConfig,
+  type AutoRefreshSchedule,
+} from './autoRefresh';
 
 export type CamoSafetyLevel = 'safe' | 'advisory' | 'risk';
 
 export interface BundleFileEntry {
   path: string;
-  kind: 'markdown' | 'svg' | 'media' | 'config' | 'guide';
+  kind: 'markdown' | 'svg' | 'media' | 'config' | 'guide' | 'workflow' | 'script';
   sizeBytes: number;
   sizeLabel: string;
   camoStatus: CamoSafetyLevel;
@@ -19,6 +26,8 @@ export interface BundleInspectionReport {
   mediaCount: number;
   largestAssetBytes: number;
   isDualTheme: boolean;
+  hasAutoRefresh: boolean;
+  autoRefreshSchedule?: AutoRefreshSchedule;
   overallCamo: CamoSafetyLevel;
 }
 
@@ -65,7 +74,8 @@ export type InspectableBundle = Pick<CompiledLayoutBundle, 'readmeMarkdown' | 'a
 export function inspectCompiledBundle(
   bundle: InspectableBundle,
   _mediaMap: Record<string, StoredMediaRecord> = {},
-  includeStudioConfig = true
+  includeStudioConfig = true,
+  autoRefreshConfig?: AutoRefreshConfig | null
 ): BundleInspectionReport {
   const files: BundleFileEntry[] = [];
   const readmeBytes = measureUtf8Bytes(bundle.readmeMarkdown || '');
@@ -136,6 +146,32 @@ export function inspectCompiledBundle(
     camoStatus: 'safe',
   });
 
+  const resolvedRefresh = autoRefreshConfig
+    ? sanitizeAutoRefreshConfig(autoRefreshConfig)
+    : null;
+  const hasAutoRefresh = Boolean(resolvedRefresh?.enabled);
+  if (hasAutoRefresh && resolvedRefresh) {
+    const estWorkflowBytes = 1200;
+    const estScriptBytes = 327 * 1024;
+    totalBytes += estWorkflowBytes + estScriptBytes;
+    files.push(
+      {
+        path: AUTO_REFRESH_WORKFLOW_PATH,
+        kind: 'workflow',
+        sizeBytes: estWorkflowBytes,
+        sizeLabel: '~1 KB',
+        camoStatus: 'safe',
+      },
+      {
+        path: AUTO_REFRESH_SCRIPT_PATH,
+        kind: 'script',
+        sizeBytes: estScriptBytes,
+        sizeLabel: '~327 KB',
+        camoStatus: 'safe',
+      }
+    );
+  }
+
   const isDualTheme =
     (bundle.readmeMarkdown.includes('prefers-color-scheme: dark') &&
       bundle.readmeMarkdown.includes('prefers-color-scheme: light')) ||
@@ -150,6 +186,8 @@ export function inspectCompiledBundle(
     mediaCount,
     largestAssetBytes,
     isDualTheme,
+    hasAutoRefresh,
+    autoRefreshSchedule: hasAutoRefresh ? resolvedRefresh?.schedule : undefined,
     overallCamo: classifyCamoSafety(largestAssetBytes),
   };
 }
