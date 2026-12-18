@@ -35,7 +35,8 @@ export function sanitizeBranchName(raw?: string): string {
     .trim()
     .replace(/[^a-zA-Z0-9._/-]/g, '')
     .replace(/\.{2,}/g, '.')
-    .replace(/^[-/]+|\/+$/g, '')
+    .replace(/\/{2,}/g, '/')
+    .replace(/^[.\-/]+|[.\-/]+$/g, '')
     .slice(0, 64);
   return cleaned || 'main';
 }

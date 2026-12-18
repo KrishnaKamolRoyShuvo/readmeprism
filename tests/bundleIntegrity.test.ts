@@ -91,4 +91,13 @@ test('inspectCompiledBundle reports accurate file entries, SVG count, and Camo s
   assert.ok(inspection.totalBytes > 1000);
   assert.equal(inspection.files[0].path, 'README.md');
   assert.equal(inspection.files[inspection.files.length - 1].path, 'HOW-TO-UPLOAD.md');
+
+  const withRefresh = inspectCompiledBundle(bundle, {}, true, {
+    enabled: true,
+    schedule: 'daily',
+    commitBranch: 'main',
+  });
+  assert.equal(withRefresh.hasAutoRefresh, true);
+  assert.ok(withRefresh.files.some((f) => f.kind === 'workflow'));
+  assert.ok(withRefresh.files.some((f) => f.kind === 'script'));
 });
