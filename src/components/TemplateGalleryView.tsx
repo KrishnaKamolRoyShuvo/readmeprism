@@ -26,13 +26,14 @@ export default function TemplateGalleryView() {
   const [studio, setStudio] = useState<StudioSessionState | null>(null);
   const [category, setCategory] = useState<StudioTemplateCategory | 'all'>('all');
   const [animationFilter, setAnimationFilter] = useState<'all' | 'vivid' | 'subtle'>('all');
+  const [densityFilter, setDensityFilter] = useState<'all' | 'compact' | 'balanced' | 'portfolio'>('all');
   const [surfaceFilter, setSurfaceFilter] = useState<'all' | 'dark' | 'light'>('all');
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(16);
 
   useEffect(() => {
     setVisibleCount(16);
-  }, [category, animationFilter, surfaceFilter, query]);
+  }, [category, animationFilter, densityFilter, surfaceFilter, query]);
 
   const [ghInput, setGhInput] = useState('');
   const [ghLoading, setGhLoading] = useState(false);
@@ -57,11 +58,12 @@ export default function TemplateGalleryView() {
     return filterStudioTemplates({
       category,
       animationLevel: animationFilter,
+      density: densityFilter,
       query,
     }).filter((tpl) =>
       surfaceFilter === 'all' ? true : tpl.document.surfaceMode === surfaceFilter
     );
-  }, [category, animationFilter, surfaceFilter, query]);
+  }, [category, animationFilter, densityFilter, surfaceFilter, query]);
 
   const visibleTemplates = useMemo(
     () => filteredTemplates.slice(0, visibleCount),
@@ -248,6 +250,27 @@ export default function TemplateGalleryView() {
                   </button>
                 ))}
               </div>
+              <div
+                role="group"
+                aria-label="Filter by layout density"
+                className="inline-flex rounded-xl border border-[#D0D7DE] dark:border-[#30363D] overflow-hidden"
+              >
+                {(['all', 'compact', 'balanced', 'portfolio'] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={densityFilter === d}
+                    onClick={() => setDensityFilter(d)}
+                    className={`px-2.5 py-1.5 text-[11px] font-semibold capitalize cursor-pointer transition ${
+                      densityFilter === d
+                        ? 'bg-[#6366F1] text-white'
+                        : 'bg-transparent text-[#57606A] dark:text-[#8B949E] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]'
+                    }`}
+                  >
+                    {d === 'all' ? 'All Density' : d}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -264,6 +287,7 @@ export default function TemplateGalleryView() {
             onClick={() => {
               setCategory('all');
               setAnimationFilter('all');
+              setDensityFilter('all');
               setSurfaceFilter('all');
               setQuery('');
             }}
