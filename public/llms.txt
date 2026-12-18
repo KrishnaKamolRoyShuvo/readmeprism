@@ -20,5 +20,7 @@
 - GitHub README Guide: https://krishnakamolroyshuvo.github.io/readmeprism/guide/
 
 ## Source & Author
+- Full Reference: https://krishnakamolroyshuvo.github.io/readmeprism/llms-full.txt
 - Repository: https://github.com/KrishnaKamolRoyShuvo/readmeprism
+- License: MIT
 - Creator: Krishna Kamol Roy Shuvo

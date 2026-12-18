@@ -1,0 +1,139 @@
+# ReadmePrism — Full Reference
+
+> Free, open-source (MIT), privacy-first GitHub Profile README studio that converts a GitHub username or a PDF/DOCX/TXT/MD resume into a clean `README.md`, self-hosted animated SVG asset pack, and optional auto-refreshing GitHub Actions workflow — with zero visible watermarks and zero accounts.
+
+## 1. Core Philosophy
+- **Zero Broken External Stats APIs:** Every metric card, chart, and hero banner compiles into self-hosted, pure-SVG animated files committed under `./assets/` inside the user's own GitHub repository. Profiles never fail due to third-party Vercel/Render rate limits or downtime.
+- **Privacy-First Local Persistence:** No user accounts, tracking, or database. Active layouts, drafts, parsed CV patches, and comparison snapshots live in browser `localStorage`; uploaded images, sanitized SVGs, and animated GIFs live in browser `IndexedDB` (`readmeprism_media_vault_v1`).
+- **GitHub Telemetry + Career Storytelling:** Combines live GitHub GraphQL stats with local PDF/DOCX/TXT/MD CV parsing and 7 granular merge toggles (`headline`, `bio`, `education`, `skills`, `projects`, `journey`, `contact`).
+- **Watermark-Free & Open-Source:** MIT licensed; exported `README.md` files and SVGs contain zero visible "Made with" badges.
+
+## 2. Architecture & Stack
+- **Frontend:** Astro 7 (`output: "static"`), React 19 interactive islands, Tailwind CSS v4, TypeScript.
+- **Lazy-Loaded Client Dependencies:** `jszip`, `opentype.js` (display-font vector outlining), `pdfjs-dist`, and `mammoth` load on demand during export or CV upload.
+- **Serverless Proxy (Cloudflare Worker):** Keeps API keys and tokens off the client while providing GitHub GraphQL/REST proxying (52-week calendar, streaks, byte-weighted languages), optional opt-in AI CV refinement, and optional AI Screenshot-to-Layout cloning (with automatic local fallback).
+- **Auto-Refresh CLI (`public/scripts/refresh-readme.mjs`):** Single-file, zero-dependency Node ESM script bundled with `rolldown` from `src/cli/refreshReadmeEntry.ts`.
+
+## 3. Site Map (6 Static Routes)
+- Home & Builder: https://krishnakamolroyshuvo.github.io/readmeprism/
+- Template Gallery (54 Designs): https://krishnakamolroyshuvo.github.io/readmeprism/templates/
+- Live Preview & Compare: https://krishnakamolroyshuvo.github.io/readmeprism/preview/
+- Customization Studio (5 Tabs): https://krishnakamolroyshuvo.github.io/readmeprism/customize/
+- CV to GitHub README: https://krishnakamolroyshuvo.github.io/readmeprism/cv-to-github-readme/
+- GitHub README Publishing Guide: https://krishnakamolroyshuvo.github.io/readmeprism/guide/
+
+## 4. Two-Pass Layout Compiler & 14 Modular Widgets
+Row architectures: `full` (850px), `50-50` (425px + 425px), `60-40` (510px + 340px), `40-60` (340px + 510px). Pass 1 measures natural heights; Pass 2 re-renders split rows with a shared `targetHeight` so paired cards align evenly.
+
+### Identity & Story
+1. `hero` — Banner with 80+ style variants, custom tagline, and optional Left/Right framed media slot.
+2. `socials` — LinkedIn, portfolio, email, X, and GitHub pills/badges.
+3. `about` — Bio intro, highlights, education, and current focus.
+4. `status` — Live availability beacon and focus strip.
+5. `media-banner` — Uploaded photo, SVG, or animated GIF (with zoom/pan/aspect/frame controls) or quote CTA.
+
+### Metrics & Telemetry
+6. `stats` — Contributions, commits, PRs, issues, repos, stars, and rank ring.
+7. `streak` — Total contributions, active streak ring, and longest streak.
+8. `contrib-graph` — 30-day commit activity curve with gradient area fill.
+9. `contrib-heatmap` — 52-week GitHub contribution intensity calendar grid.
+10. `lang-radar` — Spider/radar chart of byte-weighted repository languages.
+11. `top-langs` — Stacked bar and individual language percentage meters.
+
+### Showcase
+12. `skills` — Brand icon tiles, categorized matrix, minimal pills, or shields.io badges.
+13. `projects` — Repository cards, clickable Markdown tables, or compact spotlight lists.
+14. `journey` — Timeline of roles, internships, and education milestones (or git-log view).
+
+## 5. Theme, Typography & Pure-SVG Motion
+- **18 Curated Google Fonts:** Orbitron, Exo 2, Chakra Petch, Syne, Rajdhani, Cinzel, Playfair Display, Pacifico, Silkscreen, Poiret One, Righteous, Inter/Sora, Plus Jakarta Sans, JetBrains Mono, Space Grotesk, IBM Plex Sans, Classic Book, Editorial Serif.
+- **16 Architectural Card Chromes:** default, liquid-glass, brutalist-offset, macos-terminal, win95-bevel, pixel-stepped, hud-chamfered, editorial-hairline, paper-receipt, blueprint-drafting, tarot-filigree, boarding-stub, cyber-deck, vinyl-sleeve, arcade-bezel, polaroid-frame.
+- **Motion Effects (100% Pure-SVG CSS `@keyframes`, Zero JS, GitHub Camo Safe):** 20 border animations, 9 text animations, and 17 background atmospheres.
+- **Dual-Theme Export:** Optional `<picture>` pairs (`prefers-color-scheme: dark/light`) so exported GitHub profiles automatically adapt to each visitor's GitHub theme.
+
+## 6. Complete 54-Template Catalog (9 Categories × 6 Designs)
+
+### Bento & Spatial (6)
+- Creator Midnight Signature
+- Liquid Glass Spatial
+- Isometric City Bento
+- Solar Horizon Daylight
+- Solar Orbit Observatory
+- Electric Aurora Bento
+
+### Terminal & IDE (6)
+- ASCII Matrix Wordmark
+- macOS Sequoia Workspace
+- Retro CRT Television
+- Snake Matrix Terminal
+- Win95 Command Prompt
+- Nordic Tmux Workspace
+
+### Cyber & Sci-Fi HUD (6)
+- Space Invaders Cyber
+- Neon Skyline Telemetry
+- Commit Metro Network
+- Crimson Mecha Core
+- Oscilloscope Ops Deck
+- Stealth Polar Radar
+
+### Pixel & Creative (6)
+- Arcade Cabinet Bezel
+- Code Pet Habitat
+- Mint Pocket Cartridge
+- Deep Reef Aquarium
+- Comic Issue #01
+- Holographic Collector Foil
+
+### Editorial & Brutalist (6)
+- Front Page Broadsheet
+- Playfair Daylight Zine
+- Acid Lime Brutalist
+- Agency Marquee Zine
+- Cobalt Swiss Poster
+- Noir Gazette Folio
+
+### Data & Telemetry (6)
+- Quant Stock Terminal
+- Isometric Skyline Ops
+- Constellation Telemetry Lab
+- Metro Pipeline Telemetry
+- Oscilloscope Quant Console
+- Velocity Snake Observatory
+
+### Minimal & Luxury (6)
+- Cinema Title Gold
+- Streaming Noir Premiere
+- Monochrome Ink Pavilion
+- Alpine Topographic Slate
+- Studio Case Monograph
+- Gatsby Deco Pavilion
+
+### Role Flagships (6)
+- AI Research Observatory
+- Full-Stack Shipper Suite
+- SRE & DevOps Control
+- Design Engineer Showcase
+- Indie Game & RPG Builder
+- Quant & Systems Engineer
+
+### Physical Artifacts (6)
+- Cassette Mixtape Deck
+- Dev Boarding Pass Flight
+- CAD Blueprint Schematic
+- Vinyl LP Gatefold
+- Polaroid Film Studio
+- Tarot Arcana Foil
+
+## 7. Auto-Refreshing Profile Bundles (`v1.1.0+`)
+Every exported ZIP can optionally bundle:
+- `.github/workflows/update-readme.yml` (`Daily`, `Twice Daily`, or `Weekly` schedule + `workflow_dispatch`)
+- `.github/scripts/refresh-readme.mjs` (zero-dependency Node ESM script)
+- `readmeprism-config.json` (preserves layout, CV data, manual overrides, and media references)
+
+Uses GitHub's built-in `GITHUB_TOKEN` with `contents: write` — no secrets required. Optional `METRICS_TOKEN` secret enables private contribution counts.
+
+## 8. Source, License & Author
+- Repository: https://github.com/KrishnaKamolRoyShuvo/readmeprism
+- License: MIT (https://github.com/KrishnaKamolRoyShuvo/readmeprism/blob/main/LICENSE)
+- Creator: Krishna Kamol Roy Shuvo (https://github.com/KrishnaKamolRoyShuvo)
