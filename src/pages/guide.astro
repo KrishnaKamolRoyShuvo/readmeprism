@@ -28,6 +28,11 @@ const steps = [
     title: 'Verify on both GitHub Dark and Light themes',
     body: 'Visit https://github.com/your-username to see your new profile live. Because all SVGs are self-hosted inside your repository, they load instantly without third-party rate limits.',
   },
+  {
+    num: '05',
+    title: 'Enable automatic daily updates with GitHub Actions',
+    body: 'When Auto-Refresh is enabled, your ZIP includes .github/workflows/update-readme.yml, .github/scripts/refresh-readme.mjs, and readmeprism-config.json. Push them alongside README.md and assets/, then open Actions → Update GitHub Profile README → Run workflow once. Built-in GITHUB_TOKEN works with zero secrets; optionally add a PAT secret named METRICS_TOKEN to include private contribution counts.',
+  },
 ];
 
 const schemas = [
