@@ -9,6 +9,7 @@
 - Interactive Media Cropper & Placement Studio: Upload photos, SVGs, or animated GIFs to a local-only IndexedDB vault, adjust zoom/pan/aspect ratio, and place them in the hero or paired beside any section.
 - Custom SVG Asset Pack & Live Bundle Inspector: Generates self-hosted SVGs (with optional Dark/Light `<picture>` pairs), `README.md`, `HOW-TO-UPLOAD.md`, and `readmeprism-config.json`, plus a pre-export file inspector and GitHub Camo byte-size validator.
 - Auto-Refreshing Profile Bundle: Optionally packages `.github/workflows/update-readme.yml` and a zero-dependency `.github/scripts/refresh-readme.mjs` Node script so exported profiles auto-update daily via GitHub Actions with zero required secrets.
+- Drag-and-Drop & AI Screenshot Cloning: Reorder or smart-pair widgets visually, filter templates by layout density (`Compact`, `Balanced`, `Portfolio`), and clone a starting `LayoutDocument` from any screenshot (AI Vision with automatic local fallback).
 - Zero Watermarks & $0 Forever: No signup, no paywall, and no forced "Made with" badges on generated GitHub profiles.
 
 ## Main Pages

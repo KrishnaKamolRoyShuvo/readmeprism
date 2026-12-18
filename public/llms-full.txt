@@ -16,9 +16,9 @@
 
 ## 3. Site Map (6 Static Routes)
 - Home & Builder: https://krishnakamolroyshuvo.github.io/readmeprism/
-- Template Gallery (54 Designs): https://krishnakamolroyshuvo.github.io/readmeprism/templates/
+- Template Gallery (54 Designs): https://krishnakamolroyshuvo.github.io/readmeprism/templates/ (filter by category, surface, motion, density, or keyword)
 - Live Preview & Compare: https://krishnakamolroyshuvo.github.io/readmeprism/preview/
-- Customization Studio (5 Tabs): https://krishnakamolroyshuvo.github.io/readmeprism/customize/
+- Customization Studio (5 Tabs): https://krishnakamolroyshuvo.github.io/readmeprism/customize/ (drag-and-drop smart placement + Screenshot-to-Layout Cloner)
 - CV to GitHub README: https://krishnakamolroyshuvo.github.io/readmeprism/cv-to-github-readme/
 - GitHub README Publishing Guide: https://krishnakamolroyshuvo.github.io/readmeprism/guide/
 

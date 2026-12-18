@@ -2,6 +2,14 @@
 
 All notable releases for ReadmePrism are documented here.
 
+## [1.2.0] - 2026-12-19
+
+### Added
+- **Drag-and-Drop Smart Placement:** Added HTML5 row drag handles and visual above/below/pair drop zones in `LayoutCanvasPreview.tsx`, backed by pure `moveRowToTarget` and `dropRowOntoTarget` helpers enforcing single-widget pairing rules (`tests/layoutDragDrop.test.ts`).
+- **AI Screenshot-to-Layout Cloner:** Rebuilt screenshot cloning directly on `LayoutDocument` (`screenshotLayoutCloner.ts`, `cloneLayoutFromScreenshot`, and lazy-loaded `ScreenshotClonerCard.tsx`) with WCAG contrast correction and automatic local browser canvas palette fallback when offline or rate-limited (`tests/screenshotCloner.test.ts`).
+- **Template Gallery Density Filter:** Added accessible `Compact`, `Balanced`, and `Portfolio` density filter pills in `TemplateGalleryView.tsx`.
+- **Open-Source License & Full GEO Reference:** Added root MIT `LICENSE` and comprehensive `public/llms-full.txt` index (architecture, 14 widgets, 54 templates, and Auto-Refresh docs).
+
 ## [1.1.0] - 2026-12-18
 
 ### Added

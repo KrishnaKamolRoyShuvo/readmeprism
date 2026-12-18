@@ -29,6 +29,7 @@ Requires **Node.js >= 22.23.4**.
 - **Interactive Media Cropper & IndexedDB Vault:** Upload photos, SVGs, or animated GIFs locally, adjust zoom, pan, and aspect ratio, and place media in the hero or paired beside any section.
 - **Dual-Theme `<picture>` ZIP Export & Live Bundle Inspector:** Packages `README.md`, `HOW-TO-UPLOAD.md`, `readmeprism-config.json`, and self-hosted Dark/Light SVGs into a downloadable ZIP with pre-export file inspection and GitHub Camo byte-size validation. Zero visible watermarks.
 - **Auto-Refreshing Profile Bundle (`v1.1.0`):** Optionally includes `.github/workflows/update-readme.yml` (Daily / Twice Daily / Weekly) and a standalone zero-dependency `.github/scripts/refresh-readme.mjs` Node script so your self-hosted SVGs auto-update commits, streaks, and repos via GitHub Actions using `GITHUB_TOKEN`.
+- **Drag-and-Drop, Density Filters & Screenshot Cloning (`v1.2.0`):** Drag rows to reorder or smart-pair `50/50` in Customize Studio, filter the 54-template gallery by `Compact` / `Balanced` / `Portfolio` density, and clone a starting `LayoutDocument` palette & structure from any profile screenshot (AI Vision with automatic local canvas fallback).
 
 ---
 
