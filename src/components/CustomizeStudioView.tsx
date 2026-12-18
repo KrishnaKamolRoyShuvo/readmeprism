@@ -72,6 +72,7 @@ import {
 import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview';
 import { MediaStudioPanel } from './MediaStudioPanel';
 import { BundleInspectorModal } from './BundleInspectorModal';
+import { ScreenshotClonerCard } from './ScreenshotClonerCard';
 import { copyTextToClipboard } from '../lib/clipboard';
 import {
   DEFAULT_AUTO_REFRESH,
@@ -1297,6 +1298,13 @@ export default function CustomizeStudioView() {
             {/* ==================== TAB 1: LAYOUT & WIDGETS ==================== */}
             {activeTab === 'layout' && (
               <div className="space-y-5">
+                <ScreenshotClonerCard
+                  onApplyLayout={(clonedDoc) => {
+                    mutateDoc(() => clonedDoc);
+                    setViewMode('edit');
+                  }}
+                />
+
                 {/* Selected Widget Inspector */}
                 {selectedSelection ? (
                   <div className="rounded-xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#6366F1]/40 space-y-3">
