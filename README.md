@@ -61,6 +61,6 @@ tests/                  # Unit & integrity test suites (cvParser, bundleIntegrit
 
 ---
 
-## Author
+## License & Author
 
-Built by [Krishna Kamol Roy Shuvo](https://github.com/KrishnaKamolRoyShuvo).
+Licensed under the [MIT License](./LICENSE). Built by [Krishna Kamol Roy Shuvo](https://github.com/KrishnaKamolRoyShuvo).
