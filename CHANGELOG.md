@@ -2,6 +2,13 @@
 
 All notable releases for ReadmePrism are documented here.
 
+## [1.1.0] - 2026-12-18
+
+### Added
+- **Auto-Refreshing Profile Bundle (GitHub Actions):** Exported ZIPs now optionally bundle `.github/workflows/update-readme.yml` (`Daily`, `Twice Daily`, or `Weekly` cron + `workflow_dispatch`) and a zero-dependency Node ESM script (`.github/scripts/refresh-readme.mjs`) built with `rolldown` from `src/cli/refreshReadmeEntry.ts`.
+- **Zero-Secret Telemetry Sync:** Uses GitHub's built-in `GITHUB_TOKEN` (with optional `METRICS_TOKEN` for private contributions) to fetch live GraphQL/REST stats and recompile `README.md` + all Dark/Light `<picture>` SVGs while preserving CV data, manual overrides, and custom binary media.
+- **Studio & Inspector Controls:** Added Auto-Refresh toggle and schedule selector in Customize (`Data` tab) and Preview, `YML`/`MJS` entries in `BundleInspectorModal`, Step 05 setup docs in `/guide/`, and live Node E2E tests in `tests/autoRefresh.test.ts`.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added

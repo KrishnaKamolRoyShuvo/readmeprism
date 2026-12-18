@@ -8,6 +8,7 @@
 - 54 Animated Templates & 80+ Variants: Unique SVG layouts across 9 categories (Bento & Spatial, Terminal & IDE, Cyber & Sci-Fi HUD, Pixel & Creative, Editorial & Brutalist, Data & Telemetry, Minimal & Luxury, Role-Specific, Physical Artifacts), paired with 16 card chromes and 20 pure-SVG border animations.
 - Interactive Media Cropper & Placement Studio: Upload photos, SVGs, or animated GIFs to a local-only IndexedDB vault, adjust zoom/pan/aspect ratio, and place them in the hero or paired beside any section.
 - Custom SVG Asset Pack & Live Bundle Inspector: Generates self-hosted SVGs (with optional Dark/Light `<picture>` pairs), `README.md`, `HOW-TO-UPLOAD.md`, and `readmeprism-config.json`, plus a pre-export file inspector and GitHub Camo byte-size validator.
+- Auto-Refreshing Profile Bundle: Optionally packages `.github/workflows/update-readme.yml` and a zero-dependency `.github/scripts/refresh-readme.mjs` Node script so exported profiles auto-update daily via GitHub Actions with zero required secrets.
 - Zero Watermarks & $0 Forever: No signup, no paywall, and no forced "Made with" badges on generated GitHub profiles.
 
 ## Main Pages

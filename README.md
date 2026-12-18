@@ -28,6 +28,7 @@ Requires **Node.js >= 22.23.4**.
 - **Local-First CV / Resume Parser:** Extracts name, links, email, skills, projects, experience, and education from `.pdf`, `.docx`, `.txt`, and `.md` files directly in the browser (`PDF.js` + `Mammoth`), with an optional opt-in AI refinement toggle.
 - **Interactive Media Cropper & IndexedDB Vault:** Upload photos, SVGs, or animated GIFs locally, adjust zoom, pan, and aspect ratio, and place media in the hero or paired beside any section.
 - **Dual-Theme `<picture>` ZIP Export & Live Bundle Inspector:** Packages `README.md`, `HOW-TO-UPLOAD.md`, `readmeprism-config.json`, and self-hosted Dark/Light SVGs into a downloadable ZIP with pre-export file inspection and GitHub Camo byte-size validation. Zero visible watermarks.
+- **Auto-Refreshing Profile Bundle (`v1.1.0`):** Optionally includes `.github/workflows/update-readme.yml` (Daily / Twice Daily / Weekly) and a standalone zero-dependency `.github/scripts/refresh-readme.mjs` Node script so your self-hosted SVGs auto-update commits, streaks, and repos via GitHub Actions using `GITHUB_TOKEN`.
 
 ---
 
