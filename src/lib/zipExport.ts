@@ -1,6 +1,13 @@
 import JSZip from 'jszip';
 import type { GeneratedBundle } from './layoutTypes';
 import type { StudioSessionState } from './studioStore';
+import {
+  AUTO_REFRESH_LABELS,
+  AUTO_REFRESH_SCRIPT_PATH,
+  AUTO_REFRESH_WORKFLOW_PATH,
+  generateAutoRefreshWorkflowYaml,
+  sanitizeAutoRefreshConfig,
+} from './autoRefresh';
 
 const EXPRESSIVE_DISPLAY_FONT_IDS = new Set<string>([
   'geometric-display',
@@ -35,6 +42,48 @@ export interface CreatedReadmeZip {
   zipFilename: string;
   assetPaths: string[];
   guideMarkdown: string;
+  hasAutoRefresh: boolean;
+}
+
+async function loadRefreshScriptSource(override?: string): Promise<string | null> {
+  if (override && override.trim()) return override;
+
+  if (typeof window !== 'undefined' && typeof fetch !== 'undefined') {
+    try {
+      const envBase =
+        typeof import.meta !== 'undefined' && import.meta.env
+          ? import.meta.env.BASE_URL
+          : '/';
+      const cleanBase = (envBase || '/').replace(/\/+$/, '');
+      const url = `${cleanBase}/scripts/refresh-readme.mjs`;
+      const res = await fetch(url);
+      if (res.ok) {
+        return await res.text();
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  if (typeof process !== 'undefined' && process.versions?.node) {
+    try {
+      const getBuiltin = (
+        process as unknown as { getBuiltinModule?: (id: string) => unknown }
+      ).getBuiltinModule;
+      const fs = getBuiltin?.('node:fs') as typeof import('node:fs') | undefined;
+      const path = getBuiltin?.('node:path') as typeof import('node:path') | undefined;
+      if (fs && path) {
+        const scriptPath = path.resolve(process.cwd(), 'public/scripts/refresh-readme.mjs');
+        if (fs.existsSync(scriptPath)) {
+          return fs.readFileSync(scriptPath, 'utf8');
+        }
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
 }
 
 export async function createReadmeZip(
@@ -42,7 +91,11 @@ export async function createReadmeZip(
   username: string,
   displayName?: string,
   studioState?: StudioSessionState,
-  options: { skipFontVectorization?: boolean } = {}
+  options: {
+    skipFontVectorization?: boolean;
+    includeAutoRefresh?: boolean;
+    refreshScriptSource?: string;
+  } = {}
 ): Promise<CreatedReadmeZip> {
   const zip = new JSZip();
 
@@ -88,6 +141,21 @@ export async function createReadmeZip(
     (displayName || '').trim() || (hasRealUser ? cleanUser : 'Your Name')
   );
 
+  const autoRefreshConfig = sanitizeAutoRefreshConfig(studioState?.autoRefresh);
+  const shouldIncludeAutoRefresh =
+    options.includeAutoRefresh ?? (Boolean(studioState) && autoRefreshConfig.enabled);
+  let hasAutoRefresh = false;
+
+  if (shouldIncludeAutoRefresh) {
+    const workflowYaml = generateAutoRefreshWorkflowYaml(targetUser, autoRefreshConfig);
+    zip.file(AUTO_REFRESH_WORKFLOW_PATH, workflowYaml);
+    const scriptSource = await loadRefreshScriptSource(options.refreshScriptSource);
+    if (scriptSource) {
+      zip.file(AUTO_REFRESH_SCRIPT_PATH, scriptSource);
+    }
+    hasAutoRefresh = true;
+  }
+
   const githubOrigin = 'https://' + 'github.com';
   const profileUrl = `${githubOrigin}/${targetUser}`;
   const repoSlug = `${targetUser}/${targetUser}`;
@@ -132,7 +200,7 @@ Unzip this archive on your computer first. Do **not** upload the \`.zip\` file i
 \`\`\`text
 ${targetUser.toLowerCase()}-github-readme/
 ├── README.md              <-- Your main GitHub profile file (upload to repo root)
-├── HOW-TO-UPLOAD.md       <-- This guide (optional, you do not need to upload it)${studioState ? '\n├── readmeprism-config.json <-- Re-import into ReadmePrism anytime to refresh stats' : ''}
+├── HOW-TO-UPLOAD.md       <-- This guide (optional, you do not need to upload it)${studioState ? '\n├── readmeprism-config.json <-- Re-import into ReadmePrism anytime or power Auto-Refresh' : ''}${hasAutoRefresh ? `\n├── ${AUTO_REFRESH_WORKFLOW_PATH} <-- Scheduled GitHub Action (${AUTO_REFRESH_LABELS[autoRefreshConfig.schedule]})\n├── ${AUTO_REFRESH_SCRIPT_PATH}   <-- Zero-dependency SVG & stats recompiler` : ''}
 ${assetTreeLines}
 \`\`\`
 
@@ -182,7 +250,21 @@ git push origin main
 
 - **Images, GIFs, or SVG cards look broken:** Confirm the \`assets/\` folder is at the root of \`${repoSlug}\` (e.g. \`${repoUrl}/tree/main/assets\`) and that \`README.md\` is in the root next to it.
 - **README does not appear on my profile page:** Check that the repository is **Public** and named exactly \`${targetUser}\` (matching your GitHub username).
-- **Still seeing an old version:** GitHub caches images briefly via Camo—hard refresh (\`Cmd+Shift+R\` / \`Ctrl+Shift+R\`) or wait 1–2 minutes.
+- **Still seeing an old version:** GitHub caches images briefly via Camo—hard refresh (\`Cmd+Shift+R\` / \`Ctrl+Shift+R\`) or wait 1–2 minutes.${
+    hasAutoRefresh
+      ? `
+
+---
+
+## Automatic Refresh (GitHub Actions)
+
+This bundle includes **${AUTO_REFRESH_WORKFLOW_PATH}** (${AUTO_REFRESH_LABELS[autoRefreshConfig.schedule]}) and **${AUTO_REFRESH_SCRIPT_PATH}**.
+
+1. Upload the \`.github/\` folder and \`readmeprism-config.json\` alongside \`README.md\` and \`assets/\` (GitHub's web uploader may skip hidden dot-folders, so use Git or upload the files inside \`.github/workflows/\` and \`.github/scripts/\` directly).
+2. Open **Actions → Update GitHub Profile README → Run workflow** to verify your first automated refresh.
+3. No extra secrets are required — the workflow uses GitHub's built-in \`GITHUB_TOKEN\`. To include private contribution counts, add a fine-grained PAT as a repository secret named \`METRICS_TOKEN\`.`
+      : ''
+  }
 `;
 
   zip.file('HOW-TO-UPLOAD.md', guide);
@@ -193,6 +275,7 @@ git push origin main
     zipFilename,
     assetPaths: allAssetPaths,
     guideMarkdown: guide,
+    hasAutoRefresh,
   };
 }
 
