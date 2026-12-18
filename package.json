@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "npm run build:refresh && astro build",
+    "build:refresh": "node scripts/build-refresh-bundle.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
