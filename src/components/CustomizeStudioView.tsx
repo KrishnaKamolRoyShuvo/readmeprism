@@ -18,6 +18,7 @@ import {
 import {
   DEFAULT_TYPOGRAPHY,
   WIDGET_CATALOG,
+  dropRowOntoTarget,
   type AnimationConfig,
   type AnimationSpeed,
   type CardChromeStyle,
@@ -383,6 +384,7 @@ export default function CustomizeStudioView() {
   const [hexPrimaryInput, setHexPrimaryInput] = useState('#38BDF8');const [hexAccentInput, setHexAccentInput] = useState('#2DD4BF');
 
   const [activeTab, setActiveTab] = useState<StudioTab>('layout');
+  const [placementNotice, setPlacementNotice] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<StudioViewMode>('edit');
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [showMarkdown, setShowMarkdown] = useState(false);
@@ -621,6 +623,20 @@ export default function CustomizeStudioView() {
       copy.splice(target, 0, moved);
       return { ...doc, rows: copy };
     });
+  };
+
+  const handleDropRow = (
+    sourceRowId: string,
+    targetRowId: string,
+    mode: 'above' | 'below' | 'pair'
+  ) => {
+    const res = dropRowOntoTarget(activeDoc.rows, sourceRowId, targetRowId, mode);
+    if (res.error) {
+      setPlacementNotice(res.error);
+      return;
+    }
+    setPlacementNotice(null);
+    mutateDoc((doc) => ({ ...doc, rows: res.rows }));
   };
 
   const handleRemoveWidget = (widgetId: string) => {
@@ -2658,6 +2674,23 @@ export default function CustomizeStudioView() {
 
         {/* RIGHT CANVAS: Interactive Live Preview or Side-by-Side Comparison */}
         <section className="lg:col-span-8 xl:col-span-8 space-y-4">
+          {placementNotice && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-2 rounded-xl border border-[#6366F1]/40 bg-[#6366F1]/10 px-4 py-2.5 text-xs text-[#4338CA] dark:text-[#C7D2FE]"
+            >
+              <span>{placementNotice}</span>
+              <button
+                type="button"
+                onClick={() => setPlacementNotice(null)}
+                aria-label="Dismiss placement notice"
+                className="font-bold hover:opacity-75 cursor-pointer px-1"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
           {activeBundle.warnings.length > 0 && (
             <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
               <strong>Export Check:</strong> {activeBundle.warnings.join(' · ')}
@@ -2735,6 +2768,7 @@ export default function CustomizeStudioView() {
               onCycleRatio={handleCycleRatio}
               onUnpairRow={handleUnpairRow}
               onMoveRow={handleMoveRow}
+              onDropRow={handleDropRow}
               onRemoveWidget={handleRemoveWidget}
             />
           )}
