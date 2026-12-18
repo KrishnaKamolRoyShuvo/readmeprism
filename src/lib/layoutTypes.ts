@@ -626,6 +626,75 @@ export function removeWidgetById(rows: LayoutRow[], widgetId: string): LayoutRow
   return next;
 }
 
+/**
+ * Moves `sourceRowId` directly above or below `targetRowId` while preserving row order.
+ */
+export function moveRowToTarget(
+  rows: LayoutRow[],
+  sourceRowId: string,
+  targetRowId: string,
+  position: 'above' | 'below'
+): LayoutRow[] {
+  if (sourceRowId === targetRowId) return rows;
+  const sourceIdx = rows.findIndex((r) => r.id === sourceRowId);
+  const targetIdx = rows.findIndex((r) => r.id === targetRowId);
+  if (sourceIdx === -1 || targetIdx === -1) return rows;
+
+  const next = [...rows];
+  const [moved] = next.splice(sourceIdx, 1);
+  const adjustedTargetIdx = next.findIndex((r) => r.id === targetRowId);
+  const insertAt = position === 'above' ? adjustedTargetIdx : adjustedTargetIdx + 1;
+  next.splice(insertAt, 0, moved);
+  return next;
+}
+
+/**
+ * Handles drag-and-drop placement of one row onto another: either reordering
+ * `above`/`below`, or smart-pairing two single-slot pairable widgets side-by-side.
+ */
+export function dropRowOntoTarget(
+  rows: LayoutRow[],
+  sourceRowId: string,
+  targetRowId: string,
+  mode: 'above' | 'below' | 'pair'
+): { rows: LayoutRow[]; error?: string } {
+  if (sourceRowId === targetRowId) return { rows };
+
+  if (mode === 'above' || mode === 'below') {
+    return { rows: moveRowToTarget(rows, sourceRowId, targetRowId, mode) };
+  }
+
+  const sourceRow = rows.find((r) => r.id === sourceRowId);
+  const targetRow = rows.find((r) => r.id === targetRowId);
+  if (!sourceRow || !targetRow) return { rows };
+
+  if (sourceRow.slots.length !== 1 || targetRow.slots.length !== 1) {
+    return {
+      rows,
+      error: 'Only single-widget rows can be paired side-by-side. Drop above or below to reorder.',
+    };
+  }
+
+  const sourceWidget = sourceRow.slots[0];
+  const guard = canPairRowWithWidget(targetRow, sourceWidget.type);
+  if (!guard.allowed) {
+    return { rows, error: guard.reason };
+  }
+
+  const next = rows
+    .filter((r) => r.id !== sourceRowId)
+    .map((r) =>
+      r.id === targetRowId
+        ? {
+            ...r,
+            layout: '50-50' as const,
+            slots: [r.slots[0], sourceWidget],
+          }
+        : r
+    );
+  return { rows: next };
+}
+
 export interface GeneratedBundle {
   readmeMarkdown: string;
   assets: Record<string, string>;
