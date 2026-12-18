@@ -72,6 +72,10 @@ import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview'
 import { MediaStudioPanel } from './MediaStudioPanel';
 import { BundleInspectorModal } from './BundleInspectorModal';
 import { copyTextToClipboard } from '../lib/clipboard';
+import {
+  DEFAULT_AUTO_REFRESH,
+  type AutoRefreshSchedule,
+} from '../lib/autoRefresh';
 
 type StudioTab = 'layout' | 'theme' | 'motion' | 'media' | 'data';
 type StudioViewMode = 'edit' | 'compare-design' | 'compare-cv';
@@ -2477,6 +2481,78 @@ export default function CustomizeStudioView() {
                   </div>
                 </div>
 
+                {/* Auto-Refresh GitHub Action */}
+                <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    Auto-Refresh GitHub Action
+                  </div>
+                  <label className="flex items-start justify-between gap-3 rounded-xl p-2.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] cursor-pointer">
+                    <div>
+                      <div className="text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3]">
+                        Auto-Refresh Profile via GitHub Actions
+                      </div>
+                      <div className="text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
+                        Bundles <code>.github/workflows/update-readme.yml</code> + zero-dependency refresh script. Uses built-in <code>GITHUB_TOKEN</code>.
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={studio.autoRefresh?.enabled ?? DEFAULT_AUTO_REFRESH.enabled}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        const next = updateStudioState((prev) => ({
+                          ...prev,
+                          autoRefresh: {
+                            ...(prev.autoRefresh ?? DEFAULT_AUTO_REFRESH),
+                            enabled: checked,
+                          },
+                        }));
+                        setStudio(next);
+                      }}
+                      className="mt-0.5 accent-[#6366F1]"
+                    />
+                  </label>
+
+                  {(studio.autoRefresh?.enabled ?? DEFAULT_AUTO_REFRESH.enabled) && (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          ['daily', 'Daily'],
+                          ['twice-daily', 'Twice Daily'],
+                          ['weekly', 'Weekly'],
+                        ] as Array<[AutoRefreshSchedule, string]>
+                      ).map(([sched, label]) => {
+                        const active =
+                          (studio.autoRefresh?.schedule ?? DEFAULT_AUTO_REFRESH.schedule) === sched;
+                        return (
+                          <button
+                            key={sched}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              const next = updateStudioState((prev) => ({
+                                ...prev,
+                                autoRefresh: {
+                                  ...(prev.autoRefresh ?? DEFAULT_AUTO_REFRESH),
+                                  schedule: sched,
+                                },
+                              }));
+                              setStudio(next);
+                            }}
+                            className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border ${
+                              active
+                                ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                                : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 {/* Saved Drafts & Portable JSON */}
                 <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
@@ -2707,6 +2783,7 @@ export default function CustomizeStudioView() {
         bundle={activeBundle}
         mediaMap={mediaMap}
         expectDualTheme={activeDoc.exportDualTheme}
+        autoRefresh={studio.autoRefresh}
         exportingZip={exportingZip}
         onDownloadZip={handleDownloadZip}
       />
