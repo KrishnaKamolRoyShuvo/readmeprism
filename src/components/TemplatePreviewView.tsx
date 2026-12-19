@@ -9,6 +9,7 @@ import {
 import {
   STUDIO_TEMPLATES,
   cloneTemplateDocument,
+  getCarouselTemplates,
   getStudioTemplateById,
 } from '../lib/studioTemplates';
 import type { LayoutDocument } from '../lib/layoutTypes';
@@ -35,6 +36,11 @@ import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview'
 import { BundleInspectorModal } from './BundleInspectorModal';
 import { copyTextToClipboard } from '../lib/clipboard';
 import { DEFAULT_AUTO_REFRESH } from '../lib/autoRefresh';
+import {
+  runProfileHealthLint,
+  type ProfileHealthFixAction,
+} from '../lib/profileHealthLint';
+import { dedupeSkills } from '../lib/skillBadges';
 
 type PreviewCompareMode = 'single' | 'compare-cv' | 'compare-design';
 
@@ -157,6 +163,55 @@ export default function TemplatePreviewView() {
     () => compileLayoutDocument(combinedProfile, activeDoc, mediaMap),
     [combinedProfile, activeDoc, mediaMap]
   );
+
+  const curatedPicks = useMemo(() => getCarouselTemplates().slice(0, 6), []);
+
+  const healthReport = useMemo(
+    () => runProfileHealthLint(combinedProfile, activeDoc, activeBundle),
+    [combinedProfile, activeDoc, activeBundle]
+  );
+
+  const selectCuratedTemplate = (templateId: string) => {
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      selectedTemplateId: templateId,
+      baseDocument: cloneTemplateDocument(templateId),
+      activeDocument: cloneTemplateDocument(templateId),
+    }));
+    setStudio(next);
+    setCompareMode('single');
+  };
+
+  const applyHealthFix = (action: ProfileHealthFixAction) => {
+    if (action === 'hide-email' || action === 'contact-link-email') {
+      const mode = action === 'hide-email' ? 'hide' : 'contact-link';
+      const next = updateStudioState((prev) => {
+        const doc = prev.activeDocument ?? cloneTemplateDocument(prev.selectedTemplateId);
+        return { ...prev, activeDocument: { ...doc, emailVisibility: mode } };
+      });
+      setStudio(next);
+      return;
+    }
+    if (action === 'dedupe-skills') {
+      const next = updateStudioState((prev) => ({
+        ...prev,
+        githubPatch: prev.githubPatch
+          ? { ...prev.githubPatch, skills: dedupeSkills(prev.githubPatch.skills ?? []) }
+          : prev.githubPatch,
+        cvPatch: prev.cvPatch
+          ? { ...prev.cvPatch, skills: dedupeSkills(prev.cvPatch.skills ?? []) }
+          : prev.cvPatch,
+        manualPatch: prev.manualPatch.skills
+          ? { ...prev.manualPatch, skills: dedupeSkills(prev.manualPatch.skills) }
+          : prev.manualPatch,
+      }));
+      setStudio(next);
+      return;
+    }
+    if (action === 'focus-data-tab') {
+      window.location.href = studioUrl('customize', { template: studio.selectedTemplateId });
+    }
+  };
 
   const githubOnlyBundle = useMemo(() => {
     if (compareMode !== 'compare-cv' || !canCompareCv) return null;
@@ -493,7 +548,7 @@ export default function TemplatePreviewView() {
                 }}
                 className="accent-[#6366F1]"
               />
-              <span>Enhance CV with Free AI (local-only by default)</span>
+              <span>Optional: refine CV extraction with AI (not stored)</span>
             </label>
 
             {cvMessage && (
@@ -637,6 +692,84 @@ export default function TemplatePreviewView() {
           </div>
         </div>
       </section>
+
+      {/* Curated Design Picks + Explore More Designs CTA */}
+      <section
+        aria-label="Curated design picks"
+        className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E] mr-1">
+            Quick Picks
+          </span>
+          {curatedPicks.map((tpl) => {
+            const isSelected = tpl.id === templateDef.id;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => selectCuratedTemplate(tpl.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#6366F1] text-white shadow-sm'
+                    : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#1F2328] dark:text-[#C9D1D9] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/60'
+                }`}
+              >
+                {tpl.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span
+            data-health-status={healthReport.status}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+              healthReport.status === 'healthy'
+                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                : healthReport.status === 'issues'
+                  ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/35'
+                  : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/35'
+            }`}
+          >
+            {healthReport.status === 'healthy'
+              ? 'Health: All checks passed'
+              : `Health: ${healthReport.issues.length} ${healthReport.issues.length === 1 ? 'note' : 'notes'} (${healthReport.score}/100)`}
+          </span>
+          <a
+            href={studioUrl('templates')}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#1F2328] dark:bg-[#E6EDF3] text-white dark:text-[#0D1117] hover:opacity-90 transition shrink-0"
+          >
+            Explore more designs →
+          </a>
+        </div>
+      </section>
+
+      {healthReport.issues.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-100 space-y-2">
+          <div className="font-bold">Profile Health Checks</div>
+          <ul className="space-y-1.5">
+            {healthReport.issues.map((issue) => (
+              <li key={issue.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong className="mr-1.5">{issue.title}:</strong>
+                  <span className="opacity-85">{issue.detail}</span>
+                </span>
+                {issue.fixAction && issue.fixLabel && (
+                  <button
+                    type="button"
+                    onClick={() => applyHealthFix(issue.fixAction!)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-600 text-white hover:bg-amber-700 cursor-pointer shrink-0"
+                  >
+                    {issue.fixLabel}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Pre-Export Compatibility Warnings (if any) */}
       {activeBundle.warnings.length > 0 && (
