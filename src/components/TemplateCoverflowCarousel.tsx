@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState, type TouchEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import { ChevronLeft, ChevronRight, Eye, Sliders } from 'lucide-react';
 import type { ProfileData } from '../lib/types';
 import type { StudioTemplateDefinition } from '../lib/layoutTypes';
@@ -13,6 +20,10 @@ interface TemplateCoverflowCarouselProps {
   onPreview: (tpl: StudioTemplateDefinition) => void;
   onCustomize: (tpl: StudioTemplateDefinition) => void;
 }
+
+const AUTOPLAY_INTERVAL_MS = 3600;
+const DRAG_THRESHOLD_PX = 45;
+const MAX_DRAG_PX = 120;
 
 function scopeInlineSvg(svg: string, scope: string): string {
   let out = svg;
@@ -32,16 +43,23 @@ function wrapIndex(index: number, total: number): number {
   return ((index % total) + total) % total;
 }
 
-function getCardTransform(offset: number, reducedMotion: boolean): {
+function getCardTransform(
+  offset: number,
+  reducedMotion: boolean,
+  dragDeltaPx: number
+): {
   transform: string;
   opacity: number;
   zIndex: number;
   brightness: string;
 } {
   const abs = Math.abs(offset);
+  const dragShift = dragDeltaPx === 0 ? '' : ` translateX(${dragDeltaPx.toFixed(1)}px)`;
+
   if (abs === 0) {
+    const dragTilt = reducedMotion ? 0 : Math.max(-8, Math.min(8, dragDeltaPx * -0.04));
     return {
-      transform: 'translate(-50%, -50%) translateX(0%) scale(1) rotateY(0deg)',
+      transform: `translate(-50%, -50%) translateX(0%)${dragShift} scale(1) rotateY(${dragTilt.toFixed(2)}deg)`,
       opacity: 1,
       zIndex: 30,
       brightness: 'brightness(1)',
@@ -51,7 +69,7 @@ function getCardTransform(offset: number, reducedMotion: boolean): {
     const sign = offset < 0 ? -1 : 1;
     const tilt = reducedMotion ? 0 : sign * -22;
     return {
-      transform: `translate(-50%, -50%) translateX(${sign * 66}%) scale(0.84) rotateY(${tilt}deg)`,
+      transform: `translate(-50%, -50%) translateX(${sign * 66}%)${dragShift} scale(0.84) rotateY(${tilt}deg)`,
       opacity: 0.9,
       zIndex: 20,
       brightness: 'brightness(0.76)',
@@ -60,7 +78,7 @@ function getCardTransform(offset: number, reducedMotion: boolean): {
   const sign = offset < 0 ? -1 : 1;
   const tilt = reducedMotion ? 0 : sign * -30;
   return {
-    transform: `translate(-50%, -50%) translateX(${sign * 116}%) scale(0.69) rotateY(${tilt}deg)`,
+    transform: `translate(-50%, -50%) translateX(${sign * 116}%)${dragShift} scale(0.69) rotateY(${tilt}deg)`,
     opacity: 0.62,
     zIndex: 10,
     brightness: 'brightness(0.58)',
@@ -76,8 +94,14 @@ export default function TemplateCoverflowCarousel({
   onCustomize,
 }: TemplateCoverflowCarouselProps) {
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const touchStartXRef = useRef<number | null>(null);
+  const dragStartXRef = useRef<number | null>(null);
+  const dragPointerIdRef = useRef<number | null>(null);
+  const didDragRef = useRef(false);
+
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [dragDeltaPx, setDragDeltaPx] = useState(0);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -90,6 +114,15 @@ export default function TemplateCoverflowCarousel({
 
   const total = templates.length;
   const safeActive = wrapIndex(activeIndex, total);
+
+  // Automatic smooth forward advancement; pauses while dragging or hovering and resumes cleanly
+  useEffect(() => {
+    if (total <= 1 || reducedMotion || isDragging || isHovered) return;
+    const timer = window.setInterval(() => {
+      onChangeIndex(wrapIndex(safeActive + 1, total));
+    }, AUTOPLAY_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [total, reducedMotion, isDragging, isHovered, safeActive, onChangeIndex]);
 
   // Compile only the 5 visible cards around activeIndex to keep transitions at 60fps
   const visibleCards = useMemo(() => {
@@ -122,18 +155,53 @@ export default function TemplateCoverflowCarousel({
     onChangeIndex(wrapIndex(safeActive + delta, total));
   };
 
-  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    // Allow interactive buttons/links inside the stage to click normally without starting a drag
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    dragStartXRef.current = e.clientX;
+    dragPointerIdRef.current = e.pointerId;
+    didDragRef.current = false;
+    setIsDragging(true);
+    setDragDeltaPx(0);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore capture errors in synthetic test environments
+    }
   };
 
-  const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
-    const startX = touchStartXRef.current;
-    touchStartXRef.current = null;
-    if (startX === null) return;
-    const endX = e.changedTouches[0]?.clientX ?? startX;
-    const delta = endX - startX;
-    if (Math.abs(delta) > 42) {
-      step(delta < 0 ? 1 : -1);
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (dragStartXRef.current === null || dragPointerIdRef.current !== e.pointerId) return;
+    const rawDelta = e.clientX - dragStartXRef.current;
+    if (Math.abs(rawDelta) > 6) {
+      didDragRef.current = true;
+    }
+    const damped = Math.max(-MAX_DRAG_PX, Math.min(MAX_DRAG_PX, rawDelta * 0.72));
+    setDragDeltaPx(damped);
+  };
+
+  const finishDrag = (e: PointerEvent<HTMLDivElement>) => {
+    if (dragStartXRef.current === null || dragPointerIdRef.current !== e.pointerId) return;
+    const rawDelta = e.clientX - dragStartXRef.current;
+
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore release errors if pointer wasn't captured
+    }
+
+    dragStartXRef.current = null;
+    dragPointerIdRef.current = null;
+    setIsDragging(false);
+    setDragDeltaPx(0);
+
+    if (rawDelta > DRAG_THRESHOLD_PX) {
+      step(-1);
+    } else if (rawDelta < -DRAG_THRESHOLD_PX) {
+      step(1);
     }
   };
 
@@ -144,6 +212,8 @@ export default function TemplateCoverflowCarousel({
       role="region"
       aria-roledescription="carousel"
       aria-label="Featured README template designs"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       onKeyDown={(e) => {
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
@@ -153,17 +223,21 @@ export default function TemplateCoverflowCarousel({
           step(1);
         }
       }}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
     >
-      {/* 3D Perspective Stage */}
+      {/* 3D Perspective Stage (Supports pointer drag & touch swipe) */}
       <div
-        className="relative mx-auto w-full h-[400px] sm:h-[450px] md:h-[480px] overflow-x-clip overflow-y-visible"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        className={`relative mx-auto w-full h-[400px] sm:h-[450px] md:h-[480px] overflow-x-clip overflow-y-visible touch-pan-y ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
         style={{ perspective: '1200px' }}
       >
         {visibleCards.map(({ offset, idx, tpl, previewSvgs, categoryLabel }) => {
           const isCenter = offset === 0;
-          const styleDef = getCardTransform(offset, reducedMotion);
+          const styleDef = getCardTransform(offset, reducedMotion, isDragging ? dragDeltaPx : 0);
           const isDarkCanvas = tpl.document.surfaceMode === 'dark';
           const shortTagline = tpl.tagline.split(/Good for:/i)[0].trim();
 
@@ -181,6 +255,10 @@ export default function TemplateCoverflowCarousel({
               }
               tabIndex={isCenter ? 0 : -1}
               onClick={() => {
+                if (didDragRef.current) {
+                  didDragRef.current = false;
+                  return;
+                }
                 if (!isCenter) onChangeIndex(idx);
               }}
               className={`absolute left-1/2 top-1/2 w-[278px] sm:w-[330px] md:w-[368px] h-[366px] sm:h-[416px] md:h-[444px] rounded-[24px] overflow-hidden border ${
@@ -195,9 +273,10 @@ export default function TemplateCoverflowCarousel({
                 zIndex: styleDef.zIndex,
                 filter: styleDef.brightness,
                 transformStyle: 'preserve-3d',
-                transition: reducedMotion
-                  ? 'none'
-                  : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease, filter 320ms ease',
+                transition:
+                  reducedMotion || isDragging
+                    ? 'none'
+                    : 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease, filter 420ms ease',
               }}
             >
               {/* Miniature Compiled SVG Preview */}
