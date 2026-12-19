@@ -157,7 +157,8 @@ function buildProjectLinksFooter(
   }
 
   if (anchors.length === 0) return '';
-  return `<p align="${align}">\n${anchors.join('\n')}\n</p>`;
+  const hint = projects.length > 1 ? '  <sub>Project links:</sub><br />\n' : '';
+  return `<p align="${align}">\n${hint}${anchors.join('\n')}\n</p>`;
 }
 
 /* ============================================================================
@@ -445,7 +446,12 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     palette,
     align === 'center' ? 'center' : 'left'
   );
-  const primaryHref = resolveProjectRepoUrl(projects[0], profile.username) || undefined;
+  // Never wrap a multi-project composite SVG in projects[0]'s URL (prevents clicking card #2/#3/#4
+  // from silently opening project #1). Only single-project spotlight cards link the whole SVG.
+  const primaryHref =
+    projects.length === 1
+      ? resolveProjectRepoUrl(projects[0], profile.username) || undefined
+      : undefined;
 
   /* --- Variant: spotlight-table (Markdown table + clickable repo/demo Shields) --- */
   if (variant === 'spotlight-table') {
