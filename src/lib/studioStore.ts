@@ -211,6 +211,10 @@ export function sanitizeLayoutDocument(doc: LayoutDocument | null | undefined): 
     templateId: String(doc.templateId || 'bento-obsidian-prism').slice(0, 80),
     surfaceMode: doc.surfaceMode === 'light' ? 'light' : 'dark',
     exportDualTheme: Boolean(doc.exportDualTheme),
+    emailVisibility:
+      doc.emailVisibility === 'show' || doc.emailVisibility === 'hide'
+        ? doc.emailVisibility
+        : 'contact-link',
     alignment: doc.alignment === 'center' ? 'center' : 'left',
     palette: sanitizePalette(doc.palette, DEFAULT_SAFE_PALETTE),
     typography: {

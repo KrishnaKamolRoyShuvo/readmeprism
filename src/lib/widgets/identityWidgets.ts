@@ -1,5 +1,6 @@
 import { resolveDropdownValue, type BadgeColorMode, type ProfileData } from '../types';
 import type {
+  EmailVisibility,
   MediaCropConfig,
   MediaFrameStyle,
   StudioPalette,
@@ -46,7 +47,8 @@ interface SocialLinkItem {
 
 function collectSocialLinks(
   profile: ProfileData,
-  palette: StudioPalette
+  palette: StudioPalette,
+  emailVisibility: EmailVisibility = 'contact-link'
 ): SocialLinkItem[] {
   const primary = stripHash(palette.primary, '6366F1');
   const accent = stripHash(palette.accent, '10B981');
@@ -56,9 +58,10 @@ function collectSocialLinks(
     const handle = profile.linkedin
       .replace(/^https?:\/\/(www\.)?linkedin\.com\/in\//i, '')
       .replace(/\/+$/, '');
+    const cleanHandle = handle.length > 0 && handle.length <= 22 ? handle.toUpperCase() : 'CONNECT';
     items.push({
       label: 'LINKEDIN',
-      message: (handle || profile.name || 'PROFILE').toUpperCase().slice(0, 26),
+      message: cleanHandle,
       href: profile.linkedin.trim(),
       brandColor: '0A66C2',
       logo: 'linkedin',
@@ -69,20 +72,22 @@ function collectSocialLinks(
     const host = profile.portfolio
       .replace(/^https?:\/\/(www\.)?/i, '')
       .replace(/\/+$/, '');
+    const cleanHost = host.length > 0 && host.length <= 22 ? host.toUpperCase() : 'PORTFOLIO';
     items.push({
       label: 'WEBSITE',
-      message: (host || 'PORTFOLIO').toUpperCase().slice(0, 28),
+      message: cleanHost,
       href: profile.portfolio.trim(),
       brandColor: accent,
       logo: 'googlechrome',
     });
   }
 
-  if (profile.email.trim()) {
+  if (profile.email.trim() && emailVisibility !== 'hide') {
+    const emailTrimmed = profile.email.trim();
     items.push({
       label: 'EMAIL',
-      message: profile.email.trim().toUpperCase().slice(0, 30),
-      href: `mailto:${profile.email.trim()}`,
+      message: emailVisibility === 'show' ? emailTrimmed.toUpperCase() : 'CONTACT ME',
+      href: `mailto:${emailTrimmed}`,
       brandColor: primary,
       logo: 'gmail',
     });
@@ -775,7 +780,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
 
 export function renderSocialsWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   const { profile, doc, widget, palette } = ctx;
-  const items = collectSocialLinks(profile, palette);
+  const items = collectSocialLinks(profile, palette, doc.emailVisibility ?? 'contact-link');
   const alignAttr = (widget.align ?? doc.alignment) === 'center' ? 'center' : 'left';
 
   if (items.length === 0) {

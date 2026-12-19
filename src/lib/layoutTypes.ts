@@ -407,6 +407,8 @@ export interface LayoutRow {
   slots: WidgetNode[];
 }
 
+export type EmailVisibility = 'show' | 'contact-link' | 'hide';
+
 export interface LayoutDocument {
   id: string;
   name: string;
@@ -414,6 +416,8 @@ export interface LayoutDocument {
   surfaceMode: SurfaceMode;
   /** Export both dark & light SVGs wrapped in GitHub <picture> tags */
   exportDualTheme: boolean;
+  /** Controls how public email is rendered inside exported badges/links */
+  emailVisibility?: EmailVisibility;
   badgeColorMode: BadgeColorMode;
   alignment: HeaderAlign;
   palette: StudioPalette;

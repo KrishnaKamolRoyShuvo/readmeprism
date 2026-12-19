@@ -2489,6 +2489,36 @@ export default function CustomizeStudioView() {
                         onChange={(e) => updateManualField(field, e.target.value)}
                         className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
                       />
+                      {field === 'email' && (
+                        <div className="pt-1 flex items-center gap-1" role="group" aria-label="Email visibility">
+                          {(
+                            [
+                              ['contact-link', 'Contact Link'],
+                              ['show', 'Show'],
+                              ['hide', 'Hide'],
+                            ] as const
+                          ).map(([mode, text]) => {
+                            const active = (activeDoc.emailVisibility ?? 'contact-link') === mode;
+                            return (
+                              <button
+                                key={mode}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() =>
+                                  mutateDoc((d) => ({ ...d, emailVisibility: mode }))
+                                }
+                                className={`flex-1 px-2 py-1 rounded-md text-[10px] font-semibold border transition cursor-pointer ${
+                                  active
+                                    ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                                    : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/60'
+                                }`}
+                              >
+                                {text}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   ))}
                   <div className="space-y-0.5">
