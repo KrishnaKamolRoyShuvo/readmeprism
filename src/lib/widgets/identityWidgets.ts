@@ -14,6 +14,7 @@ import { sanitizeHref } from '../sanitize';
 import {
   buildTextSpacingAttrs,
   escapeXml,
+  fitDisplayFontSize,
   getFontStack,
   lineAdvance,
   scaledFont,
@@ -338,12 +339,13 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     });
   };
 
-  const titleSize = scaledFont(width >= 700 ? (hasHeroMedia ? 30 : 34) : 24, doc.typography);
+  const baseTitleSize = scaledFont(width >= 700 ? (hasHeroMedia ? 30 : 34) : 24, doc.typography);
+  const titleSize = fitDisplayFontSize(displayName, baseTitleSize, textAreaW, doc.typography.fontId, 13.5);
   const roleSize = scaledFont(width >= 700 ? 15 : 13, doc.typography);
   const metaSize = scaledFont(11.5, doc.typography);
   const handle = profile.username.trim() || 'developer';
 
-  const maxTitleChars = Math.max(16, Math.floor(textAreaW / (titleSize * 0.58)));
+  const maxTitleChars = Math.max(48, displayName.length);
   const maxTagChars = Math.max(24, Math.floor(textAreaW / (roleSize * 0.56)));
   const maxMetaChars = Math.max(26, Math.floor(textAreaW / 7.2));
 
@@ -399,7 +401,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <text x="${Math.round(width / 2)}" y="22" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">${escapeXml(handle)}@github: ~/readme</text>
 
     <text x="${tx}" y="72" fill="${palette.primary}" font-family="${fonts.mono}" font-size="13" font-weight="700">$ whoami --verbose</text>
-    <text data-display-text="true"${titleClassAttr} x="${tx}" y="112" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(hasHeroMedia ? 25 : 28, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+    <text data-display-text="true"${titleClassAttr} x="${tx}" y="112" fill="${palette.text}" font-family="${fonts.mono}" font-size="${fitDisplayFontSize(displayName, scaledFont(hasHeroMedia ? 25 : 28, doc.typography), textAreaW, doc.typography.fontId, 13)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
     <text x="${tx}" y="144" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>&gt; ${escapeXml(tagline)}</text>
     ${metaLine ? `<text x="${tx}" y="174" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
     <text x="${tx}" y="198" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12">$</text>
@@ -504,7 +506,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <path d="M 24 44 L 180 44 L 194 30 L ${width - 24} 30" fill="none" stroke="${palette.primary}" stroke-opacity="0.35" stroke-width="1"/>
     <text x="32" y="24" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" letter-spacing="1.8">SYS // ONLINE :: @${escapeXml(handle.toUpperCase())}</text>
     <text x="${width - 32}" y="24" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${profile.publicRepos} REPOS · ${profile.skills.length} STACK</text>
-    <text data-display-text="true"${titleClassAttr} x="${textX}" y="106" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${titleSize}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+    <text data-display-text="true"${titleClassAttr} x="${textX}" y="106" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${titleSize}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
     <text x="${textX}" y="142" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700"${spacingAttrs}>${escapeXml(tagline)}</text>
     ${metaLine ? `<text x="${textX}" y="176" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
     <line x1="28" y1="${height - 22}" x2="${width - 28}" y2="${height - 22}" stroke="${palette.border}" stroke-dasharray="4 6"/>
@@ -544,7 +546,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <rect x="16" y="16" width="${width - 40}" height="${height - 40}" rx="4" fill="${palette.cardBg}" stroke="${palette.text}" stroke-width="2.5"/>
     <rect x="${tx}" y="34" width="124" height="24" rx="2" fill="${palette.accent}"/>
     <text x="${tx + 62}" y="50" text-anchor="middle" fill="${badgeInk}" font-family="${fonts.mono}" font-size="11" font-weight="800">PORTFOLIO</text>
-    <text data-display-text="true"${titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(hasHeroMedia ? 29 : 34, doc.typography)}" font-weight="900"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+    <text data-display-text="true"${titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitDisplayFontSize(displayName, scaledFont(hasHeroMedia ? 29 : 34, doc.typography), textAreaW, doc.typography.fontId, 13.5)}" font-weight="900"${spacingAttrs}>${escapeXml(displayName)}</text>
     <text x="${tx}" y="138" fill="${palette.text}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700"${spacingAttrs}>${escapeXml(tagline)}</text>
     ${metaLine ? `<text x="${tx}" y="164" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
     ${slot.markup}`;
@@ -583,7 +585,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <rect x="32" y="18" width="10" height="10" fill="${palette.accent}"/>
     <rect x="46" y="18" width="10" height="10" fill="${palette.primary}" opacity="0.5"/>
     <text x="${width - 26}" y="28" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="12" font-weight="800">LVL ${level} DEV</text>
-    <text data-display-text="true"${titleClassAttr} x="${cx}" y="96" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(hasHeroMedia ? 26 : 30, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName.toUpperCase(), maxTitleChars))}</text>
+    <text data-display-text="true"${titleClassAttr} x="${cx}" y="96" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${fitDisplayFontSize(displayName.toUpperCase(), scaledFont(hasHeroMedia ? 26 : 30, doc.typography), textAreaW, doc.typography.fontId, 12.5)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName.toUpperCase())}</text>
     <text x="${cx}" y="130" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700">${escapeXml(tagline)}</text>
     <rect x="${cx - 90}" y="152" width="180" height="12" fill="${palette.cardBg}" stroke="${palette.border}" stroke-width="1.5"/>
     <rect x="${cx - 88}" y="154" width="${xpFill}" height="8" fill="${palette.accent}"/>
@@ -621,7 +623,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     const lineStart = isCenter ? Math.round(width / 2) - 42 : textAreaLeft;
     const body = `
     <text x="${textX}" y="52" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700" letter-spacing="2.2">${escapeXml(truncateText(role.toUpperCase(), maxTagChars))}</text>
-    <text data-display-text="true"${titleClassAttr} x="${textX}" y="104" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(hasHeroMedia ? 31 : 36, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+    <text data-display-text="true"${titleClassAttr} x="${textX}" y="104" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitDisplayFontSize(displayName, scaledFont(hasHeroMedia ? 31 : 36, doc.typography), textAreaW, doc.typography.fontId, 13.5)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
     <line x1="${lineStart}" y1="124" x2="${lineStart + 84}" y2="124" stroke="${palette.accent}" stroke-width="2.5" stroke-linecap="round"/>
     <text x="${textX}" y="156" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${metaSize}"${spacingAttrs}>${escapeXml(metaLine || `@${handle}`)}</text>
     ${slot.markup}`;
@@ -661,7 +663,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
       const body = `
       <circle class="${uid}-live" cx="${tx + 5}" cy="44" r="4" fill="${palette.accent}"/>
       <text x="${tx + 17}" y="48" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">@${escapeXml(handle)} · ${escapeXml(truncateText(status || 'Shipping software', 28))}</text>
-      <text data-display-text="true"${titleClassAttr} x="${tx}" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(30, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+      <text data-display-text="true"${titleClassAttr} x="${tx}" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitDisplayFontSize(displayName, scaledFont(30, doc.typography), textAreaW, doc.typography.fontId, 13.5)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
       <text x="${tx}" y="130" fill="${palette.primary}" font-family="${fonts.body}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>${escapeXml(tagline)}</text>
       ${metaLine ? `<text x="${tx}" y="160" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
       <text x="${tx}" y="190" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12" font-weight="700">${profile.publicRepos} <tspan fill="${palette.muted}" font-weight="500">Repos</tspan>   ·   <tspan fill="${palette.accent}">${profile.skills.length}</tspan> <tspan fill="${palette.muted}" font-weight="500">Skills</tspan></text>
@@ -693,7 +695,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     const rightW = width - rightX - 24;
     const body = `
     <text x="34" y="48" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">@${escapeXml(handle)}</text>
-    <text data-display-text="true"${titleClassAttr} x="34" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(32, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, 26))}</text>
+    <text data-display-text="true"${titleClassAttr} x="34" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitDisplayFontSize(displayName, scaledFont(32, doc.typography), Math.max(240, rightX - 54), doc.typography.fontId, 13.5)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
     <text x="34" y="130" fill="${palette.primary}" font-family="${fonts.body}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>${escapeXml(truncateText(tagline, 46))}</text>
     ${metaLine ? `<text x="34" y="164" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(truncateText(metaLine, 52))}</text>` : ''}
     <rect x="${rightX}" y="24" width="${rightW}" height="${height - 48}" rx="12" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
@@ -739,7 +741,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   <rect x="0" y="0" width="${width}" height="4" fill="url(#${uid}-grad)"/>
   <path class="${uid}-wave" d="M -20 ${height - 34} Q ${Math.round(width * 0.28)} ${height - 62}, ${Math.round(width * 0.55)} ${height - 32} T ${width + 40} ${height - 42} L ${width + 40} ${height + 10} L -20 ${height + 10} Z" fill="url(#${uid}-grad)" opacity="0.18"/>
   <text x="${textX}" y="48" text-anchor="${anchor}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="11.5" font-weight="700" letter-spacing="1.4">${escapeXml(status ? `● ${status.toUpperCase()}` : `@${handle.toUpperCase()}`)}</text>
-  <text data-display-text="true"${titleClassAttr} x="${textX}" y="102" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${titleSize}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(displayName, maxTitleChars))}</text>
+  <text data-display-text="true"${titleClassAttr} x="${textX}" y="102" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${titleSize}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
   <text x="${textX}" y="138" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.body}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>${escapeXml(tagline)}</text>
   ${metaLine ? `<text x="${textX}" y="170" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
   ${slot.markup}`;

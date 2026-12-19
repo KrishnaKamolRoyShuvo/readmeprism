@@ -174,10 +174,39 @@ export function escapeXml(input: string): string {
     .replace(/'/g, '&apos;');
 }
 
+const GRAPHEME_SEGMENTER =
+  typeof Intl !== 'undefined' && typeof (Intl as { Segmenter?: unknown }).Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
+
+export function splitGraphemes(input: string): string[] {
+  const str = String(input || '');
+  if (!str) return [];
+  if (GRAPHEME_SEGMENTER) {
+    return Array.from(GRAPHEME_SEGMENTER.segment(str), (seg) => seg.segment);
+  }
+  return Array.from(str);
+}
+
+export function isNonLatinText(input: string): boolean {
+  return /[\u0600-\u06FF\u0900-\u0DFF\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/.test(
+    String(input || '')
+  );
+}
+
 export function truncateText(input: string, maxChars: number): string {
   const clean = String(input || '').replace(/\s+/g, ' ').trim();
-  if (clean.length <= maxChars) return clean;
-  return `${clean.slice(0, Math.max(0, maxChars - 1)).trimEnd()}…`;
+  const limit = Math.max(2, Math.floor(maxChars));
+  const graphemes = splitGraphemes(clean);
+  if (graphemes.length <= limit) return clean;
+
+  const cut = graphemes.slice(0, Math.max(1, limit - 1)).join('');
+  // Prefer snapping back to the last word boundary when it keeps >= 55% of the line
+  const lastSpace = cut.lastIndexOf(' ');
+  const minBoundary = Math.floor((limit - 1) * 0.55);
+  const base = lastSpace >= minBoundary ? cut.slice(0, lastSpace) : cut;
+  const trimmed = base.replace(/[\s·,.;:\-_/]+$/u, '').trimEnd();
+  return `${trimmed || cut.trimEnd()}…`;
 }
 
 export function stripHash(hex: string, fallback = '6366F1'): string {
@@ -224,6 +253,80 @@ export function getFontCharWidthFactor(fontId: FontPresetId): number {
   return FONT_CHAR_WIDTH_FACTORS[fontId] ?? 0.58;
 }
 
+/**
+ * Estimates a safe display font size so long or non-Latin names fit inside maxWidthPx
+ * without mid-word truncation.
+ */
+export function fitDisplayFontSize(
+  text: string,
+  basePx: number,
+  maxWidthPx: number,
+  fontId: FontPresetId,
+  minPx = 14
+): number {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  const graphemeCount = splitGraphemes(clean).length;
+  if (graphemeCount === 0 || maxWidthPx <= 0) return basePx;
+
+  const baseFactor = getFontCharWidthFactor(fontId);
+  const scriptFactor = isNonLatinText(clean) ? 1.12 : 1.0;
+  const estimatedAtBase = graphemeCount * basePx * baseFactor * scriptFactor;
+  if (estimatedAtBase <= maxWidthPx) return Math.round(basePx * 10) / 10;
+
+  const fitted = (basePx * maxWidthPx) / estimatedAtBase;
+  return Math.max(minPx, Math.round(fitted * 10) / 10);
+}
+
+/**
+ * Fits a hero display name without ever cutting it with an ellipsis.
+ * First shrinks font size down to minPx; if still wider than maxWidthPx,
+ * splits cleanly at a word boundary onto two lines.
+ */
+export function formatHeroDisplayName(
+  name: string,
+  basePx: number,
+  maxWidthPx: number,
+  fontId: FontPresetId,
+  minPx = 16
+): { lines: string[]; fontSize: number } {
+  const clean = String(name || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return { lines: ['Developer'], fontSize: basePx };
+
+  const fitted = fitDisplayFontSize(clean, basePx, maxWidthPx, fontId, minPx);
+  const scriptFactor = isNonLatinText(clean) ? 1.12 : 1.0;
+  const factor = getFontCharWidthFactor(fontId) * scriptFactor;
+  const estWidth = splitGraphemes(clean).length * fitted * factor;
+
+  if (estWidth <= maxWidthPx * 1.03 || !clean.includes(' ')) {
+    return { lines: [clean], fontSize: fitted };
+  }
+
+  // Split into two balanced lines at a whitespace boundary
+  const words = clean.split(' ');
+  let bestIdx = 1;
+  let bestDiff = Infinity;
+  for (let i = 1; i < words.length; i += 1) {
+    const l1 = splitGraphemes(words.slice(0, i).join(' ')).length;
+    const l2 = splitGraphemes(words.slice(i).join(' ')).length;
+    const diff = Math.abs(l1 - l2);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestIdx = i;
+    }
+  }
+  const line1 = words.slice(0, bestIdx).join(' ');
+  const line2 = words.slice(bestIdx).join(' ');
+  const maxLineLen = Math.max(splitGraphemes(line1).length, splitGraphemes(line2).length);
+  const twoLineFont = fitDisplayFontSize(
+    'M'.repeat(maxLineLen),
+    Math.min(basePx * 0.88, basePx),
+    maxWidthPx,
+    fontId,
+    Math.min(minPx, 13.5)
+  );
+  return { lines: [line1, line2], fontSize: twoLineFont };
+}
+
 export function scaledFont(basePx: number, typography: TypographyConfig): number {
   const scale = Math.max(0.85, Math.min(1.25, typography.fontScale || 1));
   return Math.round(basePx * scale * 10) / 10;
@@ -255,7 +358,7 @@ export function wrapTextLines(
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   if (!clean) return [];
 
-  const widthFactor = getFontCharWidthFactor(typography.fontId);
+  const widthFactor = getFontCharWidthFactor(typography.fontId) * (isNonLatinText(clean) ? 1.1 : 1.0);
   const avgCharPx = fontSizePx * widthFactor + Math.max(0, typography.letterSpacing || 0);
   const charsPerLine = Math.max(12, Math.floor(maxWidthPx / Math.max(5, avgCharPx)));
 
@@ -265,11 +368,11 @@ export function wrapTextLines(
 
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
-    if (candidate.length <= charsPerLine) {
+    if (splitGraphemes(candidate).length <= charsPerLine) {
       current = candidate;
     } else {
       if (current) lines.push(current);
-      current = word.length > charsPerLine ? truncateText(word, charsPerLine) : word;
+      current = splitGraphemes(word).length > charsPerLine ? truncateText(word, charsPerLine) : word;
       if (lines.length >= maxLines - 1) break;
     }
   }

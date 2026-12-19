@@ -257,11 +257,11 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
   const fonts = getFontStack(doc.typography.fontId);
   const spacingAttrs = buildTextSpacingAttrs(doc.typography);
   const contrib = profile.contributions;
-  const displayName = truncateText(
-    profile.name.trim() || profile.username.trim() || 'Developer',
-    width >= 480 ? 28 : 20
-  );
-  const heading = widget.title?.trim() || `${displayName}'s GitHub Stats`;
+  const rawName = profile.name.trim() || profile.username.trim() || 'Developer';
+  const maxHeadingChars = width >= 480 ? 28 : 18;
+  const heading =
+    widget.title?.trim() ||
+    (rawName.length <= maxHeadingChars ? `${rawName}'s GitHub Stats` : 'GitHub Stats');
   const rank = computeDeveloperRank(profile);
   const metrics = resolveContributionMetrics(profile);
   const customStats = renderStatsVariant({
@@ -533,11 +533,12 @@ export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRender
   const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
   const fonts = getFontStack(doc.typography.fontId);
   const spacingAttrs = buildTextSpacingAttrs(doc.typography);
-  const displayName = truncateText(
-    profile.name.trim() || profile.username.trim() || 'Developer',
-    24
-  );
-  const heading = widget.title?.trim() || `${displayName}'s 30-Day Contribution Graph`;
+  const rawName = profile.name.trim() || profile.username.trim() || 'Developer';
+  const heading =
+    widget.title?.trim() ||
+    (rawName.length <= (width >= 500 ? 24 : 14)
+      ? `${rawName}'s 30-Day Contribution Graph`
+      : '30-Day Contribution Graph');
   const recent = profile.contributions?.recentDays ?? [];
 
   const height = 220;

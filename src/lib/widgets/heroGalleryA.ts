@@ -1,6 +1,7 @@
 import { pickReadableInk } from '../colorContrast';
 import {
   escapeXml,
+  fitDisplayFontSize,
   scaledFont,
   truncateText,
   wrapAnimatedSvgCard,
@@ -85,7 +86,7 @@ export function renderHeroGalleryA(
     <circle class="${uid}-cm-ring" cx="${tx + 15}" cy="40" r="4" fill="${palette.accent}"/>
     <circle cx="${tx + 15}" cy="40" r="3.5" fill="${palette.accent}"/>
     <text x="${tx + 26}" y="44" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="700" letter-spacing="0.9">${escapeXml(badgeText)}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(s.hasHeroMedia ? 29 : 35, doc.typography)}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(s.hasHeroMedia ? 29 : 35, doc.typography), s.textAreaW, doc.typography.fontId, 13.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <rect x="${tx}" y="116" width="210" height="3" rx="1.5" fill="url(#${uid}-cm-bar)"/>
     <text x="${tx}" y="144" fill="${palette.text}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600"${s.spacingAttrs}>${escapeXml(s.tagline)}</text>
     ${s.metaLine ? `<text x="${tx}" y="172" fill="${palette.muted}" font-family="${s.fonts.body}" font-size="${s.metaSize}">${escapeXml(s.metaLine)}</text>` : ''}
@@ -143,7 +144,7 @@ export function renderHeroGalleryA(
     <circle cx="${sunX}" cy="${sunY}" r="13" fill="url(#${uid}-grad)"/>
     ${orbits}
     <text x="${tx}" y="50" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="11" font-weight="700" letter-spacing="1.6">ORBITAL SYSTEM // @${escapeXml(s.handle.toUpperCase())}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="138" fill="${palette.primary}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
     ${s.metaLine ? `<text x="${tx}" y="170" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="${s.metaSize}">${escapeXml(s.metaLine)}</text>` : ''}
     ${slot.markup}`;
@@ -195,7 +196,7 @@ export function renderHeroGalleryA(
     const body = `
     ${towers}
     <text x="${tx}" y="50" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11" font-weight="700" letter-spacing="1.4">CONTRIBUTION SKYLINE · ${profile.publicRepos} STRUCTURES</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="138" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
     ${s.metaLine ? `<text x="${tx}" y="172" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="${s.metaSize}">${escapeXml(s.metaLine)}</text>` : ''}
     ${slot.markup}`;
@@ -242,7 +243,7 @@ export function renderHeroGalleryA(
     <rect x="34" y="34" width="${width - 68}" height="28" rx="4" fill="${palette.primary}"/>
     <text x="48" y="53" fill="${pickReadableInk(palette.primary)}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="800" letter-spacing="1.4">SIDE A · 90 MIN · @${escapeXml(s.handle.toUpperCase())}</text>
     <text x="${width - 48}" y="53" text-anchor="end" fill="${pickReadableInk(palette.primary)}" font-family="${s.fonts.mono}" font-size="11" font-weight="700">CHROMIUM DIOXIDE</text>
-    <text data-display-text="true"${s.titleClassAttr} x="40" y="108" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(28, doc.typography)}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, 22))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="40" y="108" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, s.textAreaW - 80), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="40" y="138" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="700">${escapeXml(truncateText(s.tagline, 34))}</text>
     ${s.metaLine ? `<text x="40" y="168" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(truncateText(s.metaLine, 42))}</text>` : ''}
     ${!s.hasHeroMedia ? `<rect x="${spoolL - 36}" y="${spoolY - 30}" width="${spoolR - spoolL + 72}" height="60" rx="8" fill="${palette.cardBg}" stroke="${palette.border}"/>${makeSpool(spoolL)}${makeSpool(spoolR)}` : ''}
@@ -328,7 +329,7 @@ export function renderHeroGalleryA(
     <text x="${tx}" y="42" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="12" font-weight="800">$${escapeXml(s.handle.toUpperCase())}  ·  NASDAQ:DEV</text>
     <rect x="${tx + 175}" y="27" width="112" height="20" rx="4" fill="#22C55E" fill-opacity="0.18"/>
     <text x="${tx + 231}" y="41" text-anchor="middle" fill="#22C55E" font-family="${s.fonts.mono}" font-size="10.5" font-weight="800">+${profile.publicRepos} REPOS ▲</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="100" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="100" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="132" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
     ${!s.hasHeroMedia ? bars : ''}
     <rect x="0" y="${height - 34}" width="${width}" height="34" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>

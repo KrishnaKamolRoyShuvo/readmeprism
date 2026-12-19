@@ -2,6 +2,7 @@ import { pickReadableInk } from '../colorContrast';
 import type { HeroSharedContext } from './heroGalleryA';
 import {
   escapeXml,
+  fitDisplayFontSize,
   scaledFont,
   truncateText,
   wrapAnimatedSvgCard,
@@ -39,7 +40,7 @@ export function renderHeroGalleryC(
     <rect x="0" y="0" width="${width}" height="18" fill="#000000" fill-opacity="0.55"/>
     <rect x="0" y="${height - 18}" width="${width}" height="18" fill="#000000" fill-opacity="0.55"/>
     <text x="${cx}" y="52" text-anchor="middle" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="700" letter-spacing="3.2">A GITHUB ORIGINAL PRODUCTION · @${escapeXml(s.handle.toUpperCase())}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${cx}" y="114" text-anchor="middle" fill="url(#${uid}-gold)" font-family="${s.fonts.display}" font-size="${scaledFont(36, doc.typography)}" font-weight="900"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName.toUpperCase(), 24))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${cx}" y="114" text-anchor="middle" fill="url(#${uid}-gold)" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName.toUpperCase(), scaledFont(36, doc.typography), s.textAreaW, doc.typography.fontId, 13.5)}" font-weight="900"${s.spacingAttrs}>${escapeXml(s.displayName.toUpperCase())}</text>
     <rect x="${cx - 180}" y="128" width="360" height="2" fill="url(#${uid}-flare)"/>
     <text x="${cx}" y="156" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="12" font-weight="600" letter-spacing="1.6">${escapeXml(truncateText(s.tagline.toUpperCase(), 48))}</text>
     <text x="${cx}" y="186" text-anchor="middle" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10" letter-spacing="1.8">STARRING ${profile.publicRepos} REPOS · ${profile.totalStars} STARS</text>
@@ -84,7 +85,7 @@ export function renderHeroGalleryC(
     <rect x="${tx}" y="30" width="18" height="20" rx="3" fill="${palette.primary}"/>
     <text x="${tx + 9}" y="44" text-anchor="middle" fill="${pickReadableInk(palette.primary)}" font-family="${s.fonts.display}" font-size="12" font-weight="900">N</text>
     <text x="${tx + 28}" y="44" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11" font-weight="800" letter-spacing="2">SERIES · SEASON 2026</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="900"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="900"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="136" fill="${palette.muted}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
     <rect x="${tx}" y="162" width="118" height="34" rx="6" fill="${palette.text}"/>
     <text x="${tx + 59}" y="183" text-anchor="middle" fill="${btnInk}" font-family="${s.fonts.body}" font-size="12.5" font-weight="800">▶ Featured</text>
@@ -138,7 +139,7 @@ export function renderHeroGalleryC(
     const body = `
     <rect x="${tx}" y="28" width="118" height="22" rx="11" fill="url(#${uid}-rainbow)"/>
     <text x="${tx + 59}" y="43" text-anchor="middle" fill="#090D16" font-family="${s.fonts.mono}" font-size="10.5" font-weight="900">PRO FOIL #001</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(29, doc.typography)}" font-weight="900"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, 22))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(29, doc.typography), Math.max(220, s.textAreaW - 80), doc.typography.fontId, 12.5)}" font-weight="900"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="136" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="700">${escapeXml(truncateText(s.tagline, 34))}</text>
     <text x="${tx}" y="170" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">★★★★★ LEGENDARY BUILDER</text>
     ${!s.hasHeroMedia ? foilStats : ''}
@@ -181,7 +182,7 @@ export function renderHeroGalleryC(
     const body = `
     <line x1="28" y1="34" x2="${width - 28}" y2="34" stroke="${palette.primary}" stroke-opacity="0.4" stroke-dasharray="4 3"/>
     <text x="${tx}" y="26" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="10" font-weight="700">DWG NO: RP-2026 // SCALE 1:1 // @${escapeXml(s.handle.toUpperCase())}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="94" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="94" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="128" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="700">${escapeXml(s.tagline)}</text>
     <rect x="${tx}" y="152" width="${Math.min(440, s.textAreaW)}" height="42" fill="none" stroke="${palette.border}" stroke-width="1.2"/>
     <text x="${tx + 12}" y="177" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5">SPEC: ${escapeXml(truncateText(s.metaLine || `${profile.publicRepos} MODULES`, 46))}</text>
@@ -219,7 +220,7 @@ export function renderHeroGalleryC(
       .join('');
     const body = `
     <text x="${tx}" y="44" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="700">${escapeXml(s.handle)}@github:~$ ./wordmark.sh --banner</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="${scaledFont(31, doc.typography)}" font-weight="900" letter-spacing="2.4">${escapeXml(truncateText(s.displayName.toUpperCase(), 22))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="${fitDisplayFontSize(s.displayName.toUpperCase(), scaledFont(31, doc.typography), Math.max(220, s.textAreaW - 80), doc.typography.fontId, 12.5)}" font-weight="900" letter-spacing="2.4">${escapeXml(s.displayName.toUpperCase())}</text>
     <text x="${tx}" y="136" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="700">// ${escapeXml(s.tagline)}</text>
     <text x="${tx}" y="160" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(truncateText(s.metaLine || 'Ready to ship', 48))}</text>
     ${swatches}
@@ -267,7 +268,7 @@ export function renderHeroGalleryC(
     const body = `
     ${!s.hasHeroMedia ? disc : ''}
     <text x="${tx}" y="46" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="700" letter-spacing="1.8">LP-01 // 33⅓ RPM // @${escapeXml(s.handle.toUpperCase())}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="104" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="104" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="138" fill="${palette.primary}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
     ${s.metaLine ? `<text x="${tx}" y="172" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="${s.metaSize}">${escapeXml(s.metaLine)}</text>` : ''}
     ${slot.markup}`;

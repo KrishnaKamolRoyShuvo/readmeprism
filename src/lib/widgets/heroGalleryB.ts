@@ -2,6 +2,7 @@ import { pickReadableInk } from '../colorContrast';
 import type { HeroSharedContext } from './heroGalleryA';
 import {
   escapeXml,
+  fitDisplayFontSize,
   scaledFont,
   truncateText,
   wrapAnimatedSvgCard,
@@ -30,7 +31,7 @@ export function renderHeroGalleryB(
     <rect x="30" y="30" width="${panelX - 46}" height="${height - 60}" rx="14" fill="#050B07" stroke="${palette.primary}" stroke-opacity="0.55" stroke-width="2"/>
     <rect x="30" y="30" width="${panelX - 46}" height="${height - 60}" rx="14" fill="url(#${uid}-tvscan)"/>
     <text x="48" y="60" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="800">CH-01 // WHOAMI · LIVE</text>
-    <text data-display-text="true"${s.titleClassAttr} x="48" y="112" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="${scaledFont(28, doc.typography)}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, 22))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="48" y="112" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, width - 190), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="48" y="146" fill="#DCFCE7" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="600">&gt; ${escapeXml(truncateText(s.tagline, 36))}</text>
     <text x="48" y="176" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(truncateText(s.metaLine || `@${s.handle}`, 42))}</text>
     ${!s.hasHeroMedia ? `
@@ -80,7 +81,7 @@ export function renderHeroGalleryB(
     <rect x="20" y="20" width="76" height="58" fill="${palette.primary}" stroke="${palette.text}" stroke-width="2"/>
     <text x="58" y="42" text-anchor="middle" fill="${ink}" font-family="${s.fonts.mono}" font-size="10" font-weight="900">ISSUE</text>
     <text x="58" y="66" text-anchor="middle" fill="${ink}" font-family="${s.fonts.display}" font-size="22" font-weight="900">#${Math.max(1, profile.publicRepos)}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="114" y="68" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(32, doc.typography)}" font-weight="900"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName.toUpperCase(), 20))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="114" y="68" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName.toUpperCase(), scaledFont(32, doc.typography), Math.max(220, width - 160), doc.typography.fontId, 12.5)}" font-weight="900"${s.spacingAttrs}>${escapeXml(s.displayName.toUpperCase())}</text>
     <rect x="114" y="88" width="${Math.min(430, width - 250)}" height="38" rx="14" fill="${palette.canvasBg}" stroke="${palette.text}" stroke-width="2"/>
     <text x="130" y="112" fill="${palette.text}" font-family="${s.fonts.body}" font-size="13.5" font-weight="700">"${escapeXml(truncateText(s.tagline, 42))}"</text>
     <text x="26" y="182" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="12" font-weight="800">ORIGIN: ${escapeXml(truncateText(s.metaLine || `@${s.handle}`, 48))}</text>
@@ -138,7 +139,7 @@ export function renderHeroGalleryB(
     <circle cx="${hubX}" cy="${hubY}" r="20" fill="${palette.canvasBg}" stroke="${palette.text}" stroke-width="3.5"/>
     <text x="${hubX}" y="${hubY + 4}" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="11" font-weight="800">M</text>
     <text x="${tx}" y="52" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11" font-weight="800">CENTRAL INTERCHANGE · @${escapeXml(s.handle.toUpperCase())}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(28, doc.typography)}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, 20))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, s.textAreaW - 80), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="140" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(truncateText(s.tagline, 30))}</text>
     <text x="${tx}" y="172" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${profile.publicRepos} STATIONS · ${profile.skills.length} LINES</text>
     ${slot.markup}`;
@@ -187,7 +188,7 @@ export function renderHeroGalleryB(
     const body = `
     <rect x="${tx}" y="28" width="96" height="22" rx="4" fill="${palette.primary}"/>
     <text x="${tx + 48}" y="43" text-anchor="middle" fill="${pickReadableInk(palette.primary)}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="800">CLASS // LVL ${lvl}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="98" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(28, doc.typography)}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, 22))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="98" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, s.textAreaW - 60), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="132" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="700">${escapeXml(truncateText(s.tagline, 34))}</text>
     <text x="${tx}" y="166" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">EQUIPPED: ${escapeXml(profile.skills.slice(0, 4).join(' · ') || 'Full-Stack')}</text>
     ${!s.hasHeroMedia ? statBars : ''}
@@ -242,7 +243,7 @@ export function renderHeroGalleryB(
     <path d="M 0 ${height - 22} Q ${Math.round(width * 0.3)} ${height - 32} ${Math.round(width * 0.6)} ${height - 20} T ${width} ${height - 24} L ${width} ${height} L 0 ${height} Z" fill="${palette.primary}" fill-opacity="0.16"/>
     ${!s.hasHeroMedia ? fishes : ''}
     <text x="${tx}" y="52" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11" font-weight="700">AQUARIUM // @${escapeXml(s.handle.toUpperCase())}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="140" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
     <text x="${tx}" y="174" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5">fish = repos · seaweed = commits · bubbles = 30d pulse</text>
     ${slot.markup}`;
@@ -289,7 +290,7 @@ export function renderHeroGalleryB(
 
     const body = `
     <text x="${tx}" y="48" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="11" font-weight="800">CODE PET · @${escapeXml(s.handle.toUpperCase())}</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(truncateText(s.displayName, s.maxTitleChars))}</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="138" fill="${palette.primary}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
     <text x="${tx}" y="172" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${profile.contributions?.totalContributions ?? profile.publicRepos * 15} contributions · VIVID COMPANION</text>
     ${!s.hasHeroMedia ? mascot : ''}
