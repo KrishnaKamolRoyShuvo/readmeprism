@@ -13,27 +13,27 @@ const siteRoot = Astro.site
 const faqs = [
   {
     q: 'How do I generate a GitHub profile README with ReadmePrism?',
-    a: 'Enter your public GitHub username or upload a text-based PDF/DOCX CV at the top of the page. ReadmePrism pulls your real GraphQL commits, streaks, and byte-weighted languages, previews your profile across animated designs, and exports a ready-to-push ZIP with README.md and self-hosted SVGs.',
+    a: 'Enter your public GitHub username or upload a text-based PDF/DOCX CV. ReadmePrism loads your real commits, streaks, and byte-weighted languages, previews curated designs, and exports a ready-to-upload ZIP with README.md and self-hosted SVGs.',
   },
   {
     q: 'Is my PDF, DOCX resume, or uploaded photo/GIF stored on a server?',
-    a: 'No. Uploaded images and GIFs stay 100% inside your browser’s local IndexedDB vault, and resumes are parsed locally in your browser by default (with an optional opt-in AI enhancement toggle). Your workspace stays in local browser storage until you click "Clear Session Data".',
+    a: 'No. Uploaded images and GIFs stay inside your browser IndexedDB vault, and resumes are parsed locally in your browser by default. If you opt into AI resume cleanup or Screenshot-to-Layout Labs, data is processed over HTTPS and never stored.',
   },
   {
     q: 'Does ReadmePrism add visible watermarks or forced credits to my profile?',
-    a: 'Never. Every exported README.md and animated SVG renders completely clean on your GitHub profile with zero visible "Made with" badges or promotional banners.',
+    a: 'Never. Exported README.md files and SVGs render cleanly with no "Made with" badges or promotional banners.',
   },
   {
-    q: 'Why does ReadmePrism export self-hosted animated SVGs instead of third-party stat servers?',
-    a: 'Public third-party GitHub stat servers frequently hit rate limits or go offline, leaving broken images on your profile. ReadmePrism bundles self-hosted animated SVGs (plus optional Light/Dark <picture> pairs) directly inside your assets/ folder.',
+    q: 'Why does ReadmePrism export self-hosted SVGs instead of third-party stat servers?',
+    a: 'Public stat servers frequently rate-limit or go offline, leaving broken images. ReadmePrism bundles self-hosted SVGs (plus optional Light/Dark <picture> pairs) inside your assets/ folder.',
   },
   {
     q: 'Can I compare my GitHub-only profile against my GitHub + CV profile?',
-    a: 'Yes. On the /preview/ and /customize/ pages, you can toggle individual CV fields and switch into side-by-side comparison mode to compare GitHub Only vs. GitHub + CV, or your customized layout against the original premade template.',
+    a: 'Yes. On /preview/ and /customize/, you can toggle individual CV fields and switch into side-by-side comparison mode for GitHub Only vs. GitHub + CV, or compare your edited layout against the original template.',
   },
   {
     q: 'How do I publish the downloaded ZIP to my GitHub profile?',
-    a: 'Create a public GitHub repository with the exact same name as your username (for example, yourname/yourname), unzip the downloaded bundle, and upload README.md plus the assets/ folder to the repository root. A personalized HOW-TO-UPLOAD.md guide is included in every ZIP.',
+    a: 'Create a public GitHub repository with the same name as your username (for example, yourname/yourname), unzip the download, and upload README.md plus the assets/ folder to the repository root. A HOW-TO-UPLOAD.md guide is included in every ZIP.',
   },
 ];
 
@@ -47,14 +47,14 @@ const homeSchemas = [
     url: siteRoot,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     description:
-      'Free browser-based GitHub Profile README studio featuring 54 unique animated designs, live GraphQL telemetry, local PDF/DOCX CV parsing, interactive media cropping, and 1-click dual-theme ZIP export.',
+      'Free browser-based GitHub Profile README builder with self-hosted SVGs, local PDF/DOCX CV parsing, side-by-side previews, and one-click ZIP export.',
     featureList: [
-      'Live GitHub GraphQL commits, streaks, 52-week heatmap, and byte-weighted language analytics',
-      'Local-first PDF, DOCX, TXT, and MD CV parser with field-level merge toggles and side-by-side comparison',
-      '54 unique animated pure-SVG templates across 9 categories with 80+ hero and section variants',
-      '16 architectural card chromes, 20 border motion shaders, and responsive split-row layout editor (50/50, 60/40, 40/60)',
-      'Interactive Media Cropper & local-only IndexedDB Vault for custom photos and animated GIFs',
-      '1-click Dual-Theme <picture> ZIP export with Live Bundle File Inspector and GitHub Camo validator',
+      'Real GitHub commits, streaks, 52-week heatmap, and byte-weighted language stats',
+      'Local PDF, DOCX, TXT, and MD CV parser with field-level merge toggles and comparison mode',
+      '54 GitHub profile templates across 9 categories with light and dark theme support',
+      'Split-row layout editor (50/50, 60/40, 40/60) with undo/redo and live preview',
+      'Local browser media vault for custom photos and animated GIFs',
+      'Dual-theme <picture> ZIP export with bundle inspector and optional auto-refresh Action',
     ],
   },
   {
@@ -101,13 +101,13 @@ const homeSchemas = [
   >
     <div class="text-center space-y-2">
       <span class="text-[11px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC]">
-        Frequently Asked Questions
+        FAQ
       </span>
       <h2
         id="faq-heading"
         class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3]"
       >
-        Everything You Need to Know
+        Common Questions
       </h2>
     </div>
 
