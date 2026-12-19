@@ -39,6 +39,7 @@ export interface TopLangsVariantContext {
   height: number;
   langs: TopLangItem[];
   formatBytes: (bytes?: number) => string;
+  sourceLabel?: string;
 }
 
 export interface LangRadarVariantContext {
@@ -348,7 +349,7 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
 }
 
 export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRenderOutput | null {
-  const { ctx, variant, height, langs, formatBytes } = input;
+  const { ctx, variant, height, langs, formatBytes, sourceLabel } = input;
   const { width, palette, doc, uid, surfaceMode } = ctx;
   const fonts = getFontStack(doc.typography.fontId);
   const sp = buildTextSpacingAttrs(doc.typography);
@@ -379,8 +380,9 @@ export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRend
 
     const body = `
       <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Language Ring Breakdown</text>
+      ${sourceLabel ? `<text x="${width - 24}" y="34" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${escapeXml(sourceLabel)}</text>` : ''}
       ${arcs}
-      <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(14, doc.typography)}" font-weight="800">${list.length} LANGS</text>
+      <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(14, doc.typography)}" font-weight="800">${list.length} ${list.length === 1 ? 'LANG' : 'LANGS'}</text>
       ${legend}
     `;
     return {
@@ -462,7 +464,7 @@ export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRend
 
     const body = `
       <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Language Transit Lines</text>
-      <text x="${width - 24}" y="34" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="700">STACK MAP</text>
+      <text x="${width - 24}" y="34" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(10.5, doc.typography)}" font-weight="700">${escapeXml(sourceLabel || 'STACK MAP')}</text>
       ${lines}
     `;
     return {

@@ -1128,6 +1128,45 @@ export const KRISHNA_SHOWCASE_PROFILE: ProfileData = {
   publicRepos: 21,
   followers: 18,
   totalStars: 14,
+  languageBreakdown: [
+    { name: 'C#', bytes: 412000, percent: 34.2, color: '#178600' },
+    { name: 'TypeScript', bytes: 335000, percent: 27.8, color: '#3178C6' },
+    { name: 'Python', bytes: 234000, percent: 19.4, color: '#3572A5' },
+    { name: 'JavaScript', bytes: 134000, percent: 11.1, color: '#F1E05A' },
+    { name: 'CSS', bytes: 90000, percent: 7.5, color: '#563D7C' },
+  ],
+  languageStats: [
+    { name: 'C#', count: 7, percent: 34.2, bytes: 412000, color: '#178600' },
+    { name: 'TypeScript', count: 5, percent: 27.8, bytes: 335000, color: '#3178C6' },
+    { name: 'Python', count: 4, percent: 19.4, bytes: 234000, color: '#3572A5' },
+    { name: 'JavaScript', count: 3, percent: 11.1, bytes: 134000, color: '#F1E05A' },
+    { name: 'CSS', count: 2, percent: 7.5, bytes: 90000, color: '#563D7C' },
+  ],
+  contributions: {
+    totalContributions: 368,
+    totalCommits: 349,
+    totalPRs: 12,
+    totalIssues: 7,
+    totalReposCreated: 5,
+    restrictedCount: 0,
+    currentStreak: 14,
+    longestStreak: 29,
+    recentDays: Array.from({ length: 30 }, (_, idx) => {
+      const dt = new Date(Date.UTC(2026, 11, 19) - (29 - idx) * 86_400_000);
+      const pattern = [0, 2, 3, 1, 4, 2, 0, 3, 5, 2, 1, 4, 3, 0, 2, 6, 3, 2, 4, 1, 3, 2, 5, 3, 2, 4, 1, 3, 2, 4];
+      return { date: dt.toISOString().slice(0, 10), count: pattern[idx] ?? 1 };
+    }),
+    heatmapWeeks: Array.from({ length: 52 }, (_, week) =>
+      Array.from({ length: 7 }, (_, day) => {
+        if (week >= 50) return (week + day) % 3 === 0 ? 3 : 2;
+        const seed = (week * 5 + day * 3) % 10;
+        if (seed <= 3) return 0;
+        if (seed <= 6) return 1;
+        if (seed <= 8) return 2;
+        return 3;
+      })
+    ),
+  },
   customStats: [
     { value: '21', label: 'Public repositories' },
     { value: '30+', label: 'Client websites' },

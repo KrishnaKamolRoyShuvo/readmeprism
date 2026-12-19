@@ -49,43 +49,187 @@ function formatCompactNumber(num: number): string {
   return num.toLocaleString('en-US');
 }
 
+export interface ResolvedLanguageResult {
+  items: ResolvedLanguageMetric[];
+  source: 'bytes' | 'repos' | 'skills';
+  sourceLabel: string;
+}
+
+export interface ResolvedContributionMetrics {
+  totalContributions: number;
+  totalCommits: number;
+  totalPRs: number;
+  totalIssues: number;
+  currentStreak: number;
+  longestStreak: number;
+  hasData: boolean;
+}
+
+function computeStreaksFromLevels(levels: number[]): { current: number; longest: number } {
+  let longest = 0;
+  let running = 0;
+  for (const lvl of levels) {
+    if (lvl > 0) {
+      running += 1;
+      if (running > longest) longest = running;
+    } else {
+      running = 0;
+    }
+  }
+  let current = 0;
+  for (let i = levels.length - 1; i >= 0; i -= 1) {
+    if (levels[i] > 0) current += 1;
+    else break;
+  }
+  return { current, longest };
+}
+
+/**
+ * Resolves internally consistent contribution and streak metrics.
+ * Never fabricates contribution counts from repo totals, and ensures
+ * Total > 0 never reports a contradictory Longest Streak of 0.
+ */
+export function resolveContributionMetrics(profile: ProfileData): ResolvedContributionMetrics {
+  const contrib = profile.contributions;
+  if (!contrib) {
+    return {
+      totalContributions: 0,
+      totalCommits: 0,
+      totalPRs: 0,
+      totalIssues: 0,
+      currentStreak: 0,
+      longestStreak: 0,
+      hasData: false,
+    };
+  }
+
+  const totalContributions = Math.max(0, Math.round(contrib.totalContributions || 0));
+  const totalCommits = Math.max(0, Math.round(contrib.totalCommits || 0));
+  const totalPRs = Math.max(0, Math.round(contrib.totalPRs || 0));
+  const totalIssues = Math.max(0, Math.round(contrib.totalIssues || 0));
+
+  let currentStreak = Math.max(0, Math.round(contrib.currentStreak || 0));
+  let longestStreak = Math.max(0, Math.round(contrib.longestStreak || 0));
+
+  if (totalContributions > 0 && longestStreak === 0) {
+    const heatLevels = (contrib.heatmapWeeks ?? []).flat().map((v) => (Number(v) > 0 ? 1 : 0));
+    const recentLevels = (contrib.recentDays ?? []).map((d) => (Number(d.count) > 0 ? 1 : 0));
+
+    if (heatLevels.length > 0) {
+      const fromHeat = computeStreaksFromLevels(heatLevels);
+      longestStreak = Math.max(longestStreak, fromHeat.longest);
+      if (currentStreak === 0) currentStreak = fromHeat.current;
+    }
+    if (recentLevels.length > 0) {
+      const fromRecent = computeStreaksFromLevels(recentLevels);
+      longestStreak = Math.max(longestStreak, fromRecent.longest);
+      if (currentStreak === 0) currentStreak = fromRecent.current;
+    }
+    // If calendar grids were unavailable or empty, still enforce physical consistency
+    longestStreak = Math.max(1, currentStreak, longestStreak);
+  }
+
+  if (currentStreak > longestStreak) {
+    longestStreak = currentStreak;
+  }
+
+  return {
+    totalContributions,
+    totalCommits,
+    totalPRs,
+    totalIssues,
+    currentStreak,
+    longestStreak,
+    hasData: true,
+  };
+}
+
 function resolveWeightedLanguages(
   profile: ProfileData,
   primaryColor: string,
   accentColor: string
-): ResolvedLanguageMetric[] {
+): ResolvedLanguageResult {
   const paletteCycle = [primaryColor, accentColor, ...FALLBACK_LANG_COLORS];
 
   const breakdown: LanguageBreakdownItem[] = Array.isArray(profile.languageBreakdown)
-    ? profile.languageBreakdown
+    ? profile.languageBreakdown.filter((item) => item && item.name.trim())
     : [];
   if (breakdown.length > 0) {
-    return breakdown.slice(0, 6).map((item, idx) => ({
-      name: item.name,
-      percent: item.percent,
-      bytes: item.bytes,
-      color: item.color || paletteCycle[idx % paletteCycle.length],
-    }));
+    const top = breakdown.slice(0, 6);
+    const totalBytes = top.reduce((sum, item) => sum + Math.max(0, Number(item.bytes) || 0), 0);
+    if (totalBytes > 0) {
+      return {
+        source: 'bytes',
+        sourceLabel: 'BY CODE BYTES',
+        items: top.map((item, idx) => {
+          const bytes = Math.max(0, Number(item.bytes) || 0);
+          const percent = Math.round((bytes / totalBytes) * 1000) / 10;
+          return {
+            name: item.name,
+            percent,
+            bytes,
+            color: item.color || paletteCycle[idx % paletteCycle.length],
+          };
+        }),
+      };
+    }
+    return {
+      source: 'repos',
+      sourceLabel: 'BY REPOS',
+      items: top.map((item, idx) => ({
+        name: item.name,
+        percent: item.percent,
+        bytes: item.bytes,
+        color: item.color || paletteCycle[idx % paletteCycle.length],
+      })),
+    };
   }
 
   if (Array.isArray(profile.languageStats) && profile.languageStats.length > 0) {
-    return profile.languageStats.slice(0, 6).map((item, idx) => ({
-      name: item.name,
-      percent: item.percent,
-      bytes: item.bytes,
-      color: item.color || paletteCycle[idx % paletteCycle.length],
-    }));
+    const top = profile.languageStats.filter((item) => item && item.name.trim()).slice(0, 6);
+    const totalBytes = top.reduce((sum, item) => sum + Math.max(0, Number(item.bytes) || 0), 0);
+    if (totalBytes > 0) {
+      return {
+        source: 'bytes',
+        sourceLabel: 'BY CODE BYTES',
+        items: top.map((item, idx) => {
+          const bytes = Math.max(0, Number(item.bytes) || 0);
+          return {
+            name: item.name,
+            percent: Math.round((bytes / totalBytes) * 1000) / 10,
+            bytes,
+            color: item.color || paletteCycle[idx % paletteCycle.length],
+          };
+        }),
+      };
+    }
+    return {
+      source: 'repos',
+      sourceLabel: 'BY REPOS',
+      items: top.map((item, idx) => ({
+        name: item.name,
+        percent: item.percent,
+        bytes: item.bytes,
+        color: item.color || paletteCycle[idx % paletteCycle.length],
+      })),
+    };
   }
 
-  // Fallback only to the user's own listed skills (never dummy languages)
+  // Fallback only to the user's own listed skills (never dummy languages or misleading byte labels)
   const ownSkills = profile.skills.map((s) => s.trim()).filter(Boolean).slice(0, 5);
-  if (ownSkills.length === 0) return [];
+  if (ownSkills.length === 0) {
+    return { items: [], source: 'skills', sourceLabel: 'BY LISTED STACK' };
+  }
   const equalPct = Math.round((100 / ownSkills.length) * 10) / 10;
-  return ownSkills.map((name, idx) => ({
-    name,
-    percent: equalPct,
-    color: paletteCycle[idx % paletteCycle.length],
-  }));
+  return {
+    source: 'skills',
+    sourceLabel: 'BY LISTED STACK',
+    items: ownSkills.map((name, idx) => ({
+      name,
+      percent: equalPct,
+      color: paletteCycle[idx % paletteCycle.length],
+    })),
+  };
 }
 
 function computeDeveloperRank(profile: ProfileData): { grade: string; fillRatio: number } {
@@ -119,15 +263,16 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
   );
   const heading = widget.title?.trim() || `${displayName}'s GitHub Stats`;
   const rank = computeDeveloperRank(profile);
+  const metrics = resolveContributionMetrics(profile);
   const customStats = renderStatsVariant({
     ctx,
     variant: widget.variant || 'ring-grade',
     height: 202,
     title: heading,
-    totalCommits: contrib?.totalCommits ?? profile.publicRepos * 12,
-    totalContribs: contrib?.totalContributions ?? profile.publicRepos * 16,
-    totalPRs: contrib?.totalPRs ?? 0,
-    totalIssues: contrib?.totalIssues ?? 0,
+    totalCommits: metrics.totalCommits,
+    totalContribs: metrics.totalContributions,
+    totalPRs: metrics.totalPRs,
+    totalIssues: metrics.totalIssues,
     grade: rank.grade,
     fillRatio: rank.fillRatio,
     formatNumber: formatCompactNumber,
@@ -293,6 +438,7 @@ export function renderStreakWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
   const fonts = getFontStack(doc.typography.fontId);
   const contrib = profile.contributions;
+  const metrics = resolveContributionMetrics(profile);
   const heading = widget.title?.trim() || 'Contribution Streak';
   const height = 202;
 
@@ -300,9 +446,9 @@ export function renderStreakWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     ctx,
     variant: widget.variant || 'ring-triple',
     height,
-    totalContribs: contrib?.totalContributions ?? profile.publicRepos * 16,
-    currentStreak: contrib?.currentStreak ?? 0,
-    longestStreak: contrib?.longestStreak ?? 0,
+    totalContribs: metrics.totalContributions,
+    currentStreak: metrics.currentStreak,
+    longestStreak: metrics.longestStreak,
     formatNumber: formatCompactNumber,
   });
   if (customStreak) return customStreak;
@@ -321,20 +467,20 @@ export function renderStreakWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const subSize = isNarrow ? 9.5 : 10.5;
 
   const leftVal = contrib
-    ? formatCompactNumber(contrib.totalContributions)
+    ? formatCompactNumber(metrics.totalContributions)
     : formatCompactNumber(profile.publicRepos);
   const leftLabel = contrib ? 'Total Contribs' : 'Public Repos';
   const leftSub = contrib ? 'Past 12 Months' : 'Active Portfolio';
 
-  const midVal = contrib ? String(contrib.currentStreak) : String(profile.skills.length);
+  const midVal = contrib ? String(metrics.currentStreak) : String(profile.skills.length);
   const midLabel = contrib ? 'Current Streak' : 'Core Skills';
-  const midSub = contrib ? (contrib.currentStreak === 1 ? '1 active day' : `${contrib.currentStreak} days`) : 'Tracked Stack';
+  const midSub = contrib ? (metrics.currentStreak === 1 ? '1 active day' : `${metrics.currentStreak} days`) : 'Tracked Stack';
 
   const rightVal = contrib
-    ? String(contrib.longestStreak)
-    : formatCompactNumber(profile.totalStars + profile.followers);
-  const rightLabel = contrib ? 'Longest Streak' : 'Stars & Fans';
-  const rightSub = contrib ? '1-Year Best' : 'GitHub Reach';
+    ? String(metrics.longestStreak)
+    : formatCompactNumber(profile.totalStars);
+  const rightLabel = contrib ? 'Longest Streak' : 'Total Stars';
+  const rightSub = contrib ? '1-Year Best' : 'Earned Stars';
 
   const glowCss = doc.animation.enabled
     ? `@keyframes ${uid}-flame { 0%,100% { stroke-opacity: 0.72; } 50% { stroke-opacity: 1; } } .${uid}-streak-ring { animation: ${uid}-flame 2.8s ease-in-out infinite; }`
@@ -421,7 +567,7 @@ export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRender
     const body = `
     <text data-display-text="true" x="${Math.round(width / 2)}" y="38" text-anchor="middle" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
     <line x1="${padL}" y1="${baseY}" x2="${width - padR}" y2="${baseY}" stroke="${palette.border}" stroke-dasharray="4 4"/>
-    <text x="${Math.round(width / 2)}" y="118" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12.5">Import your GitHub profile to load your real 30-day commit curve.</text>
+    <text x="${Math.round(width / 2)}" y="118" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12.5">No contributions recorded in the past 30 days.</text>
     <text x="${Math.round(width / 2)}" y="142" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11">${profile.publicRepos} repositories · ${profile.totalStars} stars</text>`;
 
     return {
@@ -546,7 +692,7 @@ export function renderContribHeatmapWidget(ctx: WidgetRenderContext): WidgetRend
   if (weeks.length === 0) {
     const body = `
     <text data-display-text="true" x="${padX}" y="38" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
-    <text x="${Math.round(width / 2)}" y="114" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12.5">Import a GitHub profile to render your real 52-week contribution heatmap.</text>`;
+    <text x="${Math.round(width / 2)}" y="114" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12.5">No contribution activity recorded in the past 52 weeks.</text>`;
     return {
       kind: 'svg',
       altText: heading,
@@ -615,8 +761,9 @@ export function renderContribHeatmapWidget(ctx: WidgetRenderContext): WidgetRend
     })
     .join('');
 
-  const totalLabel = `${formatCompactNumber(contrib?.totalContributions ?? 0)} contributions in the last year`;
-  const streakMeta = contrib ? `Streak: ${contrib.currentStreak}d current · ${contrib.longestStreak}d best` : '';
+  const metrics = resolveContributionMetrics(profile);
+  const totalLabel = `${formatCompactNumber(metrics.totalContributions)} contributions in the last year`;
+  const streakMeta = metrics.hasData ? `Streak: ${metrics.currentStreak}d current · ${metrics.longestStreak}d best` : '';
 
   const body = `
   <text data-display-text="true" x="${startX}" y="36" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
@@ -654,7 +801,7 @@ export function renderLangRadarWidget(ctx: WidgetRenderContext): WidgetRenderOut
   const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
   const fonts = getFontStack(doc.typography.fontId);
   const heading = widget.title?.trim() || 'Language Radar';
-  const langs = resolveWeightedLanguages(profile, palette.primary, palette.accent);
+  const { items: langs } = resolveWeightedLanguages(profile, palette.primary, palette.accent);
 
   const height = 276;
   const cx = Math.round(width / 2);
@@ -664,7 +811,7 @@ export function renderLangRadarWidget(ctx: WidgetRenderContext): WidgetRenderOut
   if (langs.length === 0) {
     const body = `
     <text data-display-text="true" x="22" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="15" font-weight="700">${escapeXml(heading)}</text>
-    <text x="${cx}" y="${cy}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">Import GitHub or add skills to build your language radar.</text>`;
+    <text x="${cx}" y="${cy}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">No language data available yet.</text>`;
     return {
       kind: 'svg',
       altText: heading,
@@ -786,7 +933,7 @@ export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
   const { profile, doc, widget, width, palette, surfaceMode, uid } = ctx;
   const fonts = getFontStack(doc.typography.fontId);
   const heading = widget.title?.trim() || 'Top Languages';
-  const langs = resolveWeightedLanguages(profile, palette.primary, palette.accent);
+  const { items: langs, sourceLabel } = resolveWeightedLanguages(profile, palette.primary, palette.accent);
 
   const height = 276;
   const padX = width >= 460 ? 24 : 18;
@@ -795,7 +942,7 @@ export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
   if (langs.length === 0) {
     const body = `
     <text data-display-text="true" x="${padX}" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="15" font-weight="700">${escapeXml(heading)}</text>
-    <text x="${Math.round(width / 2)}" y="140" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">Import GitHub repositories to measure top languages.</text>`;
+    <text x="${Math.round(width / 2)}" y="140" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.body}" font-size="12">No language data available yet.</text>`;
     return {
       kind: 'svg',
       altText: heading,
@@ -821,6 +968,7 @@ export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
     height,
     langs,
     formatBytes: formatCompactBytes,
+    sourceLabel,
   });
   if (customTopLangs) return customTopLangs;
 
@@ -862,7 +1010,7 @@ export function renderTopLangsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
 
   const body = `
   <text data-display-text="true" x="${padX}" y="34" fill="${palette.primary}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
-  <text x="${width - padX}" y="34" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${profile.languageBreakdown?.length ? 'BY CODE BYTES' : 'BY REPOS'}</text>
+  <text x="${width - padX}" y="34" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${escapeXml(sourceLabel)}</text>
   <g clip-path="url(#${uid}-stk)">${stackedSegments}</g>
   ${rowsSvg}`;
 
