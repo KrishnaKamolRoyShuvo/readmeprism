@@ -15,7 +15,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'cyber-space-invaders',
     name: 'Space Invaders Cyber',
-    tagline: 'Playable commit-invaders heatmap with battery charge cells and neon laser traces',
+    tagline: 'Dark arcade grid with invader-style heatmap and bar stats. Good for: game devs and playful profiles.',
     category: 'cyber-hud',
     tags: ['invaders', 'cyber', 'arcade', 'heatmap', 'neon'],
     animationLevel: 'vivid',
@@ -57,7 +57,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'cyber-neon-skyline',
     name: 'Neon Skyline Telemetry',
-    tagline: 'Synthwave skyline hero with isometric 26-week towers and step oscilloscope',
+    tagline: 'Dark skyline layout with tall commit bars and step chart. Good for: builders who ship often.',
     category: 'cyber-hud',
     tags: ['skyline', 'neon', 'isometric', 'cyber', 'synth'],
     animationLevel: 'vivid',
@@ -97,7 +97,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'cyber-transit-metro',
     name: 'Commit Metro Network',
-    tagline: 'Subway route hero paired with transit-line language map and metro station career rail',
+    tagline: 'Subway map style showing languages and career stops on tracks. Good for: engineers with clear career progression.',
     category: 'cyber-hud',
     tags: ['metro', 'transit', 'map', 'cyber', 'rail'],
     animationLevel: 'vivid',
@@ -137,7 +137,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'cyber-crimson-mecha',
     name: 'Crimson Mecha Core',
-    tagline: 'High-energy crimson & amber plasma-surge border with sharp mecha telemetry',
+    tagline: 'Sharp red-and-amber dark cards with KPI strip and radar chart. Good for: systems and robotics engineers.',
     category: 'cyber-hud',
     tags: ['crimson', 'mecha', 'plasma', 'dark', 'vivid'],
     animationLevel: 'vivid',
@@ -180,7 +180,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'cyber-oscilloscope-ops',
     name: 'Oscilloscope Ops Deck',
-    tagline: 'Real-time waveform telemetry with audio equalizer, odometer dials, and htop process table',
+    tagline: 'Dark signal-style cards with waveform graph and process list. Good for: SRE and embedded engineers.',
     category: 'cyber-hud',
     tags: ['oscilloscope', 'ops', 'telemetry', 'signal', 'dark'],
     animationLevel: 'vivid',
@@ -223,7 +223,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'cyber-stealth-radar',
     name: 'Stealth Polar Radar',
-    tagline: 'Tactical matte-slate cockpit with polar rose language radar and candlestick tape',
+    tagline: 'Low-glare dark slate layout with polar chart and project table. Good for: data and security engineers.',
     category: 'cyber-hud',
     tags: ['stealth', 'radar', 'tactical', 'polar', 'dark'],
     animationLevel: 'subtle',
@@ -267,7 +267,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'pixel-arcade-bezel',
     name: 'Arcade Cabinet Bezel',
-    tagline: '8-bit arcade cabinet bezel with starfield twinkling and XP level bar',
+    tagline: 'Retro dark cabinet frame with pixel accents and level bar. Good for: indie game and creative coders.',
     category: 'creative-pixel',
     tags: ['pixel', 'arcade', 'retro', 'game', 'dark'],
     animationLevel: 'vivid',
@@ -309,7 +309,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'creative-code-pet',
     name: 'Code Pet Habitat',
-    tagline: 'Living pixel companion terrarium with quest tracker, RPG stat bars, and snake grid',
+    tagline: 'Lighthearted pixel card grid with quest list and stat bars. Good for: students and hobbyist builders.',
     category: 'creative-pixel',
     tags: ['pet', 'pixel', 'rpg', 'habitat', 'creative'],
     animationLevel: 'vivid',
@@ -350,7 +350,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'pixel-gameboy-mint',
     name: 'Mint Pocket Cartridge',
-    tagline: 'Handheld LCD sage-mint palette with stepped pixel shell and crisp blocks',
+    tagline: 'Sage-green handheld LCD look with stepped pixel borders. Good for: minimalist retro fans.',
     category: 'creative-pixel',
     tags: ['gameboy', 'mint', 'pixel', 'light', 'retro'],
     animationLevel: 'subtle',
@@ -391,7 +391,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'creative-aquarium-reef',
     name: 'Deep Reef Aquarium',
-    tagline: 'Animated underwater reef tank with orbit bubble languages and triple ocean waves',
+    tagline: 'Blue ocean-themed cards with rounded bubble chart and wave footer. Good for: creative frontend profiles.',
     category: 'creative-pixel',
     tags: ['aquarium', 'ocean', 'reef', 'bubbles', 'creative'],
     animationLevel: 'vivid',
@@ -431,7 +431,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'creative-comic-issue',
     name: 'Comic Issue #01',
-    tagline: 'Halftone comic-book cover with bold action panels, RPG power bars, and fact pills',
+    tagline: 'Bold comic-cover layout with halftone panels and crisp contrast. Good for: designers and storytellers.',
     category: 'creative-pixel',
     tags: ['comic', 'halftone', 'bold', 'light', 'creative'],
     animationLevel: 'vivid',
@@ -473,7 +473,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'creative-holo-foil',
     name: 'Holographic Collector Foil',
-    tagline: 'Iridescent trading-card collector frame with holo shimmer, donut ring, and glow dock',
+    tagline: 'Bright dark-mode trading-card frame with ring chart and link dock. Good for: frontend and creator profiles.',
     category: 'creative-pixel',
     tags: ['holo', 'foil', 'collector', 'iridescent', 'creative'],
     animationLevel: 'vivid',

@@ -15,7 +15,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'editorial-front-page',
     name: 'Front Page Broadsheet',
-    tagline: 'Daily broadsheet masthead paired with multi-column metrics, case study index, and resume ledger',
+    tagline: 'Newspaper-inspired front page with column metrics and project index. Good for: writers and senior engineers.',
     category: 'editorial-brutalist',
     tags: ['newspaper', 'broadsheet', 'editorial', 'light', 'columns'],
     animationLevel: 'subtle',
@@ -55,7 +55,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'editorial-playfair-daylight',
     name: 'Playfair Daylight Zine',
-    tagline: 'Double hairline registration marks paired with classic serif headlines',
+    tagline: 'Clean light editorial layout with classic serif headings. Good for: product engineers and technical writers.',
     category: 'editorial-brutalist',
     tags: ['serif', 'editorial', 'hairline', 'light', 'zine'],
     animationLevel: 'subtle',
@@ -97,7 +97,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'editorial-acid-lime',
     name: 'Acid Lime Brutalist',
-    tagline: 'High-contrast obsidian & electric acid-lime poster with bold geometric blocks',
+    tagline: 'Bold dark-and-lime poster layout with crisp geometric blocks. Good for: creative developers and agencies.',
     category: 'editorial-brutalist',
     tags: ['acid', 'lime', 'brutalist', 'dark', 'bold'],
     animationLevel: 'vivid',
@@ -136,7 +136,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'editorial-agency-ticker',
     name: 'Agency Marquee Zine',
-    tagline: 'Widescreen streaming billboard with sweeping header bio, newsroom ticker, and glow dock',
+    tagline: 'Wide editorial header with clean bio card and bottom ticker strip. Good for: freelancers and studio leads.',
     category: 'editorial-brutalist',
     tags: ['agency', 'marquee', 'ticker', 'editorial', 'dark'],
     animationLevel: 'vivid',
@@ -176,7 +176,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'editorial-cobalt-poster',
     name: 'Cobalt Swiss Poster',
-    tagline: 'International typographic style in deep Klein cobalt and crisp white',
+    tagline: 'Swiss grid layout in deep blue and crisp white. Good for: design engineers and architects.',
     category: 'editorial-brutalist',
     tags: ['cobalt', 'blue', 'swiss', 'poster', 'light'],
     animationLevel: 'subtle',
@@ -217,7 +217,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'editorial-noir-gazette',
     name: 'Noir Gazette Folio',
-    tagline: 'Broadsheet dark editorial layout with crisp white rules and silver accents',
+    tagline: 'Dark broadsheet layout with thin white divider rules. Good for: senior engineers and authors.',
     category: 'editorial-brutalist',
     tags: ['noir', 'gazette', 'editorial', 'dark', 'serif'],
     animationLevel: 'subtle',
@@ -260,7 +260,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'data-stock-ticker',
     name: 'Quant Stock Terminal',
-    tagline: 'Market ticker hero with candlestick commit tape, equalizer signal bars, and donut breakdown',
+    tagline: 'Market-style dashboard with candlestick commit graph and ring chart. Good for: fintech and quant engineers.',
     category: 'data-telemetry',
     tags: ['stock', 'candlestick', 'quant', 'telemetry', 'data'],
     animationLevel: 'vivid',
@@ -304,7 +304,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'data-isometric-skyline',
     name: 'Isometric Skyline Ops',
-    tagline: '26-week city tower heatmap with metro language lines, flame ledger, and terminal module grid',
+    tagline: 'Dark analytics layout leading with a 26-week contribution skyline. Good for: high-output contributors.',
     category: 'data-telemetry',
     tags: ['isometric', 'skyline', 'heatmap', 'data', 'city'],
     animationLevel: 'vivid',
@@ -344,7 +344,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'data-constellation-lab',
     name: 'Constellation Telemetry Lab',
-    tagline: 'Skill constellation map with orbit language bubbles, breathing tiles, and velocity odometer',
+    tagline: 'Node-graph skill map paired with language bubbles and stat tiles. Good for: ML and data engineers.',
     category: 'data-telemetry',
     tags: ['constellation', 'orbit', 'radar', 'telemetry', 'lab'],
     animationLevel: 'vivid',
@@ -387,7 +387,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'data-metro-telemetry',
     name: 'Metro Pipeline Telemetry',
-    tagline: 'Subway transit network with audio equalizer bars, battery cells, and metro career stops',
+    tagline: 'Transit-line language breakdown paired with bar metrics. Good for: platform and API engineers.',
     category: 'data-telemetry',
     tags: ['metro', 'pipeline', 'equalizer', 'telemetry', 'light'],
     animationLevel: 'subtle',
@@ -427,7 +427,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'data-oscilloscope-quant',
     name: 'Oscilloscope Quant Console',
-    tagline: 'Step oscilloscope wave paired with polar rose radar, htop status, and project table',
+    tagline: 'Step-line activity graph with radar chart and project table. Good for: quant and systems engineers.',
     category: 'data-telemetry',
     tags: ['oscilloscope', 'polar', 'htop', 'quant', 'data'],
     animationLevel: 'vivid',
@@ -470,7 +470,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'data-snake-velocity',
     name: 'Velocity Snake Observatory',
-    tagline: 'ASCII wordmark hero with animated snake heatmap, signal bars, and odometer dials',
+    tagline: 'Dark stats layout with ASCII header and animated commit grid. Good for: developers who track daily streaks.',
     category: 'data-telemetry',
     tags: ['snake', 'ascii', 'velocity', 'heatmap', 'data'],
     animationLevel: 'vivid',

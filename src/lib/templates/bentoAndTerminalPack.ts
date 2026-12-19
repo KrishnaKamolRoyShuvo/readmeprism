@@ -15,7 +15,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'creator-midnight-signature',
     name: 'Creator Midnight Signature',
-    tagline: 'Midnight profile with animated fact pills, breathing stat tiles, glow dock & triple ocean waves',
+    tagline: 'Dark bento layout with compact fact pills, stat tiles, and footer links. Good for: full-stack developers.',
     category: 'bento',
     tags: ['creator', 'midnight', 'signature', 'breathing', 'waves'],
     animationLevel: 'vivid',
@@ -60,7 +60,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'bento-liquid-glass',
     name: 'Liquid Glass Spatial',
-    tagline: 'Translucent liquid-glass bezel with caustic sheen and specular reflections',
+    tagline: 'Dark frosted card grid with clean spacing and subtle highlights. Good for: frontend and design engineers.',
     category: 'bento',
     tags: ['glass', 'spatial', 'dark', 'modern', 'bento'],
     animationLevel: 'vivid',
@@ -107,7 +107,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'bento-isometric-city',
     name: 'Isometric City Bento',
-    tagline: 'Architectural 3D commit skyline paired with donut language rings and flame streak ledger',
+    tagline: 'Dark grid featuring a 26-week bar skyline and language ring. Good for: active open-source contributors.',
     category: 'bento',
     tags: ['isometric', 'city', 'skyline', 'bento', '3d'],
     animationLevel: 'vivid',
@@ -149,7 +149,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'bento-solar-editorial',
     name: 'Solar Horizon Daylight',
-    tagline: 'Warm daylight studio canvas with editorial hairline accents and crisp contrast',
+    tagline: 'Light warm grid with clean borders and readable contrast. Good for: engineers who prefer light mode.',
     category: 'bento',
     tags: ['light', 'daylight', 'bento', 'warm', 'clean'],
     animationLevel: 'subtle',
@@ -192,7 +192,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'bento-solar-orbits',
     name: 'Solar Orbit Observatory',
-    tagline: 'Keplerian planetary hero with orbit bubble languages, polar rose radar, and odometer dials',
+    tagline: 'Dark layout with bubble language chart and radar graph. Good for: polyglot developers and researchers.',
     category: 'bento',
     tags: ['orbit', 'space', 'solar', 'bubbles', 'dark'],
     animationLevel: 'vivid',
@@ -237,7 +237,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'bento-electric-aurora',
     name: 'Electric Aurora Bento',
-    tagline: 'Live turbulent electric border with oscilloscope velocity, battery cells, and metro career stops',
+    tagline: 'Dark high-contrast bento with warm animated borders and line chart. Good for: standout portfolio profiles.',
     category: 'bento',
     tags: ['electric', 'aurora', 'oscilloscope', 'vivid', 'bento'],
     animationLevel: 'vivid',
@@ -282,7 +282,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'terminal-ascii-wordmark',
     name: 'ASCII Matrix Wordmark',
-    tagline: 'Block-letter ASCII hero paired with htop process monitor and terminal module grid',
+    tagline: 'Dark command-line layout with block-letter header and status monitor. Good for: Linux and DevOps engineers.',
     category: 'terminal-ide',
     tags: ['ascii', 'htop', 'terminal', 'green', 'cli'],
     animationLevel: 'vivid',
@@ -325,7 +325,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'terminal-macos-sequoia',
     name: 'macOS Sequoia Workspace',
-    tagline: 'Windowed macOS terminal chrome with traffic-light dots and clean mono hierarchy',
+    tagline: 'Windowed macOS terminal style with monospace hierarchy. Good for: backend and macOS developers.',
     category: 'terminal-ide',
     tags: ['macos', 'terminal', 'ide', 'dark', 'window'],
     animationLevel: 'subtle',
@@ -366,7 +366,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'terminal-retro-tv',
     name: 'Retro CRT Television',
-    tagline: 'Phosphor CRT broadcast monitor with audio equalizer bars and arcade invaders heatmap',
+    tagline: 'Amber CRT monitor frame with retro bars and grid heatmap. Good for: hardware and retro-computing fans.',
     category: 'terminal-ide',
     tags: ['crt', 'tv', 'retro', 'phosphor', 'terminal'],
     animationLevel: 'vivid',
@@ -407,7 +407,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'terminal-snake-matrix',
     name: 'Snake Matrix Terminal',
-    tagline: 'Neofetch identity paired with live animated snake contribution matrix and signal bars',
+    tagline: 'Green terminal theme with system-info bio and contribution grid. Good for: security and systems engineers.',
     category: 'terminal-ide',
     tags: ['snake', 'matrix', 'neofetch', 'terminal', 'dark'],
     animationLevel: 'vivid',
@@ -448,7 +448,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'terminal-win95-command',
     name: 'Win95 Command Prompt',
-    tagline: 'Nostalgic 3D beveled system window chrome with crisp monospace readouts',
+    tagline: 'Classic light gray beveled window frame with monospace stats. Good for: nostalgic developer profiles.',
     category: 'terminal-ide',
     tags: ['win95', 'retro', 'bevel', 'light', 'terminal'],
     animationLevel: 'static',
@@ -490,7 +490,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'terminal-nordic-tmux',
     name: 'Nordic Tmux Workspace',
-    tagline: 'Frost-blue Nord palette built around split panes and calm telemetry cadence',
+    tagline: 'Calm muted-blue split-pane layout inspired by tmux. Good for: backend and infrastructure developers.',
     category: 'terminal-ide',
     tags: ['nord', 'tmux', 'terminal', 'cool', 'dark'],
     animationLevel: 'subtle',

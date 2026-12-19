@@ -15,7 +15,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'minimal-cinema-gold',
     name: 'Cinema Title Gold',
-    tagline: 'Anamorphic title-sequence widescreen frame in obsidian noir and burnished gold',
+    tagline: 'Dark widescreen frame with warm gold accents and short project list. Good for: senior engineers and directors.',
     category: 'minimal-luxury',
     tags: ['cinema', 'gold', 'luxury', 'widescreen', 'dark'],
     animationLevel: 'subtle',
@@ -56,7 +56,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'minimal-streaming-noir',
     name: 'Streaming Noir Premiere',
-    tagline: 'Featured streaming-platform hero billboard with clean monochrome typography and tracklist',
+    tagline: 'Dark monochrome layout with tracklist-style project rows. Good for: audio, media, and frontend devs.',
     category: 'minimal-luxury',
     tags: ['streaming', 'noir', 'premiere', 'minimal', 'dark'],
     animationLevel: 'subtle',
@@ -96,7 +96,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'minimal-monochrome-ink',
     name: 'Monochrome Ink Pavilion',
-    tagline: 'Mountain ink-wash landscape horizon with serene serif restraint and zero visual clutter',
+    tagline: 'Simple horizon banner with calm serif typography and low clutter. Good for: minimalists and writers.',
     category: 'minimal-luxury',
     tags: ['monochrome', 'ink', 'landscape', 'minimal', 'dark'],
     animationLevel: 'subtle',
@@ -136,7 +136,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'minimal-alpine-topo',
     name: 'Alpine Topographic Slate',
-    tagline: 'Daylight glacial white canvas with subtle topographic contour lines and resume ledger',
+    tagline: 'Crisp white layout with subtle contour lines and resume timeline. Good for: job seekers and consultants.',
     category: 'minimal-luxury',
     tags: ['alpine', 'topographic', 'light', 'clean', 'minimal'],
     animationLevel: 'subtle',
@@ -177,7 +177,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'minimal-case-study',
     name: 'Studio Case Monograph',
-    tagline: 'Warm ivory monograph with broadsheet masthead, passport stamp bio, and case index',
+    tagline: 'Warm ivory monograph focusing on bio, credentials, and case studies. Good for: product and UX engineers.',
     category: 'minimal-luxury',
     tags: ['monograph', 'case-study', 'ivory', 'light', 'editorial'],
     animationLevel: 'subtle',
@@ -217,7 +217,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'minimal-art-deco',
     name: 'Gatsby Deco Pavilion',
-    tagline: 'Geometric 1920s Art Deco gold filigree framing polar rose metrics and cinema title',
+    tagline: 'Geometric gold-lined frame with clean polar chart and minimal links. Good for: creative leads and founders.',
     category: 'minimal-luxury',
     tags: ['art-deco', 'gatsby', 'gold', 'luxury', 'dark'],
     animationLevel: 'vivid',
@@ -261,7 +261,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'role-ai-constellation',
     name: 'AI Research Observatory',
-    tagline: 'Solar orbit hero with skill constellation map, breathing tiles, and research case studies',
+    tagline: 'Dark research layout with skill map, stat tiles, and paper cards. Good for: AI and ML researchers.',
     category: 'role-flagship',
     tags: ['ai', 'ml', 'research', 'constellation', 'role'],
     animationLevel: 'vivid',
@@ -303,7 +303,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'role-fullstack-creator',
     name: 'Full-Stack Shipper Suite',
-    tagline: 'Creator midnight banner with fact pills, terminal module grid, and metro stack lines',
+    tagline: 'Balanced dark layout with fact pills, project grid, and stack lines. Good for: full-stack developers.',
     category: 'role-flagship',
     tags: ['fullstack', 'shipper', 'typescript', 'creator', 'role'],
     animationLevel: 'vivid',
@@ -344,7 +344,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'role-devops-htop',
     name: 'SRE & DevOps Control',
-    tagline: 'ASCII matrix command banner with htop daemon monitor, step oscilloscope, and battery cells',
+    tagline: 'Dark monitor layout with daemon status, waveform graph, and timeline. Good for: DevOps and SRE engineers.',
     category: 'role-flagship',
     tags: ['devops', 'sre', 'htop', 'cloud', 'role'],
     animationLevel: 'vivid',
@@ -387,7 +387,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'role-design-streaming',
     name: 'Design Engineer Showcase',
-    tagline: 'Holographic collector hero with orbit language bubbles, sweeping bio, and glow dock',
+    tagline: 'Dark visual layout with sweeping bio, bubble chart, and link dock. Good for: design engineers.',
     category: 'role-flagship',
     tags: ['design', 'frontend', 'ui', 'holo', 'role'],
     animationLevel: 'vivid',
@@ -427,7 +427,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'role-indie-rpg',
     name: 'Indie Game & RPG Builder',
-    tagline: 'RPG character sheet hero with quest tracker, RPG attribute bars, and invaders heatmap',
+    tagline: 'Game-sheet style layout with quest list, stat bars, and commit grid. Good for: game and indie developers.',
     category: 'role-flagship',
     tags: ['gamedev', 'rpg', 'indie', 'quest', 'role'],
     animationLevel: 'vivid',
@@ -467,7 +467,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'role-quant-systems',
     name: 'Quant & Systems Engineer',
-    tagline: 'Financial ticker hero paired with candlestick velocity tape, metric columns, and ledger',
+    tagline: 'Ticker-style layout with candlestick commit graph and clean ledger. Good for: quant and low-latency engineers.',
     category: 'role-flagship',
     tags: ['quant', 'systems', 'rust', 'c++', 'role'],
     animationLevel: 'subtle',
@@ -511,7 +511,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'artifact-cassette-mixtape',
     name: 'Cassette Mixtape Deck',
-    tagline: 'Spinning analog cassette tape hero with equalizer bars, tracklist projects, and flame ledger',
+    tagline: 'Retro cassette deck frame with equalizer bars and tracklist projects. Good for: music-tech and creative devs.',
     category: 'physical-artifacts',
     tags: ['cassette', 'mixtape', 'retro', 'audio', 'physical'],
     animationLevel: 'vivid',
@@ -552,7 +552,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'artifact-boarding-flight',
     name: 'Dev Boarding Pass Flight',
-    tagline: 'Perforated airline stub with live split-flap flight board, passport stamp, and metro stops',
+    tagline: 'Airline boarding pass frame with flight-board status and route stops. Good for: remote engineers and travelers.',
     category: 'physical-artifacts',
     tags: ['boarding', 'flight', 'passport', 'travel', 'physical'],
     animationLevel: 'subtle',
@@ -592,7 +592,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'artifact-blueprint-cad',
     name: 'CAD Blueprint Schematic',
-    tagline: 'Cyanotype engineering drafting sheet with blueprint hero, CAD grid, and terminal modules',
+    tagline: 'Engineering blueprint sheet with grid lines and module table. Good for: CAD, hardware, and backend devs.',
     category: 'physical-artifacts',
     tags: ['blueprint', 'cad', 'engineering', 'schematic', 'physical'],
     animationLevel: 'subtle',
@@ -632,7 +632,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'artifact-vinyl-lp',
     name: 'Vinyl LP Gatefold',
-    tagline: 'Spinning 12-inch vinyl record sleeve with tracklist projects and donut language disc',
+    tagline: 'Record-sleeve layout with tracklist projects and language disc. Good for: creative developers and makers.',
     category: 'physical-artifacts',
     tags: ['vinyl', 'lp', 'record', 'music', 'physical'],
     animationLevel: 'vivid',
@@ -672,7 +672,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'artifact-polaroid-studio',
     name: 'Polaroid Film Studio',
-    tagline: 'Instant-film Polaroid matte frame with warm daylight tones and soft reveal',
+    tagline: 'Light instant-photo frame with warm paper tones and clean spacing. Good for: photographers and frontend devs.',
     category: 'physical-artifacts',
     tags: ['polaroid', 'photo', 'film', 'physical', 'light'],
     animationLevel: 'subtle',
@@ -712,7 +712,7 @@ const SPECS: CompactTemplateSpec[] = [
   {
     id: 'artifact-tarot-arcana',
     name: 'Tarot Arcana Foil',
-    tagline: 'Mystic double-bordered tarot card chrome with pulsing diamond corner sparks',
+    tagline: 'Ornate double-bordered card frame with radar chart and tool grid. Good for: bold personal brand profiles.',
     category: 'physical-artifacts',
     tags: ['tarot', 'arcana', 'mystic', 'physical', 'dark'],
     animationLevel: 'vivid',
