@@ -73,6 +73,12 @@ import LayoutCanvasPreview, { getCamoSafetyStatus } from './LayoutCanvasPreview'
 import { MediaStudioPanel } from './MediaStudioPanel';
 import { BundleInspectorModal } from './BundleInspectorModal';
 import { ScreenshotClonerCard } from './ScreenshotClonerCard';
+import { PrivacyPanel } from './PrivacyPanel';
+import {
+  runProfileHealthLint,
+  type ProfileHealthFixAction,
+} from '../lib/profileHealthLint';
+import { dedupeSkills } from '../lib/skillBadges';
 import { copyTextToClipboard } from '../lib/clipboard';
 import {
   DEFAULT_AUTO_REFRESH,
@@ -428,6 +434,8 @@ export default function CustomizeStudioView() {
   const [docHistory, setDocHistory] = useState<DocHistoryState<LayoutDocument>>(() =>
     createDocHistory<LayoutDocument>(30)
   );
+  const [labsOpen, setLabsOpen] = useState(false);
+  const labsRef = useRef<HTMLDetailsElement | null>(null);
 
   // Hydrate studioStore & IndexedDB media vault on mount
   useEffect(() => {
@@ -463,6 +471,14 @@ export default function CustomizeStudioView() {
       })
       .catch(() => {});
     setHydrated(true);
+
+    if (params.get('labs') === 'screenshot') {
+      setActiveTab('layout');
+      setLabsOpen(true);
+      window.setTimeout(() => {
+        labsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
 
     return subscribeStudioState((next) => {
       setStudio(next);
@@ -547,6 +563,38 @@ export default function CustomizeStudioView() {
     () => compileLayoutDocument(combinedProfile, activeDoc, mediaMap),
     [combinedProfile, activeDoc, mediaMap]
   );
+
+  const healthReport = useMemo(
+    () => runProfileHealthLint(combinedProfile, activeDoc, activeBundle),
+    [combinedProfile, activeDoc, activeBundle]
+  );
+
+  const applyHealthFix = (action: ProfileHealthFixAction) => {
+    if (action === 'hide-email' || action === 'contact-link-email') {
+      const mode = action === 'hide-email' ? 'hide' : 'contact-link';
+      mutateDoc((d) => ({ ...d, emailVisibility: mode }));
+      return;
+    }
+    if (action === 'dedupe-skills') {
+      const next = updateStudioState((prev) => ({
+        ...prev,
+        githubPatch: prev.githubPatch
+          ? { ...prev.githubPatch, skills: dedupeSkills(prev.githubPatch.skills ?? []) }
+          : prev.githubPatch,
+        cvPatch: prev.cvPatch
+          ? { ...prev.cvPatch, skills: dedupeSkills(prev.cvPatch.skills ?? []) }
+          : prev.cvPatch,
+        manualPatch: prev.manualPatch.skills
+          ? { ...prev.manualPatch, skills: dedupeSkills(prev.manualPatch.skills) }
+          : prev.manualPatch,
+      }));
+      setStudio(next);
+      return;
+    }
+    if (action === 'focus-data-tab') {
+      setActiveTab('data');
+    }
+  };
 
   const baseBundle = useMemo(() => {
     if (viewMode !== 'compare-design' || !canCompareDesign) return null;
@@ -1389,13 +1437,6 @@ export default function CustomizeStudioView() {
             {/* ==================== TAB 1: LAYOUT & WIDGETS ==================== */}
             {activeTab === 'layout' && (
               <div className="space-y-5">
-                <ScreenshotClonerCard
-                  onApplyLayout={(clonedDoc) => {
-                    mutateDoc(() => clonedDoc);
-                    setViewMode('edit');
-                  }}
-                />
-
                 {/* Selected Widget Inspector */}
                 {selectedSelection ? (
                   <div className="rounded-xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#6366F1]/40 space-y-3">
@@ -1612,6 +1653,31 @@ export default function CustomizeStudioView() {
                     })}
                   </div>
                 </div>
+
+                {/* Labs · Experimental Screenshot Cloner */}
+                <details
+                  ref={labsRef}
+                  open={labsOpen}
+                  onToggle={(e) => setLabsOpen((e.currentTarget as HTMLDetailsElement).open)}
+                  data-labs-section="screenshot"
+                  className="rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] p-3 space-y-2.5"
+                >
+                  <summary className="cursor-pointer font-bold text-[#1F2328] dark:text-[#E6EDF3] flex items-center justify-between gap-2">
+                    <span>Labs · Experimental</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC]">
+                      Screenshot to Layout
+                    </span>
+                  </summary>
+                  <p className="text-[10.5px] leading-relaxed text-[#656D76] dark:text-[#8B949E]">
+                    Optional AI Vision feature: sends your screenshot over HTTPS to estimate layout structure. Nothing is stored.
+                  </p>
+                  <ScreenshotClonerCard
+                    onApplyLayout={(clonedDoc) => {
+                      mutateDoc(() => clonedDoc);
+                      setViewMode('edit');
+                    }}
+                  />
+                </details>
               </div>
             )}
 
@@ -2505,7 +2571,7 @@ export default function CustomizeStudioView() {
                       }}
                       className="accent-[#6366F1]"
                     />
-                    <span>Enhance CV with Free AI (local-only by default)</span>
+                    <span>Optional: refine CV extraction with AI (not stored)</span>
                   </label>
 
                   {cvMsg && (
@@ -2796,6 +2862,8 @@ export default function CustomizeStudioView() {
                     </div>
                   )}
                 </div>
+
+                <PrivacyPanel compact id="studio-privacy" />
               </div>
             )}
           </div>
@@ -2819,6 +2887,47 @@ export default function CustomizeStudioView() {
               </button>
             </div>
           )}
+
+          {/* Profile Health Panel */}
+          <div
+            data-health-panel={healthReport.status}
+            className={`rounded-xl border px-4 py-2.5 text-xs space-y-1.5 ${
+              healthReport.status === 'healthy'
+                ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+                : healthReport.status === 'issues'
+                  ? 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-200'
+                  : 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="font-bold">
+                {healthReport.status === 'healthy'
+                  ? 'Profile Health: All checks passed (100/100)'
+                  : `Profile Health: ${healthReport.issues.length} ${healthReport.issues.length === 1 ? 'note' : 'notes'} (${healthReport.score}/100)`}
+              </strong>
+            </div>
+            {healthReport.issues.length > 0 && (
+              <ul className="space-y-1 pt-0.5">
+                {healthReport.issues.map((issue) => (
+                  <li key={issue.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      <span className="font-semibold mr-1">{issue.title}:</span>
+                      <span className="opacity-85">{issue.detail}</span>
+                    </span>
+                    {issue.fixAction && issue.fixLabel && (
+                      <button
+                        type="button"
+                        onClick={() => applyHealthFix(issue.fixAction!)}
+                        className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-amber-600 text-white hover:bg-amber-700 cursor-pointer shrink-0"
+                      >
+                        {issue.fixLabel}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           {activeBundle.warnings.length > 0 && (
             <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
