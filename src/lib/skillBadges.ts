@@ -77,6 +77,7 @@ const KNOWN_TECH: Record<
   astro: { category: 'Frontend', color: 'BC52EE', logo: 'astro', logoColor: 'white', shortCode: 'AS' },
   vite: { category: 'Frontend', color: '646CFF', logo: 'vite', logoColor: 'white', shortCode: 'VT' },
   flutter: { category: 'Frontend', color: '02569B', logo: 'flutter', logoColor: 'white', shortCode: 'FL' },
+  blazor: { category: 'Frontend', color: '512BD4', logo: 'blazor', logoColor: 'white', shortCode: 'BZ' },
   android: { category: 'Frontend', color: '3DDC84', logo: 'android', logoColor: 'white', shortCode: 'AD' },
   wordpress: { category: 'Frontend', color: '21759B', logo: 'wordpress', logoColor: 'white', shortCode: 'WP' },
   woocommerce: { category: 'Frontend', color: '96588A', logo: 'woocommerce', logoColor: 'white', shortCode: 'WC' },
@@ -89,6 +90,7 @@ const KNOWN_TECH: Record<
   mongodb: { category: 'Database', color: '47A248', logo: 'mongodb', logoColor: 'white', shortCode: 'MG' },
   redis: { category: 'Database', color: 'DC382D', logo: 'redis', logoColor: 'white', shortCode: 'RD' },
   sqlite: { category: 'Database', color: '003B57', logo: 'sqlite', logoColor: 'white', shortCode: 'SQ' },
+  sql: { category: 'Database', color: '336791', logo: 'postgresql', logoColor: 'white', shortCode: 'SQ' },
   'sql server': { category: 'Database', color: 'CC2927', logo: 'microsoftsqlserver', logoColor: 'white', shortCode: 'MS' },
   supabase: { category: 'Database', color: '3FCF8E', logo: 'supabase', logoColor: 'white', shortCode: 'SB' },
   firebase: { category: 'Database', color: 'FFCA28', logo: 'firebase', logoColor: 'black', shortCode: 'FB' },
@@ -168,6 +170,24 @@ export function buildSkillBadgeUrl(
   return `https://img.shields.io/badge/${encodedLabel}-${badgeColor}?${params.toString()}`;
 }
 
+/**
+ * Trims and deduplicates a list of skills case-insensitively while preserving order
+ * and first-seen casing.
+ */
+export function dedupeSkills(skills: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of skills) {
+    const label = String(raw || '').trim();
+    if (!label) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(label);
+  }
+  return out;
+}
+
 /** Groups flat skill labels into ordered engineering categories with brand colors. */
 export function categorizeSkillsForBlueprint(
   skills: string[],
@@ -176,7 +196,7 @@ export function categorizeSkillsForBlueprint(
   const fallbackColor = stripHash(primaryHex, '2F81F7');
   const map = new Map<string, SkillBadgeSpec[]>();
 
-  const cleanSkills = skills.map((s) => s.trim()).filter(Boolean);
+  const cleanSkills = dedupeSkills(skills);
   if (cleanSkills.length === 0) return [];
 
   for (const label of cleanSkills) {

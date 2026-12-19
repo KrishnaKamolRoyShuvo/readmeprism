@@ -1,6 +1,7 @@
 import {
   buildSkillBadgeUrl,
   categorizeSkillsForBlueprint,
+  dedupeSkills,
 } from '../skillBadges';
 import { getBrandIconMeta } from '../brandIcons';
 import type { ProjectItem } from '../types';
@@ -56,9 +57,70 @@ function resolveProjectRepoUrl(proj: ProjectItem, username: string): string {
     : `${ghOrigin}/${handle}?tab=repositories`;
 }
 
+export interface LinkTargetMeta {
+  tag: 'REPO' | 'PAPER' | 'LINKEDIN' | 'SITE';
+  badgeText: 'Repo' | 'Paper' | 'LinkedIn' | 'Site';
+  logo: string;
+  altSuffix: string;
+}
+
 /**
- * Builds a clean clickable row of GitHub Repo + Live Demo badges below SVG project cards
- * (necessary because GitHub disables hyperlinks inside <img src="*.svg"> tags).
+ * Classifies a destination URL strictly by its hostname so badges never claim
+ * "GitHub" or "Repo" when linking to a paper (DOI), portfolio, or external site.
+ */
+export function classifyLinkTarget(rawUrl: string): LinkTargetMeta {
+  let host = '';
+  try {
+    host = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    host = '';
+  }
+
+  if (host === 'github.com' || host === 'gitlab.com' || host === 'bitbucket.org') {
+    return {
+      tag: 'REPO',
+      badgeText: 'Repo',
+      logo: host === 'gitlab.com' ? 'gitlab' : host === 'bitbucket.org' ? 'bitbucket' : 'github',
+      altSuffix: 'Repository',
+    };
+  }
+  if (
+    host === 'doi.org' ||
+    host === 'dx.doi.org' ||
+    host === 'arxiv.org' ||
+    host === 'springer.com' ||
+    host === 'link.springer.com' ||
+    host === 'ieeexplore.ieee.org' ||
+    host === 'dl.acm.org' ||
+    host === 'scholar.google.com' ||
+    host === 'researchgate.net'
+  ) {
+    return {
+      tag: 'PAPER',
+      badgeText: 'Paper',
+      logo: 'googlescholar',
+      altSuffix: 'Publication',
+    };
+  }
+  if (host === 'linkedin.com' || host.endsWith('.linkedin.com')) {
+    return {
+      tag: 'LINKEDIN',
+      badgeText: 'LinkedIn',
+      logo: 'linkedin',
+      altSuffix: 'LinkedIn',
+    };
+  }
+  return {
+    tag: 'SITE',
+    badgeText: 'Site',
+    logo: 'googlechrome',
+    altSuffix: 'Website',
+  };
+}
+
+/**
+ * Builds a clean clickable row of host-matched links (Repo / Paper / Site / Live Demo)
+ * below SVG project cards (because GitHub disables hyperlinks inside <img src="*.svg"> tags).
  */
 function buildProjectLinksFooter(
   projects: ProjectItem[],
@@ -76,17 +138,18 @@ function buildProjectLinksFooter(
   for (const proj of projects) {
     const repoUrl = resolveProjectRepoUrl(proj, username);
     const demoUrl = normalizeHttpUrl(proj.demoUrl);
-    const shortName = truncateText(proj.name || 'Project', 18);
+    const shortName = truncateText(proj.name || 'Project', 20);
 
     if (repoUrl) {
-      const badgeUrl = `${shieldsBase}${encodeShieldsPart(shortName)}-GitHub-${primaryHex}?style=flat-square&logo=github&logoColor=white&labelColor=${labelBg}`;
+      const target = classifyLinkTarget(repoUrl);
+      const badgeUrl = `${shieldsBase}${encodeShieldsPart(shortName)}-${encodeShieldsPart(target.badgeText)}-${primaryHex}?style=flat-square&logo=${target.logo}&logoColor=white&labelColor=${labelBg}`;
       anchors.push(
-        `  <a href="${escapeXml(repoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${badgeUrl}" alt="${escapeXml(proj.name)} GitHub Repository" /></a>`
+        `  <a href="${escapeXml(repoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${badgeUrl}" alt="${escapeXml(proj.name)} ${target.altSuffix}" /></a>`
       );
     }
 
     if (demoUrl) {
-      const demoBadge = `${shieldsBase}${encodeShieldsPart(shortName)}-Live%20Demo-${accentHex}?style=flat-square&logo=vercel&logoColor=white&labelColor=${labelBg}`;
+      const demoBadge = `${shieldsBase}${encodeShieldsPart(shortName)}-Live%20Demo-${accentHex}?style=flat-square&logo=googlechrome&logoColor=white&labelColor=${labelBg}`;
       anchors.push(
         `  <a href="${escapeXml(demoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${demoBadge}" alt="${escapeXml(proj.name)} Live Demo" /></a>`
       );
@@ -107,7 +170,12 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const spacingAttrs = buildTextSpacingAttrs(doc.typography);
   const heading = widget.title?.trim() || 'Tech Stack';
   const maxItems = Math.max(4, Math.min(24, widget.maxItems ?? 18));
-  const cleanSkills = profile.skills.map((s) => s.trim()).filter(Boolean).slice(0, maxItems);
+  const allUniqueSkills = dedupeSkills(profile.skills);
+  const cleanSkills = allUniqueSkills.slice(0, maxItems);
+  const skillCountLabel =
+    allUniqueSkills.length > cleanSkills.length
+      ? `${cleanSkills.length} OF ${allUniqueSkills.length} TECHNOLOGIES`
+      : `${cleanSkills.length} ${cleanSkills.length === 1 ? 'TECHNOLOGY' : 'TECHNOLOGIES'}`;
   const groups = categorizeSkillsForBlueprint(cleanSkills, palette.primary);
   const variant = widget.variant || 'icon-tiles';
 
@@ -270,7 +338,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const tiles: string[] = [
     `<rect x="${padX}" y="20" width="4" height="18" rx="2" fill="${palette.primary}"/>`,
     `<text data-display-text="true" x="${padX + 14}" y="35" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(heading)}</text>`,
-    `<text x="${width - padX}" y="35" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${allSkills.length} TECHNOLOGIES</text>`,
+    `<text x="${width - padX}" y="35" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(skillCountLabel)}</text>`,
   ];
 
   const logoSize = width >= 480 ? 30 : 26;
@@ -397,8 +465,9 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       const stackCell = `\`${escapeMdCell(p.stack || 'Open Source')}\``;
       const links: string[] = [];
       if (repoUrl) {
+        const target = classifyLinkTarget(repoUrl);
         links.push(
-          `<a href="${escapeXml(repoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${shieldsBase}CODE-REPO-${primaryHex}?style=flat-square&logo=github&logoColor=white&labelColor=${labelBg}" alt="Code" /></a>`
+          `<a href="${escapeXml(repoUrl)}" target="_blank" rel="noopener noreferrer"><img src="${shieldsBase}${encodeShieldsPart(target.badgeText.toUpperCase())}-${primaryHex}?style=flat-square&logo=${target.logo}&logoColor=white&labelColor=${labelBg}" alt="${escapeXml(target.altSuffix)}" /></a>`
         );
       }
       if (demoUrl) {
@@ -437,7 +506,8 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         const x = padX + col * (cardW + gap);
         const y = 56 + r * (cardH + gap);
         const isLive = Boolean(normalizeHttpUrl(p.demoUrl));
-        const tag = isLive ? '[LIVE]' : '[REPO]';
+        const repoUrl = resolveProjectRepoUrl(p, profile.username);
+        const tag = isLive ? '[LIVE]' : `[${classifyLinkTarget(repoUrl).tag}]`;
         const tagCol = isLive ? palette.accent : palette.primary;
         return `
           <rect x="${x.toFixed(1)}" y="${y}" width="${cardW.toFixed(1)}" height="${cardH}" rx="8" fill="${palette.canvasBg}" stroke="${palette.border}" />
@@ -585,11 +655,13 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         const y = startY + idx * rowH;
         const maxDescChars = Math.max(28, Math.floor((width - padX * 2 - 20) / 6.7));
         const maxTitleChars = Math.max(16, Math.floor((width - padX * 2 - 115) / 8.2));
+        const repoUrl = resolveProjectRepoUrl(proj, profile.username);
+        const targetTag = classifyLinkTarget(repoUrl).tag;
         const badgeText = proj.stars
-          ? `★ ${proj.stars} · REPO ↗`
+          ? `★ ${proj.stars} · ${targetTag} ↗`
           : proj.demoUrl.trim()
-            ? 'LIVE + REPO ↗'
-            : 'GITHUB ↗';
+            ? `LIVE + ${targetTag} ↗`
+            : `${targetTag} ↗`;
         return `
     ${idx > 0 ? `<line x1="${padX}" y1="${y - 6}" x2="${width - padX}" y2="${y - 6}" stroke="${palette.border}" stroke-opacity="0.7"/>` : ''}
     <circle cx="${padX + 6}" cy="${y + 14}" r="3.5" fill="${idx % 2 === 0 ? palette.primary : palette.accent}"/>
@@ -657,11 +729,12 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       const shortRepoHost = repoUrl
         .replace(/^https?:\/\/(www\.)?/i, '')
         .replace(/\/+$/, '');
+      const targetTag = classifyLinkTarget(repoUrl).tag;
       const rightTag = proj.stars
         ? `★ ${proj.stars}`
         : proj.demoUrl.trim()
           ? 'LIVE ↗'
-          : 'REPO ↗';
+          : `${targetTag} ↗`;
 
       const descMarkup = descLines
         .map(

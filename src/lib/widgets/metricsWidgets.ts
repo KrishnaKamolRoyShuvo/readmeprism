@@ -1,5 +1,6 @@
 import type { ProfileData } from '../types';
 import type { LanguageBreakdownItem } from '../layoutTypes';
+import { dedupeSkills } from '../skillBadges';
 import {
   buildTextSpacingAttrs,
   escapeXml,
@@ -311,7 +312,7 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
         ]
       : [
           { val: formatCompactNumber(profile.publicRepos), lbl: 'Public Repos', color: palette.primary },
-          { val: formatCompactNumber(profile.skills.length), lbl: 'Core Skills', color: palette.accent },
+          { val: formatCompactNumber(dedupeSkills(profile.skills).length), lbl: 'Core Skills', color: palette.accent },
           { val: formatCompactNumber(profile.totalStars), lbl: 'Stars Earned', color: palette.primary },
           { val: formatCompactNumber(profile.followers), lbl: 'Followers', color: palette.accent },
         ];
@@ -349,7 +350,6 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
   }
 
   /* --- Default Variant: telemetry-card (responsive for 850 / 510 / 415 / 330) --- */
-  const height = 202;
   const isCompact = width < 460;
   const isNarrow = width < 380;
   const padX = isNarrow ? 14 : isCompact ? 18 : 26;
@@ -361,26 +361,28 @@ export function renderStatsWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
   const rows: Array<[string, string]> = contrib
     ? isNarrow
       ? [
-          ['Contribs (1y):', formatCompactNumber(contrib.totalContributions)],
-          ['Commits (1y):', formatCompactNumber(contrib.totalCommits)],
-          ['PRs & Issues:', `${contrib.totalPRs}P · ${contrib.totalIssues}I`],
+          ['Contribs (1y):', formatCompactNumber(metrics.totalContributions)],
+          ['Commits (1y):', formatCompactNumber(metrics.totalCommits)],
+          ['PRs & Issues:', `${metrics.totalPRs}P · ${metrics.totalIssues}I`],
           ['Public Repos:', formatCompactNumber(profile.publicRepos)],
-          ['Stars & Fans:', `${profile.totalStars}★ · ${profile.followers}`],
+          ['Stars:', formatCompactNumber(profile.totalStars)],
+          ['Followers:', formatCompactNumber(profile.followers)],
         ]
       : [
-          ['Total Contributions (1y):', formatCompactNumber(contrib.totalContributions)],
-          ['Commits (Past Year):', formatCompactNumber(contrib.totalCommits)],
-          ['Pull Requests & Issues:', `${contrib.totalPRs} PRs · ${contrib.totalIssues} Issues`],
+          ['Total Contributions (1y):', formatCompactNumber(metrics.totalContributions)],
+          ['Commits (Past Year):', formatCompactNumber(metrics.totalCommits)],
+          ['Pull Requests & Issues:', `${metrics.totalPRs} PRs · ${metrics.totalIssues} Issues`],
           ['Public Repositories:', formatCompactNumber(profile.publicRepos)],
-          ['Stars & Followers:', `${profile.totalStars} ★ · ${profile.followers} fans`],
+          ['Stars / Followers:', `${profile.totalStars} stars · ${profile.followers} followers`],
         ]
     : [
         ['Public Repositories:', formatCompactNumber(profile.publicRepos)],
         ['Total Stars Earned:', formatCompactNumber(profile.totalStars)],
         ['GitHub Followers:', formatCompactNumber(profile.followers)],
         ['Featured Projects:', String(profile.projects.length)],
-        ['Core Tech Stack:', `${profile.skills.length} skills`],
+        ['Core Tech Stack:', `${dedupeSkills(profile.skills).length} skills`],
       ];
+  const height = rows.length > 5 ? 222 : 202;
 
   const { grade, fillRatio } = computeDeveloperRank(profile);
   const circumference = Math.round(2 * Math.PI * ringR);
@@ -472,7 +474,7 @@ export function renderStreakWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const leftLabel = contrib ? 'Total Contribs' : 'Public Repos';
   const leftSub = contrib ? 'Past 12 Months' : 'Active Portfolio';
 
-  const midVal = contrib ? String(metrics.currentStreak) : String(profile.skills.length);
+  const midVal = contrib ? String(metrics.currentStreak) : String(dedupeSkills(profile.skills).length);
   const midLabel = contrib ? 'Current Streak' : 'Core Skills';
   const midSub = contrib ? (metrics.currentStreak === 1 ? '1 active day' : `${metrics.currentStreak} days`) : 'Tracked Stack';
 

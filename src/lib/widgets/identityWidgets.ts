@@ -6,6 +6,7 @@ import type {
 } from '../layoutTypes';
 import { getGreetingFirstName } from '../brandIcons';
 import { pickReadableInk } from '../colorContrast';
+import { dedupeSkills } from '../skillBadges';
 import { renderHeroGalleryA, type HeroSharedContext } from './heroGalleryA';
 import { renderHeroGalleryB } from './heroGalleryB';
 import { renderHeroGalleryC } from './heroGalleryC';
@@ -505,7 +506,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <rect class="${uid}-beam" x="0" y="0" width="140" height="${height}" fill="url(#${uid}-beam-g)"/>
     <path d="M 24 44 L 180 44 L 194 30 L ${width - 24} 30" fill="none" stroke="${palette.primary}" stroke-opacity="0.35" stroke-width="1"/>
     <text x="32" y="24" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" letter-spacing="1.8">SYS // ONLINE :: @${escapeXml(handle.toUpperCase())}</text>
-    <text x="${width - 32}" y="24" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${profile.publicRepos} REPOS · ${profile.skills.length} STACK</text>
+    <text x="${width - 32}" y="24" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${profile.publicRepos} REPOS · ${dedupeSkills(profile.skills).length} STACK</text>
     <text data-display-text="true"${titleClassAttr} x="${textX}" y="106" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${titleSize}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
     <text x="${textX}" y="142" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700"${spacingAttrs}>${escapeXml(tagline)}</text>
     ${metaLine ? `<text x="${textX}" y="176" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
@@ -577,7 +578,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   if (variant === 'pixel-retro') {
     const height = 218;
     const slot = makeHeroSlot(height, 18);
-    const level = Math.min(99, Math.max(10, profile.publicRepos + profile.skills.length * 2));
+    const level = Math.min(99, Math.max(10, profile.publicRepos + dedupeSkills(profile.skills).length * 2));
     const xpFill = Math.round(Math.min(1, (level % 25) / 25 + 0.25) * 180);
     const cx = hasHeroMedia ? Math.round(textAreaLeft + textAreaW / 2) : Math.round(width / 2);
     const body = `
@@ -666,7 +667,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
       <text data-display-text="true"${titleClassAttr} x="${tx}" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitDisplayFontSize(displayName, scaledFont(30, doc.typography), textAreaW, doc.typography.fontId, 13.5)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
       <text x="${tx}" y="130" fill="${palette.primary}" font-family="${fonts.body}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>${escapeXml(tagline)}</text>
       ${metaLine ? `<text x="${tx}" y="160" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
-      <text x="${tx}" y="190" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12" font-weight="700">${profile.publicRepos} <tspan fill="${palette.muted}" font-weight="500">Repos</tspan>   ·   <tspan fill="${palette.accent}">${profile.skills.length}</tspan> <tspan fill="${palette.muted}" font-weight="500">Skills</tspan></text>
+      <text x="${tx}" y="190" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12" font-weight="700">${profile.publicRepos} <tspan fill="${palette.muted}" font-weight="500">Repos</tspan>   ·   <tspan fill="${palette.accent}">${dedupeSkills(profile.skills).length}</tspan> <tspan fill="${palette.muted}" font-weight="500">Skills</tspan></text>
       ${slot.markup}`;
 
       return {
@@ -705,7 +706,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <line x1="${rightX + 18}" y1="104" x2="${rightX + rightW - 18}" y2="104" stroke="${palette.border}"/>
     <text x="${rightX + 18}" y="132" fill="${palette.primary}" font-family="${fonts.mono}" font-size="20" font-weight="800">${profile.publicRepos}</text>
     <text x="${rightX + 18}" y="150" fill="${palette.muted}" font-family="${fonts.body}" font-size="10.5">Public Repos</text>
-    <text x="${rightX + Math.round(rightW / 2) + 8}" y="132" fill="${palette.accent}" font-family="${fonts.mono}" font-size="20" font-weight="800">${profile.skills.length}</text>
+    <text x="${rightX + Math.round(rightW / 2) + 8}" y="132" fill="${palette.accent}" font-family="${fonts.mono}" font-size="20" font-weight="800">${dedupeSkills(profile.skills).length}</text>
     <text x="${rightX + Math.round(rightW / 2) + 8}" y="150" fill="${palette.muted}" font-family="${fonts.body}" font-size="10.5">Core Skills</text>`;
 
     return {

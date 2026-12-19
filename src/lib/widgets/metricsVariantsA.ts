@@ -47,7 +47,7 @@ function resolveStatsRows(
     { label: 'Commits (1Y)', short: 'COMMITS', val: formatNumber(totalCommits), ratio: Math.min(1, totalCommits / 800) },
     { label: 'PRs & Issues', short: 'PR / ISS', val: `${totalPRs} / ${totalIssues}`, ratio: Math.min(1, (totalPRs + totalIssues) / 80) },
     { label: 'Repositories', short: 'REPOS', val: formatNumber(profile.publicRepos), ratio: Math.min(1, profile.publicRepos / 50) },
-    { label: 'Stars & Fans', short: 'STARS', val: `${formatNumber(profile.totalStars)}★ · ${formatNumber(profile.followers)}`, ratio: Math.min(1, (profile.totalStars + profile.followers) / 100) },
+    { label: 'Stars / Followers', short: 'STARS', val: `${formatNumber(profile.totalStars)} / ${formatNumber(profile.followers)}`, ratio: Math.min(1, (profile.totalStars + profile.followers) / 100) },
   ];
 }
 
