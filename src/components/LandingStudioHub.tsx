@@ -3,7 +3,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
   type SyntheticEvent,
 } from 'react';
 import {
@@ -14,7 +13,6 @@ import {
   RotateCcw,
   ScanLine,
   ShieldCheck,
-  Upload,
 } from 'lucide-react';
 import {
   STUDIO_TEMPLATES,
@@ -59,14 +57,6 @@ export default function LandingStudioHub() {
     canRetry?: boolean;
   } | null>(null);
 
-  // CV upload state
-  const [cvLoading, setCvLoading] = useState(false);
-  const [cvFeedback, setCvFeedback] = useState<{
-    type: 'ok' | 'err';
-    title?: string;
-    text: string;
-  } | null>(null);
-  const cvInputRef = useRef<HTMLInputElement | null>(null);
   const blurTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -166,52 +156,6 @@ export default function LandingStudioHub() {
     await runGitHubImport(ghInput);
   };
 
-  const handleToggleAiCv = (enabled: boolean) => {
-    const next = updateStudioState((prev) => ({
-      ...prev,
-      aiCvEnhancementEnabled: enabled,
-    }));
-    setStudio(next);
-  };
-
-  const handleCvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setCvLoading(true);
-    setCvFeedback(null);
-    try {
-      const { parseCVFile } = await import('../lib/cvParser');
-      const parsed = await parseCVFile(file, {
-        useAI: Boolean(studio.aiCvEnhancementEnabled),
-      });
-      const next = updateStudioState((prev) => ({
-        ...prev,
-        cvPatch: parsed.patch,
-        cvFilename: file.name,
-        cvImportedAt: Date.now(),
-      }));
-      setStudio(next);
-      const summaryText =
-        parsed.extractedSummary.slice(0, 4).join(', ') || file.name;
-      setCvFeedback({
-        type: 'ok',
-        text: parsed.fallbackReason
-          ? `CV parsed locally (${summaryText}). ${parsed.fallbackReason}`
-          : `CV parsed (${parsed.source === 'ai' ? 'AI-refined' : 'Local browser'}): ${summaryText}`,
-      });
-    } catch (err) {
-      const friendly = formatFriendlyError(err, 'cv');
-      setCvFeedback({
-        type: 'err',
-        title: friendly.title,
-        text: friendly.message,
-      });
-    } finally {
-      setCvLoading(false);
-      if (cvInputRef.current) cvInputRef.current.value = '';
-    }
-  };
-
   const openTemplateRoute = (
     template: StudioTemplateDefinition,
     route: 'preview' | 'customize'
@@ -228,22 +172,16 @@ export default function LandingStudioHub() {
   return (
     <div className="max-w-7xl mx-auto space-y-14">
       {/* ==================== STAGE 1: CLEAN MINIMAL HERO ==================== */}
-      <section id="builder" className="text-center space-y-6 pt-3 sm:pt-6 scroll-mt-24">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/75 dark:bg-[#161B22]/80 text-[#57606A] dark:text-[#A5B4FC] border border-[#D0D7DE] dark:border-[#30363D]">
+      <section id="builder" className="text-center space-y-7 pt-3 sm:pt-6 scroll-mt-24">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#6366F1]/12 text-[#4338CA] border border-[#6366F1]/30 dark:bg-[#161B22]/80 dark:text-[#A5B4FC] dark:border-[#30363D]">
           <span>Free · Local-First · No Sign-Up · Self-Hosted SVGs</span>
         </div>
 
-        <div className="space-y-3 max-w-2xl mx-auto">
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] leading-[1.12]">
-            Make your GitHub profile README in minutes.
-          </h1>
-          <p className="text-sm sm:text-base text-[#656D76] dark:text-[#8B949E] leading-relaxed">
-            Load your GitHub stats or upload a resume, pick a design, and download a
-            ready-to-upload folder with self-hosted SVGs.
-          </p>
-        </div>
+        <h1 className="max-w-2xl mx-auto text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] leading-[1.12]">
+          Make your GitHub profile README in minutes.
+        </h1>
 
-        {/* Unified Entry Card */}
+        {/* Clean Entry Card (Matches Reference Screenshot #2) */}
         <div className="max-w-2xl mx-auto rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#161B22]/90 backdrop-blur-md p-4 sm:p-5 shadow-lg space-y-3 text-left">
           <form onSubmit={handleGitHubSubmit} className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
@@ -270,7 +208,7 @@ export default function LandingStudioHub() {
                     <li className="px-3.5 py-2.5 text-xs text-[#656D76] dark:text-[#8B949E]">
                       {searchErrorKind === 'rate-limit'
                         ? 'GitHub search limit reached — type your exact username and click Load GitHub.'
-                        : 'Connection unavailable for suggestions — check your internet or upload a CV.'}
+                        : 'Connection unavailable for suggestions — check your internet connection.'}
                     </li>
                   ) : (
                     suggestions.map((user) => (
@@ -308,47 +246,22 @@ export default function LandingStudioHub() {
               <span>{ghLoading ? 'Loading...' : 'Load GitHub'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-
-            <input
-              ref={cvInputRef}
-              type="file"
-              aria-label="Upload CV file (PDF, DOCX, TXT, or Markdown)"
-              accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
-              onChange={handleCvUpload}
-              className="hidden"
-            />
-            <button
-              type="button"
-              disabled={cvLoading}
-              onClick={() => cvInputRef.current?.click()}
-              className="px-4 py-3 rounded-2xl text-sm font-semibold border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer shrink-0 inline-flex items-center justify-center gap-2"
-            >
-              <Upload className="w-4 h-4 text-[#6366F1]" />
-              <span>{cvLoading ? 'Parsing...' : studio.cvPatch ? 'Update CV' : 'Upload CV'}</span>
-            </button>
           </form>
 
-          {/* Clear Opt-In AI Disclosure */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
-            <label className="inline-flex items-center gap-2 cursor-pointer text-[11.5px] text-[#656D76] dark:text-[#8B949E]">
-              <input
-                type="checkbox"
-                checked={Boolean(studio.aiCvEnhancementEnabled)}
-                onChange={(e) => handleToggleAiCv(e.target.checked)}
-                className="rounded border-[#D0D7DE] dark:border-[#30363D] accent-[#6366F1]"
-              />
-              <span>Optional: refine CV extraction with AI (text is not stored)</span>
-            </label>
+          {/* Inline Screenshot-to-Design Labs Pill */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <a
-              href="#privacy"
-              className="text-[11px] font-medium text-[#6366F1] dark:text-[#A5B4FC] hover:underline"
+              href={studioUrl('customize', { labs: 'screenshot' })}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#F6F8FA] dark:bg-[#0D1117]/80 border border-[#D0D7DE] dark:border-[#30363D] text-[#57606A] dark:text-[#C9D1D9] hover:border-[#6366F1]/60 hover:text-[#6366F1] dark:hover:text-[#A5B4FC] transition"
             >
-              Privacy details
+              <ScanLine className="w-3.5 h-3.5 text-[#6366F1]" />
+              <span>Have a layout screenshot? Clone its structure in Studio Labs</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </a>
           </div>
 
           {isPersonalized && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1 text-xs border-t border-[#D0D7DE]/60 dark:border-[#30363D]/60">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-xs border-t border-[#D0D7DE]/60 dark:border-[#30363D]/60">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -398,39 +311,6 @@ export default function LandingStudioHub() {
               )}
             </div>
           )}
-
-          {cvFeedback &&
-            (cvFeedback.type === 'ok' ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-emerald-700 dark:text-emerald-400">
-                <span className="font-medium">{cvFeedback.text}</span>
-                <a
-                  href={studioUrl('preview', { template: activeTemplate.id })}
-                  className="font-semibold underline shrink-0"
-                >
-                  Preview your profile →
-                </a>
-              </div>
-            ) : (
-              <div
-                role="alert"
-                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300"
-              >
-                {cvFeedback.title && <span className="font-bold mr-1.5">{cvFeedback.title}:</span>}
-                <span>{cvFeedback.text}</span>
-              </div>
-            ))}
-        </div>
-
-        {/* Subtle Screenshot-to-Design Highlight */}
-        <div className="flex justify-center">
-          <a
-            href={studioUrl('customize', { labs: 'screenshot' })}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-white/70 dark:bg-[#161B22]/75 border border-[#D0D7DE] dark:border-[#30363D] text-[#57606A] dark:text-[#C9D1D9] hover:border-[#6366F1]/60 hover:text-[#6366F1] dark:hover:text-[#A5B4FC] transition"
-          >
-            <ScanLine className="w-3.5 h-3.5 text-[#6366F1]" />
-            <span>Have a layout screenshot? Clone its structure in Studio Labs</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </a>
         </div>
       </section>
 
@@ -441,7 +321,7 @@ export default function LandingStudioHub() {
             Explore Designs
           </h2>
           <p className="text-xs sm:text-sm text-[#656D76] dark:text-[#8B949E]">
-            Browse featured layouts — click any card to bring it forward, or load your GitHub above to preview with real stats.
+            Browse featured layouts — click or drag any card, or load your GitHub above to preview with real stats.
           </p>
         </div>
 
@@ -483,7 +363,7 @@ export default function LandingStudioHub() {
             Local CV Merge
           </h3>
           <p className="text-xs leading-relaxed text-[#656D76] dark:text-[#8B949E]">
-            Drop a PDF, DOCX, TXT, or MD resume to fill bio, education, and experience locally. Toggle each section before exporting.
+            Drop a PDF, DOCX, TXT, or MD resume on the <a href={studioUrl('cv-to-github-readme')} className="text-[#6366F1] dark:text-[#A5B4FC] hover:underline">CV to README</a> page to fill bio, education, and experience locally.
           </p>
         </article>
 
