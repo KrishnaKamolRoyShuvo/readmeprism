@@ -45,12 +45,12 @@ const SPECS: CompactTemplateSpec[] = [
     },
     rows: [
       row('csi-r1', 'full', [w('csi-hero', 'hero', 'cyber-hud')]),
-      row('csi-r2', 'full', [w('csi-heat', 'contrib-heatmap', 'space-invaders', { title: 'Invaders Sector' })]),
+      row('csi-r2', 'full', [w('csi-heat', 'contrib-heatmap', 'space-invaders', { title: 'Contribution Calendar' })]),
       row('csi-r3', '50-50', [
-        w('csi-streak', 'streak', 'battery-cells', { title: 'Shield Cells' }),
-        w('csi-stats', 'stats', 'signal-bars', { title: 'Core Output' }),
+        w('csi-streak', 'streak', 'battery-cells', { title: 'Contribution Streak' }),
+        w('csi-stats', 'stats', 'signal-bars', { title: 'GitHub Stats' }),
       ]),
-      row('csi-r4', 'full', [w('csi-projects', 'projects', 'terminal-grid', { title: 'Active Targets', maxItems: 4 })]),
+      row('csi-r4', 'full', [w('csi-projects', 'projects', 'terminal-grid', { title: 'Projects', maxItems: 4 })]),
       row('csi-r5', 'full', [w('csi-socials', 'socials', 'glow-dock')]),
     ],
   },
@@ -86,10 +86,10 @@ const SPECS: CompactTemplateSpec[] = [
     },
     rows: [
       row('cns-r1', 'full', [w('cns-hero', 'hero', 'isometric-city')]),
-      row('cns-r2', 'full', [w('cns-heat', 'contrib-heatmap', 'isometric-skyline', { title: 'Neon District Skyline' })]),
+      row('cns-r2', 'full', [w('cns-heat', 'contrib-heatmap', 'isometric-skyline', { title: 'Contribution Calendar' })]),
       row('cns-r3', '60-40', [
-        w('cns-graph', 'contrib-graph', 'step-oscilloscope', { title: 'Grid Frequency' }),
-        w('cns-langs', 'top-langs', 'donut-ring', { title: 'Core Languages' }),
+        w('cns-graph', 'contrib-graph', 'step-oscilloscope', { title: 'Contribution Activity' }),
+        w('cns-langs', 'top-langs', 'donut-ring', { title: 'Top Languages' }),
       ]),
       row('cns-r4', 'full', [w('cns-socials', 'socials', 'shields-for-the-badge')]),
     ],
@@ -127,10 +127,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('ctm-r1', 'full', [w('ctm-hero', 'hero', 'transit-metro')]),
       row('ctm-r2', '50-50', [
-        w('ctm-langs', 'top-langs', 'metro-lines', { title: 'Transit Lines' }),
-        w('ctm-stats', 'stats', 'breathing-tiles', { title: 'Station Volume' }),
+        w('ctm-langs', 'top-langs', 'metro-lines', { title: 'Top Languages' }),
+        w('ctm-stats', 'stats', 'breathing-tiles', { title: 'GitHub Stats' }),
       ]),
-      row('ctm-r3', 'full', [w('ctm-journey', 'journey', 'metro-stops', { title: 'Route History', maxItems: 4 })]),
+      row('ctm-r3', 'full', [w('ctm-journey', 'journey', 'metro-stops', { title: 'Experience', maxItems: 4 })]),
       row('ctm-r4', 'full', [w('ctm-socials', 'socials', 'shields-flat-square')]),
     ],
   },
@@ -168,12 +168,12 @@ const SPECS: CompactTemplateSpec[] = [
     },
     rows: [
       row('ccm-r1', 'full', [w('ccm-hero', 'hero', 'cyber-hud')]),
-      row('ccm-r2', 'full', [w('ccm-kpi', 'stats', 'kpi-strip', { title: 'Reactor Output' })]),
+      row('ccm-r2', 'full', [w('ccm-kpi', 'stats', 'kpi-strip', { title: 'GitHub Stats' })]),
       row('ccm-r3', '50-50', [
-        w('ccm-radar', 'lang-radar', 'polygon-glow', { title: 'Radar Sweep' }),
-        w('ccm-graph', 'contrib-graph', 'smooth-wave', { title: '30d Thrust' }),
+        w('ccm-radar', 'lang-radar', 'polygon-glow', { title: 'Language Radar' }),
+        w('ccm-graph', 'contrib-graph', 'smooth-wave', { title: 'Contribution Activity' }),
       ]),
-      row('ccm-r4', 'full', [w('ccm-skills', 'skills', 'icon-tiles', { title: 'Mecha Systems' })]),
+      row('ccm-r4', 'full', [w('ccm-skills', 'skills', 'icon-tiles', { title: 'Tech Stack' })]),
       row('ccm-r5', 'full', [w('ccm-socials', 'socials', 'shields-for-the-badge')]),
     ],
   },
@@ -210,12 +210,12 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('coo-r1', 'full', [w('coo-hero', 'hero', 'stock-terminal')]),
       row('coo-r2', '60-40', [
-        w('coo-graph', 'contrib-graph', 'step-oscilloscope', { title: 'Waveform Monitor' }),
-        w('coo-status', 'status', 'terminal-htop', { title: 'Daemon Status' }),
+        w('coo-graph', 'contrib-graph', 'step-oscilloscope', { title: 'Contribution Activity' }),
+        w('coo-status', 'status', 'terminal-htop', { title: 'Status' }),
       ]),
       row('coo-r3', '50-50', [
-        w('coo-streak', 'streak', 'odometer-dial', { title: 'Throughput' }),
-        w('coo-radar', 'lang-radar', 'constellation-map', { title: 'Node Graph' }),
+        w('coo-streak', 'streak', 'odometer-dial', { title: 'Contribution Streak' }),
+        w('coo-radar', 'lang-radar', 'constellation-map', { title: 'Language Radar' }),
       ]),
       row('coo-r4', 'full', [w('coo-socials', 'socials', 'glow-dock')]),
     ],
@@ -253,10 +253,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('csr-r1', 'full', [w('csr-hero', 'hero', 'blueprint-schematic')]),
       row('csr-r2', '50-50', [
-        w('csr-radar', 'lang-radar', 'polar-rose', { title: 'Polar Sector' }),
-        w('csr-graph', 'contrib-graph', 'candlestick-chart', { title: 'Signal Tape' }),
+        w('csr-radar', 'lang-radar', 'polar-rose', { title: 'Language Radar' }),
+        w('csr-graph', 'contrib-graph', 'candlestick-chart', { title: 'Contribution Activity' }),
       ]),
-      row('csr-r3', 'full', [w('csr-projects', 'projects', 'spotlight-table', { title: 'Operations', maxItems: 4 })]),
+      row('csr-r3', 'full', [w('csr-projects', 'projects', 'spotlight-table', { title: 'Projects', maxItems: 4 })]),
       row('csr-r4', 'full', [w('csr-socials', 'socials', 'minimal-links')]),
     ],
   },
@@ -299,11 +299,11 @@ const SPECS: CompactTemplateSpec[] = [
       row('pab-r1', 'full', [w('pab-hero', 'hero', 'pixel-retro')]),
       row('pab-r2', 'full', [w('pab-socials', 'socials', 'shields-for-the-badge')]),
       row('pab-r3', '50-50', [
-        w('pab-streak', 'streak', 'ring-triple', { title: 'High Score' }),
-        w('pab-status', 'status', 'beacon-card', { title: 'Player 1' }),
+        w('pab-streak', 'streak', 'ring-triple', { title: 'Contribution Streak' }),
+        w('pab-status', 'status', 'beacon-card', { title: 'Status' }),
       ]),
-      row('pab-r4', 'full', [w('pab-skills', 'skills', 'icon-tiles', { title: 'Inventory' })]),
-      row('pab-r5', 'full', [w('pab-projects', 'projects', 'cards-grid', { title: 'Quests Cleared', maxItems: 4 })]),
+      row('pab-r4', 'full', [w('pab-skills', 'skills', 'icon-tiles', { title: 'Tech Stack' })]),
+      row('pab-r5', 'full', [w('pab-projects', 'projects', 'cards-grid', { title: 'Projects', maxItems: 4 })]),
     ],
   },
   {
@@ -340,10 +340,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('ccp-r1', 'full', [w('ccp-hero', 'hero', 'code-habitat')]),
       row('ccp-r2', '40-60', [
-        w('ccp-status', 'status', 'quest-tracker', { title: 'Daily Quests' }),
-        w('ccp-stats', 'stats', 'rpg-bars', { title: 'Pet Attributes' }),
+        w('ccp-status', 'status', 'quest-tracker', { title: 'Status' }),
+        w('ccp-stats', 'stats', 'rpg-bars', { title: 'GitHub Stats' }),
       ]),
-      row('ccp-r3', 'full', [w('ccp-heat', 'contrib-heatmap', 'snake-trail', { title: 'Garden Trail' })]),
+      row('ccp-r3', 'full', [w('ccp-heat', 'contrib-heatmap', 'snake-trail', { title: 'Contribution Calendar' })]),
       row('ccp-r4', 'full', [w('ccp-socials', 'socials', 'shields-flat-square')]),
     ],
   },
@@ -381,10 +381,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('pgm-r1', 'full', [w('pgm-hero', 'hero', 'pixel-retro')]),
       row('pgm-r2', '50-50', [
-        w('pgm-about', 'about', 'quote-minimal', { title: 'Cartridge Bio' }),
-        w('pgm-streak', 'streak', 'ring-triple', { title: 'Save File' }),
+        w('pgm-about', 'about', 'quote-minimal', { title: 'About' }),
+        w('pgm-streak', 'streak', 'ring-triple', { title: 'Contribution Streak' }),
       ]),
-      row('pgm-r3', 'full', [w('pgm-skills', 'skills', 'minimal-pills', { title: '8-Bit Stack' })]),
+      row('pgm-r3', 'full', [w('pgm-skills', 'skills', 'minimal-pills', { title: 'Tech Stack' })]),
       row('pgm-r4', 'full', [w('pgm-socials', 'socials', 'shields-flat-square')]),
     ],
   },
@@ -421,11 +421,11 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('car-r1', 'full', [w('car-hero', 'hero', 'aquarium-tank')]),
       row('car-r2', '50-50', [
-        w('car-langs', 'top-langs', 'orbit-bubbles', { title: 'Bubble Stack' }),
-        w('car-stats', 'stats', 'breathing-tiles', { title: 'Tide Metrics' }),
+        w('car-langs', 'top-langs', 'orbit-bubbles', { title: 'Top Languages' }),
+        w('car-stats', 'stats', 'breathing-tiles', { title: 'GitHub Stats' }),
       ]),
-      row('car-r3', 'full', [w('car-projects', 'projects', 'cards-grid', { title: 'Reef Builds', maxItems: 4 })]),
-      row('car-r4', 'full', [w('car-footer', 'media-banner', 'triple-wave-ocean', { title: 'Deep Current' })]),
+      row('car-r3', 'full', [w('car-projects', 'projects', 'cards-grid', { title: 'Projects', maxItems: 4 })]),
+      row('car-r4', 'full', [w('car-footer', 'media-banner', 'triple-wave-ocean', { title: 'Highlights' })]),
     ],
   },
   {
@@ -461,12 +461,12 @@ const SPECS: CompactTemplateSpec[] = [
     },
     rows: [
       row('cci-r1', 'full', [w('cci-hero', 'hero', 'comic-cover')]),
-      row('cci-r2', 'full', [w('cci-status', 'status', 'fact-pills', { title: 'Origin Facts' })]),
+      row('cci-r2', 'full', [w('cci-status', 'status', 'fact-pills', { title: 'Status' })]),
       row('cci-r3', '50-50', [
-        w('cci-stats', 'stats', 'rpg-bars', { title: 'Power Grid' }),
-        w('cci-streak', 'streak', 'flame-ledger', { title: 'Issue Streak' }),
+        w('cci-stats', 'stats', 'rpg-bars', { title: 'GitHub Stats' }),
+        w('cci-streak', 'streak', 'flame-ledger', { title: 'Contribution Streak' }),
       ]),
-      row('cci-r4', 'full', [w('cci-projects', 'projects', 'cards-grid', { title: 'Featured Arcs', maxItems: 4 })]),
+      row('cci-r4', 'full', [w('cci-projects', 'projects', 'cards-grid', { title: 'Projects', maxItems: 4 })]),
       row('cci-r5', 'full', [w('cci-socials', 'socials', 'shields-for-the-badge')]),
     ],
   },
@@ -503,10 +503,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('chf-r1', 'full', [w('chf-hero', 'hero', 'holo-collector')]),
       row('chf-r2', '50-50', [
-        w('chf-langs', 'top-langs', 'donut-ring', { title: 'Foil Breakdown' }),
-        w('chf-radar', 'lang-radar', 'polar-rose', { title: 'Rarity Radar' }),
+        w('chf-langs', 'top-langs', 'donut-ring', { title: 'Top Languages' }),
+        w('chf-radar', 'lang-radar', 'polar-rose', { title: 'Language Radar' }),
       ]),
-      row('chf-r3', 'full', [w('chf-skills', 'skills', 'icon-tiles', { title: 'Deck Modules' })]),
+      row('chf-r3', 'full', [w('chf-skills', 'skills', 'icon-tiles', { title: 'Tech Stack' })]),
       row('chf-r4', 'full', [w('chf-socials', 'socials', 'glow-dock')]),
     ],
   },

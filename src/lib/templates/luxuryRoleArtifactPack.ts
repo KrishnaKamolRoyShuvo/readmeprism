@@ -46,10 +46,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('mcg-r1', 'full', [w('mcg-hero', 'hero', 'cinema-title')]),
       row('mcg-r2', '50-50', [
-        w('mcg-about', 'about', 'quote-minimal', { title: 'Director Note' }),
-        w('mcg-streak', 'streak', 'flame-ledger', { title: 'Box Office' }),
+        w('mcg-about', 'about', 'quote-minimal', { title: 'About' }),
+        w('mcg-streak', 'streak', 'flame-ledger', { title: 'Contribution Streak' }),
       ]),
-      row('mcg-r3', 'full', [w('mcg-projects', 'projects', 'case-study-editorial', { title: 'Selected Credits', maxItems: 4 })]),
+      row('mcg-r3', 'full', [w('mcg-projects', 'projects', 'case-study-editorial', { title: 'Projects', maxItems: 4 })]),
       row('mcg-r4', 'full', [w('mcg-socials', 'socials', 'minimal-links')]),
     ],
   },
@@ -85,10 +85,10 @@ const SPECS: CompactTemplateSpec[] = [
     },
     rows: [
       row('msn-r1', 'full', [w('msn-hero', 'hero', 'streaming-billboard')]),
-      row('msn-r2', 'full', [w('msn-projects', 'projects', 'tracklist-vinyl', { title: 'Featured Releases', maxItems: 4 })]),
+      row('msn-r2', 'full', [w('msn-projects', 'projects', 'tracklist-vinyl', { title: 'Projects', maxItems: 4 })]),
       row('msn-r3', '50-50', [
-        w('msn-langs', 'top-langs', 'donut-ring', { title: 'Composition' }),
-        w('msn-journey', 'journey', 'resume-ledger', { title: 'Credits', maxItems: 3 }),
+        w('msn-langs', 'top-langs', 'donut-ring', { title: 'Top Languages' }),
+        w('msn-journey', 'journey', 'resume-ledger', { title: 'Experience', maxItems: 3 }),
       ]),
       row('msn-r4', 'full', [w('msn-socials', 'socials', 'glow-dock')]),
     ],
@@ -125,10 +125,10 @@ const SPECS: CompactTemplateSpec[] = [
     },
     rows: [
       row('mmi-r1', 'full', [w('mmi-hero', 'hero', 'monochrome-landscape')]),
-      row('mmi-r2', 'full', [w('mmi-about', 'about', 'sweeping-header-bio', { title: 'Philosophy' })]),
+      row('mmi-r2', 'full', [w('mmi-about', 'about', 'sweeping-header-bio', { title: 'About' })]),
       row('mmi-r3', '50-50', [
-        w('mmi-stats', 'stats', 'newspaper-columns', { title: 'Ledger' }),
-        w('mmi-langs', 'top-langs', 'progress-bars', { title: 'Languages' }),
+        w('mmi-stats', 'stats', 'newspaper-columns', { title: 'GitHub Stats' }),
+        w('mmi-langs', 'top-langs', 'progress-bars', { title: 'Top Languages' }),
       ]),
       row('mmi-r4', 'full', [w('mmi-socials', 'socials', 'minimal-links')]),
     ],
@@ -166,11 +166,11 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('mat-r1', 'full', [w('mat-hero', 'hero', 'minimal-editorial')]),
       row('mat-r2', '50-50', [
-        w('mat-about', 'about', 'editorial-card', { title: 'Overview' }),
-        w('mat-radar', 'lang-radar', 'constellation-map', { title: 'Core Map' }),
+        w('mat-about', 'about', 'editorial-card', { title: 'About' }),
+        w('mat-radar', 'lang-radar', 'constellation-map', { title: 'Language Radar' }),
       ]),
       row('mat-r3', 'full', [w('mat-journey', 'journey', 'resume-ledger', { title: 'Experience', maxItems: 4 })]),
-      row('mat-r4', 'full', [w('mat-projects', 'projects', 'compact-list', { title: 'Selected Work', maxItems: 4 })]),
+      row('mat-r4', 'full', [w('mat-projects', 'projects', 'compact-list', { title: 'Projects', maxItems: 4 })]),
       row('mat-r5', 'full', [w('mat-socials', 'socials', 'shields-flat-square')]),
     ],
   },
@@ -207,10 +207,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('mcs-r1', 'full', [w('mcs-hero', 'hero', 'newspaper-masthead')]),
       row('mcs-r2', '50-50', [
-        w('mcs-about', 'about', 'passport-stamp', { title: 'Credentials' }),
-        w('mcs-stats', 'stats', 'newspaper-columns', { title: 'Index' }),
+        w('mcs-about', 'about', 'passport-stamp', { title: 'About' }),
+        w('mcs-stats', 'stats', 'newspaper-columns', { title: 'GitHub Stats' }),
       ]),
-      row('mcs-r3', 'full', [w('mcs-projects', 'projects', 'case-study-editorial', { title: 'Monographs', maxItems: 4 })]),
+      row('mcs-r3', 'full', [w('mcs-projects', 'projects', 'case-study-editorial', { title: 'Projects', maxItems: 4 })]),
       row('mcs-r4', 'full', [w('mcs-socials', 'socials', 'minimal-links')]),
     ],
   },
@@ -247,10 +247,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('mad-r1', 'full', [w('mad-hero', 'hero', 'cinema-title')]),
       row('mad-r2', '50-50', [
-        w('mad-radar', 'lang-radar', 'polar-rose', { title: 'Skill Rosette' }),
-        w('mad-streak', 'streak', 'odometer-dial', { title: 'Cadence Gauge' }),
+        w('mad-radar', 'lang-radar', 'polar-rose', { title: 'Language Radar' }),
+        w('mad-streak', 'streak', 'odometer-dial', { title: 'Contribution Streak' }),
       ]),
-      row('mad-r3', 'full', [w('mad-skills', 'skills', 'minimal-pills', { title: 'Atelier Craft' })]),
+      row('mad-r3', 'full', [w('mad-skills', 'skills', 'minimal-pills', { title: 'Tech Stack' })]),
       row('mad-r4', 'full', [w('mad-socials', 'socials', 'shields-flat-square')]),
     ],
   },
@@ -291,12 +291,12 @@ const SPECS: CompactTemplateSpec[] = [
     },
     rows: [
       row('rac-r1', 'full', [w('rac-hero', 'hero', 'solar-orbit')]),
-      row('rac-r2', 'full', [w('rac-stats', 'stats', 'breathing-tiles', { title: 'Research Output' })]),
+      row('rac-r2', 'full', [w('rac-stats', 'stats', 'breathing-tiles', { title: 'GitHub Stats' })]),
       row('rac-r3', '50-50', [
-        w('rac-radar', 'lang-radar', 'constellation-map', { title: 'Model Stack' }),
-        w('rac-langs', 'top-langs', 'orbit-bubbles', { title: 'Core Runtimes' }),
+        w('rac-radar', 'lang-radar', 'constellation-map', { title: 'Language Radar' }),
+        w('rac-langs', 'top-langs', 'orbit-bubbles', { title: 'Top Languages' }),
       ]),
-      row('rac-r4', 'full', [w('rac-projects', 'projects', 'case-study-editorial', { title: 'Published Models & Systems', maxItems: 4 })]),
+      row('rac-r4', 'full', [w('rac-projects', 'projects', 'case-study-editorial', { title: 'Projects', maxItems: 4 })]),
       row('rac-r5', 'full', [w('rac-socials', 'socials', 'glow-dock')]),
     ],
   },
@@ -332,13 +332,13 @@ const SPECS: CompactTemplateSpec[] = [
     },
     rows: [
       row('rfc-r1', 'full', [w('rfc-hero', 'hero', 'creator-midnight')]),
-      row('rfc-r2', 'full', [w('rfc-status', 'status', 'fact-pills', { title: 'Shipper Profile' })]),
+      row('rfc-r2', 'full', [w('rfc-status', 'status', 'fact-pills', { title: 'Status' })]),
       row('rfc-r3', '50-50', [
-        w('rfc-langs', 'top-langs', 'metro-lines', { title: 'Stack Transit' }),
-        w('rfc-streak', 'streak', 'flame-ledger', { title: 'Ship Cadence' }),
+        w('rfc-langs', 'top-langs', 'metro-lines', { title: 'Top Languages' }),
+        w('rfc-streak', 'streak', 'flame-ledger', { title: 'Contribution Streak' }),
       ]),
-      row('rfc-r4', 'full', [w('rfc-projects', 'projects', 'terminal-grid', { title: 'Production Builds', maxItems: 4 })]),
-      row('rfc-r5', 'full', [w('rfc-footer', 'media-banner', 'triple-wave-ocean', { title: 'Open to Collaborate' })]),
+      row('rfc-r4', 'full', [w('rfc-projects', 'projects', 'terminal-grid', { title: 'Projects', maxItems: 4 })]),
+      row('rfc-r5', 'full', [w('rfc-footer', 'media-banner', 'triple-wave-ocean', { title: 'Highlights' })]),
     ],
   },
   {
@@ -374,12 +374,12 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('rdh-r1', 'full', [w('rdh-hero', 'hero', 'ascii-wordmark')]),
       row('rdh-r2', '40-60', [
-        w('rdh-status', 'status', 'terminal-htop', { title: 'Cluster Health' }),
-        w('rdh-graph', 'contrib-graph', 'step-oscilloscope', { title: 'Deploy Signal' }),
+        w('rdh-status', 'status', 'terminal-htop', { title: 'Status' }),
+        w('rdh-graph', 'contrib-graph', 'step-oscilloscope', { title: 'Contribution Activity' }),
       ]),
       row('rdh-r3', '50-50', [
-        w('rdh-streak', 'streak', 'battery-cells', { title: 'Uptime Cells' }),
-        w('rdh-journey', 'journey', 'git-log', { title: 'Infra Timeline', maxItems: 3 }),
+        w('rdh-streak', 'streak', 'battery-cells', { title: 'Contribution Streak' }),
+        w('rdh-journey', 'journey', 'git-log', { title: 'Experience', maxItems: 3 }),
       ]),
       row('rdh-r4', 'full', [w('rdh-socials', 'socials', 'shields-flat-square')]),
     ],
@@ -417,10 +417,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('rds-r1', 'full', [w('rds-hero', 'hero', 'holo-collector')]),
       row('rds-r2', '50-50', [
-        w('rds-about', 'about', 'sweeping-header-bio', { title: 'Craft & Systems' }),
-        w('rds-langs', 'top-langs', 'orbit-bubbles', { title: 'UI Stack' }),
+        w('rds-about', 'about', 'sweeping-header-bio', { title: 'About' }),
+        w('rds-langs', 'top-langs', 'orbit-bubbles', { title: 'Top Languages' }),
       ]),
-      row('rds-r3', 'full', [w('rds-projects', 'projects', 'cards-grid', { title: 'Interactive Work', maxItems: 4 })]),
+      row('rds-r3', 'full', [w('rds-projects', 'projects', 'cards-grid', { title: 'Projects', maxItems: 4 })]),
       row('rds-r4', 'full', [w('rds-socials', 'socials', 'glow-dock')]),
     ],
   },
@@ -457,10 +457,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('rir-r1', 'full', [w('rir-hero', 'hero', 'rpg-character')]),
       row('rir-r2', '40-60', [
-        w('rir-status', 'status', 'quest-tracker', { title: 'Active Quests' }),
-        w('rir-stats', 'stats', 'rpg-bars', { title: 'Character Stats' }),
+        w('rir-status', 'status', 'quest-tracker', { title: 'Status' }),
+        w('rir-stats', 'stats', 'rpg-bars', { title: 'GitHub Stats' }),
       ]),
-      row('rir-r3', 'full', [w('rir-heat', 'contrib-heatmap', 'space-invaders', { title: 'Dungeon Commits' })]),
+      row('rir-r3', 'full', [w('rir-heat', 'contrib-heatmap', 'space-invaders', { title: 'Contribution Calendar' })]),
       row('rir-r4', 'full', [w('rir-socials', 'socials', 'shields-for-the-badge')]),
     ],
   },
@@ -497,10 +497,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('rqs-r1', 'full', [w('rqs-hero', 'hero', 'stock-terminal')]),
       row('rqs-r2', '60-40', [
-        w('rqs-graph', 'contrib-graph', 'candlestick-chart', { title: 'Execution Tape' }),
-        w('rqs-stats', 'stats', 'newspaper-columns', { title: 'Key Figures' }),
+        w('rqs-graph', 'contrib-graph', 'candlestick-chart', { title: 'Contribution Activity' }),
+        w('rqs-stats', 'stats', 'newspaper-columns', { title: 'GitHub Stats' }),
       ]),
-      row('rqs-r3', 'full', [w('rqs-journey', 'journey', 'resume-ledger', { title: 'Engineering Ledger', maxItems: 4 })]),
+      row('rqs-r3', 'full', [w('rqs-journey', 'journey', 'resume-ledger', { title: 'Experience', maxItems: 4 })]),
       row('rqs-r4', 'full', [w('rqs-socials', 'socials', 'minimal-links')]),
     ],
   },
@@ -542,10 +542,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('acm-r1', 'full', [w('acm-hero', 'hero', 'cassette-deck')]),
       row('acm-r2', '60-40', [
-        w('acm-graph', 'contrib-graph', 'audio-equalizer', { title: 'Side A EQ' }),
-        w('acm-streak', 'streak', 'flame-ledger', { title: 'Play Streak' }),
+        w('acm-graph', 'contrib-graph', 'audio-equalizer', { title: 'Contribution Activity' }),
+        w('acm-streak', 'streak', 'flame-ledger', { title: 'Contribution Streak' }),
       ]),
-      row('acm-r3', 'full', [w('acm-projects', 'projects', 'tracklist-vinyl', { title: 'Mixtape Side B', maxItems: 4 })]),
+      row('acm-r3', 'full', [w('acm-projects', 'projects', 'tracklist-vinyl', { title: 'Projects', maxItems: 4 })]),
       row('acm-r4', 'full', [w('acm-socials', 'socials', 'glow-dock')]),
     ],
   },
@@ -582,10 +582,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('abf-r1', 'full', [w('abf-hero', 'hero', 'transit-metro')]),
       row('abf-r2', '50-50', [
-        w('abf-status', 'status', 'flight-board', { title: 'Departures' }),
-        w('abf-about', 'about', 'passport-stamp', { title: 'Visa & Bio' }),
+        w('abf-status', 'status', 'flight-board', { title: 'Status' }),
+        w('abf-about', 'about', 'passport-stamp', { title: 'About' }),
       ]),
-      row('abf-r3', 'full', [w('abf-journey', 'journey', 'metro-stops', { title: 'Flight Route', maxItems: 4 })]),
+      row('abf-r3', 'full', [w('abf-journey', 'journey', 'metro-stops', { title: 'Experience', maxItems: 4 })]),
       row('abf-r4', 'full', [w('abf-socials', 'socials', 'shields-flat-square')]),
     ],
   },
@@ -622,10 +622,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('abc-r1', 'full', [w('abc-hero', 'hero', 'blueprint-schematic')]),
       row('abc-r2', '50-50', [
-        w('abc-langs', 'top-langs', 'metro-lines', { title: 'Spec Layers' }),
-        w('abc-streak', 'streak', 'battery-cells', { title: 'Load Capacity' }),
+        w('abc-langs', 'top-langs', 'metro-lines', { title: 'Top Languages' }),
+        w('abc-streak', 'streak', 'battery-cells', { title: 'Contribution Streak' }),
       ]),
-      row('abc-r3', 'full', [w('abc-projects', 'projects', 'terminal-grid', { title: 'CAD Assemblies', maxItems: 4 })]),
+      row('abc-r3', 'full', [w('abc-projects', 'projects', 'terminal-grid', { title: 'Projects', maxItems: 4 })]),
       row('abc-r4', 'full', [w('abc-socials', 'socials', 'minimal-links')]),
     ],
   },
@@ -661,10 +661,10 @@ const SPECS: CompactTemplateSpec[] = [
     },
     rows: [
       row('avl-r1', 'full', [w('avl-hero', 'hero', 'vinyl-gatefold')]),
-      row('avl-r2', 'full', [w('avl-projects', 'projects', 'tracklist-vinyl', { title: 'LP Tracklist', maxItems: 4 })]),
+      row('avl-r2', 'full', [w('avl-projects', 'projects', 'tracklist-vinyl', { title: 'Projects', maxItems: 4 })]),
       row('avl-r3', '50-50', [
-        w('avl-langs', 'top-langs', 'donut-ring', { title: 'Disc Pressing' }),
-        w('avl-streak', 'streak', 'odometer-dial', { title: 'RPM Cadence' }),
+        w('avl-langs', 'top-langs', 'donut-ring', { title: 'Top Languages' }),
+        w('avl-streak', 'streak', 'odometer-dial', { title: 'Contribution Streak' }),
       ]),
       row('avl-r4', 'full', [w('avl-socials', 'socials', 'shields-flat-square')]),
     ],
@@ -702,10 +702,10 @@ const SPECS: CompactTemplateSpec[] = [
     rows: [
       row('aps-r1', 'full', [w('aps-hero', 'hero', 'aurora-wave')]),
       row('aps-r2', '50-50', [
-        w('aps-about', 'about', 'quote-minimal', { title: 'Field Notes' }),
-        w('aps-streak', 'streak', 'ring-triple', { title: 'Film Roll' }),
+        w('aps-about', 'about', 'quote-minimal', { title: 'About' }),
+        w('aps-streak', 'streak', 'ring-triple', { title: 'Contribution Streak' }),
       ]),
-      row('aps-r3', 'full', [w('aps-projects', 'projects', 'cards-grid', { title: 'Snapshots', maxItems: 2 })]),
+      row('aps-r3', 'full', [w('aps-projects', 'projects', 'cards-grid', { title: 'Projects', maxItems: 2 })]),
       row('aps-r4', 'full', [w('aps-socials', 'socials', 'shields-flat-square')]),
     ],
   },
@@ -743,10 +743,10 @@ const SPECS: CompactTemplateSpec[] = [
       row('ata-r1', 'full', [w('ata-hero', 'hero', 'minimal-editorial')]),
       row('ata-r2', 'full', [w('ata-quote', 'media-banner', 'quote-card')]),
       row('ata-r3', '50-50', [
-        w('ata-radar', 'lang-radar', 'polygon-glow', { title: 'Arcana Radar' }),
-        w('ata-status', 'status', 'beacon-card', { title: 'Current Sign' }),
+        w('ata-radar', 'lang-radar', 'polygon-glow', { title: 'Language Radar' }),
+        w('ata-status', 'status', 'beacon-card', { title: 'Status' }),
       ]),
-      row('ata-r4', 'full', [w('ata-skills', 'skills', 'icon-tiles', { title: 'Artifacts & Tools' })]),
+      row('ata-r4', 'full', [w('ata-skills', 'skills', 'icon-tiles', { title: 'Tech Stack' })]),
       row('ata-r5', 'full', [w('ata-socials', 'socials', 'shields-flat-square')]),
     ],
   },
