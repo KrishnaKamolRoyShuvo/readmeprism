@@ -11,6 +11,7 @@ import type {
   StudioTemplateDefinition,
 } from '../lib/layoutTypes';
 import {
+  createEmptyStudioState,
   hasUserImportedData,
   loadStudioState,
   resolveStudioProfile,
@@ -48,7 +49,8 @@ export default function TemplateGalleryView() {
   }, []);
 
   const profile = useMemo(
-    () => (studio ? resolveStudioProfile(studio, 'combined', true) : resolveStudioProfile(loadStudioState(), 'combined', true)),
+    () =>
+      resolveStudioProfile(studio ?? createEmptyStudioState(), 'combined', true),
     [studio]
   );
 

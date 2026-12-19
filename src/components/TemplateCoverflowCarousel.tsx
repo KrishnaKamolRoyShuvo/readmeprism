@@ -221,11 +221,11 @@ export default function TemplateCoverflowCarousel({
 
               {/* Gradient Bottom Scrim for Crisp Typography (Reference-Matched) */}
               <div
-                className="absolute inset-x-0 bottom-0 h-[56%] pointer-events-none"
+                className="absolute inset-x-0 bottom-0 h-[62%] pointer-events-none"
                 style={{
                   background: isDarkCanvas
-                    ? 'linear-gradient(to top, rgba(9, 13, 22, 0.96) 0%, rgba(9, 13, 22, 0.78) 48%, rgba(9, 13, 22, 0) 100%)'
-                    : 'linear-gradient(to top, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.68) 46%, rgba(15, 23, 42, 0) 100%)',
+                    ? 'linear-gradient(to top, rgba(9, 13, 22, 0.99) 0%, rgba(9, 13, 22, 0.94) 50%, rgba(9, 13, 22, 0.55) 74%, rgba(9, 13, 22, 0) 100%)'
+                    : 'linear-gradient(to top, rgba(15, 23, 42, 0.97) 0%, rgba(15, 23, 42, 0.90) 50%, rgba(15, 23, 42, 0.48) 74%, rgba(15, 23, 42, 0) 100%)',
                 }}
               />
 
