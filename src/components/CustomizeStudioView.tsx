@@ -78,6 +78,15 @@ import {
   DEFAULT_AUTO_REFRESH,
   type AutoRefreshSchedule,
 } from '../lib/autoRefresh';
+import {
+  canRedo,
+  canUndo,
+  createDocHistory,
+  pushDocHistory,
+  redoDocHistory,
+  undoDocHistory,
+  type DocHistoryState,
+} from '../lib/docHistory';
 
 type StudioTab = 'layout' | 'theme' | 'motion' | 'media' | 'data';
 type StudioViewMode = 'edit' | 'compare-design' | 'compare-cv';
@@ -416,6 +425,9 @@ export default function CustomizeStudioView() {
   const [drafts, setDrafts] = useState<SavedStudioDraft[]>([]);
   const [configMsg, setConfigMsg] = useState('');
   const configImportRef = useRef<HTMLInputElement | null>(null);
+  const [docHistory, setDocHistory] = useState<DocHistoryState<LayoutDocument>>(() =>
+    createDocHistory<LayoutDocument>(30)
+  );
 
   // Hydrate studioStore & IndexedDB media vault on mount
   useEffect(() => {
@@ -546,18 +558,72 @@ export default function CustomizeStudioView() {
     return compileLayoutDocument(githubOnlyProfile, activeDoc, mediaMap);
   }, [viewMode, canCompareCv, githubOnlyProfile, activeDoc, mediaMap]);
 
-  // Helper to mutate activeDocument immutably & persist to localStorage
+  // Helper to mutate activeDocument immutably, track undo/redo history & persist to localStorage
   const mutateDoc = (updater: (doc: LayoutDocument) => LayoutDocument) => {
+    let previousSnapshot: LayoutDocument | null = null;
+    let nextSnapshot: LayoutDocument | null = null;
     const next = updateStudioState((prev) => {
       const currentDoc = prev.activeDocument ?? cloneTemplateDocument(prev.selectedTemplateId);
+      previousSnapshot = deepClone(currentDoc);
       const updated = updater(deepClone(currentDoc));
+      nextSnapshot = deepClone(updated);
       return {
         ...prev,
         activeDocument: updated,
       };
     });
+    if (previousSnapshot && nextSnapshot) {
+      setDocHistory((hist) => pushDocHistory(hist, previousSnapshot!, nextSnapshot!));
+    }
     setStudio(next);
   };
+
+  const handleUndo = () => {
+    const result = undoDocHistory(docHistory, activeDoc);
+    if (!result) return;
+    setDocHistory(result.history);
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      activeDocument: result.snapshot,
+    }));
+    setStudio(next);
+  };
+
+  const handleRedo = () => {
+    const result = redoDocHistory(docHistory, activeDoc);
+    if (!result) return;
+    setDocHistory(result.history);
+    const next = updateStudioState((prev) => ({
+      ...prev,
+      activeDocument: result.snapshot,
+    }));
+    setStudio(next);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return;
+      }
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        if (canUndo(docHistory)) {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        if (canRedo(docHistory)) {
+          e.preventDefault();
+          handleRedo();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   // Locate currently selected widget & its parent row
   const selectedSelection = useMemo(() => {
@@ -922,6 +988,7 @@ export default function CustomizeStudioView() {
       activeDocument: freshActive,
     }));
     setStudio(next);
+    setDocHistory(createDocHistory<LayoutDocument>(30));
     setSelectedWidgetId(freshActive.rows[0]?.slots[0]?.id ?? null);
     if (viewMode === 'compare-design') setViewMode('edit');
     window.history.replaceState(null, '', studioUrl('customize', { template: tpl.id }));
@@ -929,6 +996,7 @@ export default function CustomizeStudioView() {
 
   const handleResetToPremade = () => {
     const fresh = deepClone(baseDoc);
+    setDocHistory((hist) => pushDocHistory(hist, activeDoc, fresh));
     const next = updateStudioState((prev) => ({
       ...prev,
       activeDocument: fresh,
@@ -1168,6 +1236,29 @@ export default function CustomizeStudioView() {
               Reset to Premade
             </button>
           )}
+          <div className="inline-flex items-center rounded-lg border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] overflow-hidden">
+            <button
+              type="button"
+              aria-label="Undo"
+              title={`Undo (${docHistory.past.length} step${docHistory.past.length === 1 ? '' : 's'}) · Ctrl/Cmd+Z`}
+              disabled={!canUndo(docHistory)}
+              onClick={handleUndo}
+              className="px-2.5 py-1.5 text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+            >
+              Undo
+            </button>
+            <span className="w-px h-4 bg-[#D0D7DE] dark:bg-[#30363D]" />
+            <button
+              type="button"
+              aria-label="Redo"
+              title={`Redo (${docHistory.future.length} step${docHistory.future.length === 1 ? '' : 's'}) · Ctrl/Cmd+Shift+Z`}
+              disabled={!canRedo(docHistory)}
+              onClick={handleRedo}
+              className="px-2.5 py-1.5 text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+            >
+              Redo
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
