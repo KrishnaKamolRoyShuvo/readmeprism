@@ -1,5 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import CvUploadStudio from '../components/CvUploadStudio';
+import { PrivacyPanel } from '../components/PrivacyPanel';
 
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
@@ -12,15 +14,15 @@ const siteRoot = Astro.site
 const cvFaqs = [
   {
     q: 'What resume file formats does ReadmePrism support?',
-    a: 'ReadmePrism parses text-based PDF (.pdf), Microsoft Word (.docx), plain text (.txt), and Markdown (.md) resumes directly inside your browser.',
+    a: 'ReadmePrism reads text-based PDF (.pdf), Microsoft Word (.docx), plain text (.txt), and Markdown (.md) resumes directly in your browser.',
   },
   {
-    q: 'Does my CV ever get uploaded to a cloud server or AI API?',
-    a: 'No by default. Extraction runs 100% locally in your browser using client-side JavaScript (PDF.js and Mammoth). Your resume text stays on your device unless you explicitly opt into "Enhance CV with Free AI", which sends text (never stored) to refine extraction.',
+    q: 'Does my CV get uploaded to a server or AI API?',
+    a: 'Not by default. Extraction runs locally in your browser using client-side JavaScript. Resume text is sent over HTTPS only if you check "Optional: refine CV extraction with AI", and it is never stored.',
   },
   {
     q: 'Can I combine my CV with my GitHub username?',
-    a: 'Yes. Upload your CV to auto-fill your bio, links, and skills, then click Import on your GitHub username to merge your live repositories, star counts, and language breakdown without overwriting your edits.',
+    a: 'Yes. Upload your CV here, then load your GitHub username on the Preview page to combine your live repositories, streaks, and language breakdown with your resume sections.',
   },
   {
     q: 'Why did my PDF say no selectable text was found?',
@@ -49,18 +51,18 @@ const schemas = [
     step: [
       {
         '@type': 'HowToStep',
-        name: 'Click Upload CV in the ReadmePrism Builder',
-        text: 'Select your .pdf, .docx, or .txt resume. Parsing happens locally in your browser with zero server uploads.',
+        name: 'Drop your resume on this page',
+        text: 'Select your .pdf, .docx, .txt, or .md resume. Extraction runs locally in your browser by default.',
       },
       {
         '@type': 'HowToStep',
-        name: 'Review extracted skills, links, and summary',
-        text: 'Verify your auto-filled name, email, LinkedIn, portfolio URL, and tech stack, and optionally merge your public GitHub repositories.',
+        name: 'Choose which sections to merge',
+        text: 'Review detected identity, skills, projects, and roles, and toggle each section on or off before previewing.',
       },
       {
         '@type': 'HowToStep',
-        name: 'Download your custom SVG ZIP pack',
-        text: 'Pick a color palette, preview in GitHub Dark/Light mode, and export README.md plus self-hosted assets/*.svg.',
+        name: 'Preview and export your ZIP bundle',
+        text: 'Open Preview to pick a design, optionally sync your GitHub username, and download README.md plus self-hosted assets/*.svg.',
       },
     ],
   },
@@ -77,38 +79,42 @@ const schemas = [
 ---
 
 <Layout
-  title="CV to GitHub README Converter (Private Local PDF & DOCX) — ReadmePrism"
-  description="Convert your PDF or DOCX resume into a recruiter-ready GitHub profile README and custom SVG asset pack. 100% private, runs locally in your browser, zero watermarks."
+  title="CV to GitHub README Converter (Local PDF & DOCX) — ReadmePrism"
+  description="Convert your PDF, DOCX, TXT, or Markdown resume into a GitHub profile README with self-hosted SVGs. Runs locally in your browser by default with no sign-up."
   keywords="cv to github readme, resume to github profile, pdf resume to github readme, docx to github readme, private cv parser, developer profile generator"
   jsonLd={schemas}
 >
-  <section class="max-w-6xl mx-auto space-y-14">
-    <!-- Hero -->
-    <div class="text-center max-w-3xl mx-auto">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full prism-card font-mono text-xs font-medium text-[#10B981] dark:text-[#34D399] mb-5">
-        <span>100% CLIENT-SIDE · ZERO SERVER UPLOADS</span>
+  <section class="max-w-6xl mx-auto space-y-12">
+    <!-- Hero + Standalone Uploader -->
+    <div class="text-center space-y-6">
+      <div class="max-w-3xl mx-auto space-y-3">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/75 dark:bg-[#161B22]/80 border border-[#D0D7DE] dark:border-[#30363D] font-mono text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          <span>LOCAL BROWSER PARSING · NO SIGN-UP</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-[#1F2328] dark:text-[#E6EDF3]">
+          Turn your <span class="text-[#6366F1] dark:text-[#818CF8]">PDF or DOCX resume</span> into a GitHub README.
+        </h1>
+
+        <p class="text-sm sm:text-base text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+          Upload your resume directly below to extract your bio, skills, projects, and experience — then pick a design on the Preview page.
+        </p>
       </div>
 
-      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.1] text-[#1F2328] dark:text-[#E6EDF3] mb-5">
-        Convert your <span class="text-[#6366F1] dark:text-[#818CF8]">PDF or DOCX CV</span> into a GitHub README.
-      </h1>
+      <CvUploadStudio client:load />
 
-      <p class="text-base sm:text-lg text-[#656D76] dark:text-[#8B949E] leading-relaxed mb-8">
-        Skip manual Markdown formatting. Drop your resume into ReadmePrism to extract your headline, links, summary, and tech stack locally in seconds—then export a matching SVG profile bundle.
-      </p>
-
-      <div class="flex flex-wrap items-center justify-center gap-3">
+      <div class="flex flex-wrap items-center justify-center gap-3 text-xs font-semibold">
         <a
-          href={`${base}#builder`}
-          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity shadow-sm"
+          href={`${base}preview/`}
+          class="px-4 py-2.5 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
         >
-          <span>Open CV to README Builder →</span>
+          Open Live Preview →
         </a>
         <a
           href={`${base}templates/`}
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] bg-white/80 dark:bg-[#161B22]/80 border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1] dark:hover:border-[#818CF8] transition-colors"
+          class="px-4 py-2.5 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
         >
-          <span>Explore SVG Palettes</span>
+          Browse Templates
         </a>
       </div>
     </div>
@@ -120,10 +126,10 @@ const schemas = [
           01 / IDENTITY &amp; LINKS
         </span>
         <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
-          Name, Email &amp; Socials
+          Name, Email &amp; Links
         </h2>
         <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
-          Automatically detects your full name, contact email, GitHub handle, LinkedIn profile, and personal portfolio URL to generate clickable glowing pill buttons.
+          Detects your name, contact email, GitHub username, LinkedIn profile, and portfolio URL, with controls to show, link, or hide your email before exporting.
         </p>
       </article>
 
@@ -132,31 +138,33 @@ const schemas = [
           02 / TECH STACK
         </span>
         <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
-          40+ Skills &amp; Role Guess
+          Skills &amp; Experience
         </h2>
         <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
-          Scans for languages, frameworks, databases, and AI/ML tools across your resume and maps them directly into an auto-wrapped <code class="font-mono text-xs">tech-stack.svg</code> card.
+          Extracts languages, frameworks, databases, projects, and job timelines, then lets you toggle each section on or off without losing your GitHub stats.
         </p>
       </article>
 
       <article class="prism-card glow-card rounded-2xl p-6">
         <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] mb-3">
-          03 / PRIVACY FIRST
+          03 / SELF-HOSTED OUTPUT
         </span>
         <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
-          Zero Cloud Storage
+          No External Stat Servers
         </h2>
         <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
-          Parsing runs locally in your browser by default, and your workspace is saved only in local browser storage so reloads keep your work. Click "Clear Session Data" anytime to wipe it.
+          Exports a clean <code class="font-mono text-xs">README.md</code> plus local SVG files inside <code class="font-mono text-xs">assets/</code> ready to upload to your profile repository.
         </p>
       </article>
     </div>
+
+    <PrivacyPanel id="privacy" />
 
     <!-- FAQ -->
     <section class="space-y-6">
       <div class="text-center max-w-2xl mx-auto">
         <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] mb-2">
-          CV Conversion FAQ
+          Common Questions
         </h2>
       </div>
 
