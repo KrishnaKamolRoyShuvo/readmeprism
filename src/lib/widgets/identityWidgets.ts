@@ -900,12 +900,16 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
     profile.bio.trim() ||
     `Hi, I'm ${firstName}, a ${role.toLowerCase()} focused on building clean, scalable software and developer tools.`;
 
+  const hasHeroWidget = doc.rows.some((r) => r.slots.some((s) => s.type === 'hero'));
   const facts: Array<{ k: string; v: string }> = [
-    { k: 'ROLE', v: role },
+    !hasHeroWidget ? { k: 'ROLE', v: role } : null,
     profile.focusArea.trim() ? { k: 'FOCUS', v: profile.focusArea.trim() } : null,
     education ? { k: 'EDUCATION', v: education } : null,
-    profile.location.trim() ? { k: 'LOCATION', v: profile.location.trim() } : null,
+    !hasHeroWidget && profile.location.trim() ? { k: 'LOCATION', v: profile.location.trim() } : null,
     status ? { k: 'STATUS', v: status } : null,
+    hasHeroWidget && profile.publicRepos > 0
+      ? { k: 'REPOS', v: `${profile.publicRepos} public repositories` }
+      : null,
   ].filter((f): f is { k: string; v: string } => Boolean(f));
 
   const padX = width >= 500 ? 28 : 20;
@@ -1107,7 +1111,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
   /* --- Default Variant: editorial-card (2-col on full width, stacked on split slots) --- */
   const isWide = width >= 680;
   const bioColW = isWide ? Math.round(width * 0.56) - padX : width - padX * 2;
-  const bioLines = wrapTextLines(bioText, bioColW, bodyFont, doc.typography, isWide ? 5 : 4);
+  const bioLines = wrapTextLines(bioText, bioColW, bodyFont, doc.typography, isWide ? 7 : 6);
 
   if (isWide) {
     const rightX = Math.round(width * 0.6);
@@ -1241,9 +1245,14 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   const statusVariant = widget.variant || 'beacon-card';
 
   /* --- Variant: fact-pills (User's facts.svg 4 colored-dot rounded pills) --- */
+  const hasHeroWidget = doc.rows.some((r) => r.slots.some((s) => s.type === 'hero'));
+  const distinctBaseLabel = hasHeroWidget
+    ? `${profile.publicRepos} Public Repos`
+    : location;
+  const distinctBaseKey = hasHeroWidget ? 'REPOS' : 'BASE';
   if (statusVariant === 'fact-pills') {
     const facts4 = [
-      { label: location, color: '#22D3EE' },
+      { label: distinctBaseLabel, color: '#22D3EE' },
       { label: resolveDropdownValue(profile.educationPreset, profile.educationCustom) || 'Software Engineer', color: '#A78BFA' },
       { label: focus, color: '#F472B6' },
       { label: status, color: '#34D399' },
@@ -1293,7 +1302,7 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
       { k: statusVariant === 'flight-board' ? 'GATE' : statusVariant === 'quest-tracker' ? 'QUEST' : 'AVAIL', v: status, pct: 0.92, c: palette.accent },
       { k: statusVariant === 'flight-board' ? 'DEST' : statusVariant === 'quest-tracker' ? 'CLASS' : 'FOCUS', v: focus, pct: 0.84, c: palette.primary },
       { k: statusVariant === 'flight-board' ? 'CARGO' : statusVariant === 'quest-tracker' ? 'LOOT' : 'BUILD', v: latestProject, pct: 0.76, c: palette.accent },
-      { k: statusVariant === 'flight-board' ? 'ORIGIN' : statusVariant === 'quest-tracker' ? 'REALM' : 'BASE', v: location, pct: 0.68, c: palette.primary },
+      { k: statusVariant === 'flight-board' ? 'ORIGIN' : statusVariant === 'quest-tracker' ? 'RANK' : distinctBaseKey, v: distinctBaseLabel, pct: 0.68, c: palette.primary },
     ];
     const itemsSvg = rowsData
       .map((r, i) => {
@@ -1352,7 +1361,7 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     const cards = [
       { k: 'AVAILABILITY', v: status, color: palette.accent },
       { k: 'CURRENT FOCUS', v: focus, color: palette.primary },
-      { k: 'ACTIVE BUILD', v: `${latestProject} · ${location}`, color: palette.text },
+      { k: 'ACTIVE BUILD', v: hasHeroWidget ? latestProject : `${latestProject} · ${location}`, color: palette.text },
     ];
 
     const cellsSvg = cards
@@ -1399,7 +1408,7 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     { k: 'STATUS', v: status, color: palette.accent },
     { k: 'FOCUS', v: focus, color: palette.primary },
     { k: 'BUILDING', v: latestProject, color: palette.text },
-    { k: 'BASE', v: location, color: palette.muted },
+    { k: distinctBaseKey, v: distinctBaseLabel, color: palette.muted },
   ];
 
   const listTop = 60;

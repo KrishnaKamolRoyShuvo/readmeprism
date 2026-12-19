@@ -117,7 +117,7 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
     const padX = 24;
     const barW = Math.max(80, width - padX * 2 - 180);
     const levelNum = Math.max(1, Math.round(fillRatio * 99));
-    const statLabels = ['STR · CON', 'DEX · CMT', 'INT · PRS', 'WIS · REP', 'CHA · STR'];
+    const statLabels = ['CONTRIBS', 'COMMITS', 'PR / ISS', 'REPOS', 'STARS'];
 
     const barsSvg = rows.map((r, i) => {
       const y = 72 + i * 32;
