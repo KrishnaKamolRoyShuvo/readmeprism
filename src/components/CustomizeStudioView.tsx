@@ -1249,7 +1249,7 @@ export default function CustomizeStudioView() {
   return (
     <div className="max-w-7xl mx-auto space-y-5">
       {/* Studio Top Bar */}
-      <header className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#161B22]/90 backdrop-blur-md px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <header className="rounded-2xl liquid-glass px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
           <a
             href={studioUrl('preview', { template: templateDef.id })}
@@ -1402,11 +1402,11 @@ export default function CustomizeStudioView() {
       {/* Main Split Workspace: Left Controls + Right Live Canvas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* LEFT SIDEBAR: 5 Clean Tabs */}
-        <aside className="lg:col-span-4 xl:col-span-4 rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#161B22]/90 backdrop-blur-md overflow-hidden lg:sticky lg:top-24">
+        <aside className="lg:col-span-4 xl:col-span-4 rounded-2xl liquid-glass overflow-hidden lg:sticky lg:top-24">
           {/* Tab Strip */}
           <nav
             aria-label="Customization sections"
-            className="grid grid-cols-5 border-b border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117]"
+            className="grid grid-cols-5 border-b border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.03]"
           >
             {(
               [
@@ -1423,7 +1423,7 @@ export default function CustomizeStudioView() {
                 onClick={() => setActiveTab(tabId)}
                 className={`py-2.5 text-[11px] font-bold transition cursor-pointer border-b-2 ${
                   activeTab === tabId
-                    ? 'border-[#6366F1] text-[#6366F1] dark:text-[#A5B4FC] bg-white dark:bg-[#161B22]'
+                    ? 'border-[#6366F1] text-[#6366F1] dark:text-[#A5B4FC] bg-white/50 dark:bg-white/[0.07]'
                     : 'border-transparent text-[#57606A] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]'
                 }`}
               >

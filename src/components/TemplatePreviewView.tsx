@@ -354,7 +354,7 @@ export default function TemplatePreviewView() {
   return (
     <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
       {/* Top Breadcrumb & Primary Action Header */}
-      <section className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 backdrop-blur-md p-5 sm:p-7 space-y-5">
+      <section className="rounded-3xl liquid-glass p-6 sm:p-8 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -443,7 +443,7 @@ export default function TemplatePreviewView() {
                 value={ghInput}
                 onChange={(e) => setGhInput(e.target.value)}
                 placeholder="Enter GitHub username or profile URL"
-                className="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#161B22] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#94A3B8] focus:outline-none focus:border-[#6366F1]"
               />
               <button
                 type="submit"
@@ -516,7 +516,7 @@ export default function TemplatePreviewView() {
                 type="button"
                 disabled={cvLoading}
                 onClick={() => cvInputRef.current?.click()}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-[#30363D] bg-white dark:bg-[#161B22] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer shrink-0"
+                className="liquid-glass-pill px-3.5 py-2 rounded-xl text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer shrink-0"
               >
                 {cvLoading ? 'Parsing CV...' : hasCv ? 'Replace CV' : 'Upload CV (PDF/DOCX)'}
               </button>
@@ -696,7 +696,7 @@ export default function TemplatePreviewView() {
       {/* Curated Design Picks + Explore More Designs CTA */}
       <section
         aria-label="Curated design picks"
-        className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+        className="rounded-2xl liquid-glass p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E] mr-1">
@@ -882,7 +882,7 @@ export default function TemplatePreviewView() {
       )}
 
       {/* Quick Template Switcher Strip */}
-      <section className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 space-y-3">
+      <section className="rounded-3xl liquid-glass p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
             Try Another Design With Your Data

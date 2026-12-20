@@ -122,7 +122,7 @@ export default function CvUploadStudio() {
   return (
     <div
       id="cv-uploader"
-      className="max-w-3xl mx-auto rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#161B22]/90 backdrop-blur-md p-5 sm:p-6 shadow-lg space-y-5 text-left"
+      className="max-w-3xl mx-auto rounded-3xl liquid-glass p-6 sm:p-8 space-y-6 text-left"
     >
       {/* Drop Zone */}
       <div
@@ -307,7 +307,7 @@ export default function CvUploadStudio() {
             </a>
             <a
               href={studioUrl('customize')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-[#30363D] bg-white dark:bg-[#161B22] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
+              className="liquid-glass-pill inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
             >
               <span>Customize in Studio</span>
             </a>
