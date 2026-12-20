@@ -34,7 +34,7 @@ export function PrivacyPanel({ compact = false, id }: PrivacyPanelProps) {
     return (
       <details
         id={id}
-        className="rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] px-3 py-2.5 text-[11px]"
+        className="rounded-xl liquid-glass-input px-3 py-2.5 text-[11px]"
       >
         <summary className="cursor-pointer font-semibold text-[#1F2328] dark:text-[#E6EDF3] flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5">
@@ -43,7 +43,7 @@ export function PrivacyPanel({ compact = false, id }: PrivacyPanelProps) {
           </span>
           <span className="text-[10px] text-[#656D76] dark:text-[#8B949E]">Privacy</span>
         </summary>
-        <div className="mt-2.5 space-y-2 border-t border-[#D0D7DE]/70 dark:border-[#30363D]/70 pt-2">
+        <div className="mt-2.5 space-y-2 border-t border-black/10 dark:border-white/10 pt-2">
           {PRIVACY_ROWS.map(({ scope, details, accent }) => (
             <div key={scope} className="space-y-0.5">
               <div className={`font-semibold text-[10.5px] ${accent}`}>{scope}</div>
@@ -61,7 +61,7 @@ export function PrivacyPanel({ compact = false, id }: PrivacyPanelProps) {
     <section
       id={id}
       aria-labelledby={id ? `${id}-heading` : undefined}
-      className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 sm:p-6 space-y-4"
+      className="rounded-3xl liquid-glass p-6 sm:p-7 space-y-5"
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div className="space-y-1">
@@ -82,9 +82,9 @@ export function PrivacyPanel({ compact = false, id }: PrivacyPanelProps) {
 
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs sm:text-sm">
-          <tbody className="divide-y divide-[#D0D7DE]/70 dark:divide-[#30363D]/70">
+          <tbody className="divide-y divide-black/10 dark:divide-white/10">
             {PRIVACY_ROWS.map(({ scope, details, icon: Icon, accent }) => (
-              <tr key={scope} className="align-top">
+              <tr key={scope} className="align-top hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors">
                 <th
                   scope="row"
                   className="py-3 pr-4 font-semibold whitespace-nowrap text-[#1F2328] dark:text-[#E6EDF3]"

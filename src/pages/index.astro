@@ -97,7 +97,7 @@ const homeSchemas = [
   <!-- SEO FAQ Accordion -->
   <section
     aria-labelledby="faq-heading"
-    class="max-w-7xl mx-auto mt-16 sm:mt-20 space-y-8"
+    class="max-w-7xl mx-auto mt-20 sm:mt-28 space-y-10"
   >
     <div class="text-center space-y-2">
       <span class="text-[11px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC]">
@@ -111,9 +111,9 @@ const homeSchemas = [
       </h2>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
       {faqs.map((item) => (
-        <details class="group rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md px-5 py-4">
+        <details class="group rounded-2xl liquid-glass px-6 py-5">
           <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-bold text-sm text-[#1F2328] dark:text-[#E6EDF3]">
             <span>{item.q}</span>
             <span class="text-[#6366F1] font-mono text-base transition-transform group-open:rotate-45 shrink-0">
@@ -136,13 +136,13 @@ const homeSchemas = [
       </a>
       <a
         href={`${base}customize/`}
-        class="px-4 py-2.5 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
+        class="liquid-glass-pill px-4.5 py-2.5 rounded-xl text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
       >
         Open Customization Studio
       </a>
       <a
         href={`${base}guide/`}
-        class="px-4 py-2.5 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
+        class="liquid-glass-pill px-4.5 py-2.5 rounded-xl text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
       >
         Read GitHub README Guide
       </a>

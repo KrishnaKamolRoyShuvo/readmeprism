@@ -163,20 +163,20 @@ export default function LandingStudioHub() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-16 sm:space-y-20">
+    <div className="max-w-7xl mx-auto space-y-20 sm:space-y-28">
       {/* ==================== STAGE 1: CLEAN MINIMAL HERO ==================== */}
-      <section id="builder" className="text-center space-y-7 pt-3 sm:pt-6 scroll-mt-24">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#6366F1]/12 text-[#4338CA] border border-[#6366F1]/30 dark:bg-[#161B22]/80 dark:text-[#A5B4FC] dark:border-[#30363D]">
+      <section id="builder" className="text-center pt-6 sm:pt-12 pb-2 scroll-mt-28">
+        <div className="liquid-glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-[#4338CA] dark:text-[#C7D2FE]">
           <span>Free · Local-First · No Sign-Up · Self-Hosted SVGs</span>
         </div>
 
-        <h1 className="max-w-2xl mx-auto text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] leading-[1.12]">
+        <h1 className="mt-7 sm:mt-9 max-w-2xl mx-auto text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] leading-[1.12]">
           Make your GitHub profile README in minutes.
         </h1>
 
-        {/* Clean Entry Card (Matches Reference Screenshot #2) */}
-        <div className="max-w-2xl mx-auto rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#161B22]/90 backdrop-blur-md p-4 sm:p-5 shadow-lg space-y-3 text-left">
-          <form onSubmit={handleGitHubSubmit} className="flex flex-col sm:flex-row gap-2.5">
+        {/* Clean Liquid Glass Entry Dock */}
+        <div className="mt-9 sm:mt-12 max-w-2xl mx-auto rounded-3xl liquid-glass p-5 sm:p-6 space-y-4 text-left">
+          <form onSubmit={handleGitHubSubmit} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <input
                 type="text"
@@ -192,11 +192,11 @@ export default function LandingStudioHub() {
                 }}
                 placeholder="GitHub username (e.g. torvalds)"
                 aria-label="GitHub username"
-                className="w-full px-4 py-3 rounded-2xl text-sm bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
+                className="w-full px-4 py-3.5 rounded-2xl text-sm liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#94A3B8] focus:outline-none focus:border-[#6366F1]"
               />
 
               {showSuggestions && (suggestions.length > 0 || searchErrorKind) && (
-                <ul className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white dark:bg-[#161B22] shadow-xl overflow-hidden divide-y divide-[#D0D7DE]/60 dark:divide-[#30363D]/60">
+                <ul className="absolute left-0 right-0 top-full mt-2 z-30 rounded-2xl liquid-glass-elevated overflow-hidden divide-y divide-black/10 dark:divide-white/10">
                   {searchErrorKind && suggestions.length === 0 ? (
                     <li className="px-3.5 py-2.5 text-xs text-[#656D76] dark:text-[#8B949E]">
                       {searchErrorKind === 'rate-limit'
@@ -212,7 +212,7 @@ export default function LandingStudioHub() {
                             e.preventDefault();
                             runGitHubImport(user.login);
                           }}
-                          className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117] transition cursor-pointer"
+                          className="w-full flex items-center gap-3 px-3.5 py-2.5 text-left hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer"
                         >
                           <img
                             src={user.avatarUrl}
@@ -234,7 +234,7 @@ export default function LandingStudioHub() {
             <button
               type="submit"
               disabled={ghLoading}
-              className="px-5 py-3 rounded-2xl text-sm font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 transition cursor-pointer shrink-0 inline-flex items-center justify-center gap-2"
+              className="px-5 py-3.5 rounded-2xl text-sm font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 transition cursor-pointer shrink-0 inline-flex items-center justify-center gap-2 shadow-md shadow-[#6366F1]/25"
             >
               <span>{ghLoading ? 'Loading...' : 'Load GitHub'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -242,10 +242,10 @@ export default function LandingStudioHub() {
           </form>
 
           {/* Inline Screenshot-to-Design Labs Pill + Privacy Details Link */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
             <a
               href={studioUrl('customize', { labs: 'screenshot' })}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#F6F8FA] dark:bg-[#0D1117]/80 border border-[#D0D7DE] dark:border-[#30363D] text-[#57606A] dark:text-[#C9D1D9] hover:border-[#6366F1]/60 hover:text-[#6366F1] dark:hover:text-[#A5B4FC] transition"
+              className="liquid-glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium text-[#57606A] dark:text-[#D1D5DB] hover:border-[#6366F1]/60 hover:text-[#6366F1] dark:hover:text-[#C7D2FE]"
             >
               <ScanLine className="w-3.5 h-3.5 text-[#6366F1]" />
               <span>Have a layout screenshot? Clone its structure in Studio Labs</span>
@@ -314,8 +314,8 @@ export default function LandingStudioHub() {
       </section>
 
       {/* ==================== STAGE 2: 3D COVERFLOW CAROUSEL ==================== */}
-      <section className="space-y-6">
-        <div className="text-center space-y-1.5">
+      <section className="space-y-8">
+        <div className="text-center space-y-2">
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3]">
             Explore Designs
           </h2>
@@ -332,10 +332,10 @@ export default function LandingStudioHub() {
           onCustomize={(tpl) => openTemplateRoute(tpl, 'customize')}
         />
 
-        <div className="text-center pt-1">
+        <div className="text-center pt-3">
           <a
             href={studioUrl('templates')}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
+            className="liquid-glass-pill inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
           >
             <span>Explore all {STUDIO_TEMPLATES.length} designs</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -344,8 +344,8 @@ export default function LandingStudioHub() {
       </section>
 
       {/* ==================== STAGE 3: FOUR PLAIN HIGHLIGHTS ==================== */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 sm:p-6 space-y-2 flex flex-col">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+        <article className="liquid-glass glow-card rounded-2xl p-6 sm:p-7 space-y-3 flex flex-col">
           <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Self-Hosted SVGs
@@ -355,7 +355,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 sm:p-6 space-y-2 flex flex-col">
+        <article className="liquid-glass glow-card rounded-2xl p-6 sm:p-7 space-y-3 flex flex-col">
           <FileText className="w-5 h-5 text-[#6366F1] dark:text-[#A5B4FC]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Local CV Merge
@@ -365,7 +365,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 sm:p-6 space-y-2 flex flex-col">
+        <article className="liquid-glass glow-card rounded-2xl p-6 sm:p-7 space-y-3 flex flex-col">
           <ScanLine className="w-5 h-5 text-sky-600 dark:text-sky-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Screenshot-to-Layout Labs
@@ -375,7 +375,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 sm:p-6 space-y-2 flex flex-col">
+        <article className="liquid-glass glow-card rounded-2xl p-6 sm:p-7 space-y-3 flex flex-col">
           <RefreshCw className="w-5 h-5 text-amber-600 dark:text-amber-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Auto-Refresh Action
