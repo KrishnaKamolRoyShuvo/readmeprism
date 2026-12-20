@@ -166,16 +166,16 @@ export default function LandingStudioHub() {
     <div className="max-w-7xl mx-auto space-y-20 sm:space-y-28">
       {/* ==================== STAGE 1: CLEAN MINIMAL HERO ==================== */}
       <section id="builder" className="text-center pt-6 sm:pt-12 pb-2 scroll-mt-28">
-        <div className="liquid-glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-[#4338CA] dark:text-[#C7D2FE]">
+        <div className="liquid-glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-[#00D492]">
           <span>Free · Local-First · No Sign-Up · Self-Hosted SVGs</span>
         </div>
 
         <h1 className="mt-7 sm:mt-9 max-w-2xl mx-auto text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] leading-[1.12]">
-          Make your GitHub profile README in minutes.
+          Make your GitHub profile <span className="text-[#776BBD]">README</span> in minutes.
         </h1>
 
         {/* Clean Liquid Glass Entry Dock */}
-        <div className="mt-9 sm:mt-12 max-w-2xl mx-auto rounded-3xl liquid-glass p-5 sm:p-6 space-y-4 text-left">
+        <div className="mt-12 sm:mt-16 max-w-2xl mx-auto rounded-3xl liquid-glass p-5 sm:p-6 space-y-4 text-left">
           <form onSubmit={handleGitHubSubmit} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <input
@@ -240,24 +240,6 @@ export default function LandingStudioHub() {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-
-          {/* Inline Screenshot-to-Design Labs Pill + Privacy Details Link */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
-            <a
-              href={studioUrl('customize', { labs: 'screenshot' })}
-              className="liquid-glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium text-[#57606A] dark:text-[#D1D5DB] hover:border-[#6366F1]/60 hover:text-[#6366F1] dark:hover:text-[#C7D2FE]"
-            >
-              <ScanLine className="w-3.5 h-3.5 text-[#6366F1]" />
-              <span>Have a layout screenshot? Clone its structure in Studio Labs</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </a>
-            <a
-              href="#privacy"
-              className="text-xs font-medium text-[#6366F1] dark:text-[#A5B4FC] hover:underline shrink-0 pr-1"
-            >
-              Privacy details
-            </a>
-          </div>
 
           {isPersonalized && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-xs border-t border-[#D0D7DE]/60 dark:border-[#30363D]/60">
@@ -368,10 +350,17 @@ export default function LandingStudioHub() {
         <article className="liquid-glass glow-card rounded-2xl p-6 sm:p-7 space-y-3 flex flex-col">
           <ScanLine className="w-5 h-5 text-sky-600 dark:text-sky-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
-            Screenshot-to-Layout Labs
+            Screenshot to README
           </h3>
           <p className="text-xs leading-relaxed text-[#656D76] dark:text-[#8B949E]">
-            Upload a screenshot of a profile layout you like to recreate its row structure inside the editor using optional AI vision.
+            Upload a screenshot of a profile layout you like on the{' '}
+            <a
+              href={studioUrl('screenshot-to-github-readme')}
+              className="text-[#6366F1] dark:text-[#A5B4FC] hover:underline"
+            >
+              Screenshot to README
+            </a>{' '}
+            page to recreate its row structure with optional AI vision.
           </p>
         </article>
 
