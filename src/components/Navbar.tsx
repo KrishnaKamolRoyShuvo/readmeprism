@@ -91,6 +91,7 @@ export default function Navbar({ base }: NavbarProps) {
   const links = [
     { label: 'Home', href: base },
     { label: 'CV to README', href: `${base}cv-to-github-readme/` },
+    { label: 'Screenshot to README', href: `${base}screenshot-to-github-readme/` },
     { label: 'Templates', href: `${base}templates/` },
     { label: 'Preview', href: `${base}preview/` },
     { label: 'Customize', href: `${base}customize/` },
@@ -117,7 +118,7 @@ export default function Navbar({ base }: NavbarProps) {
         </a>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+        <nav className="hidden lg:flex items-center gap-0.5" aria-label="Main navigation">
           {links.map((item) => {
             const isCurrent = currentPath === item.href;
             return (
@@ -125,7 +126,7 @@ export default function Navbar({ base }: NavbarProps) {
                 key={item.label}
                 href={item.href}
                 aria-current={isCurrent ? 'page' : undefined}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-2.5 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors ${
                   isCurrent
                     ? 'text-[#1F2328] dark:text-[#E6EDF3] bg-black/6 dark:bg-white/10'
                     : 'text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]/70'
@@ -202,7 +203,7 @@ export default function Navbar({ base }: NavbarProps) {
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden p-1.5 rounded-lg text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]"
+            className="lg:hidden p-1.5 rounded-lg text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]"
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -214,7 +215,7 @@ export default function Navbar({ base }: NavbarProps) {
         <nav
           id="mobile-nav-drawer"
           aria-label="Mobile navigation"
-          className="md:hidden max-w-7xl mx-auto mt-2 p-2 rounded-2xl liquid-glass-elevated"
+          className="lg:hidden max-w-7xl mx-auto mt-2 p-2 rounded-2xl liquid-glass-elevated"
         >
           <div className="flex flex-col gap-1">
             {links.map((item) => {
