@@ -62,9 +62,9 @@ const schemas = [
   keywords="how to create github profile readme, github username repository, github profile readme guide, github readme best practices, self hosted github readme svg"
   jsonLd={schemas}
 >
-  <article class="max-w-4xl mx-auto space-y-12">
+  <article class="max-w-7xl mx-auto space-y-14 sm:space-y-16">
     <!-- Header -->
-    <header class="text-center space-y-4">
+    <header class="max-w-3xl mx-auto text-center space-y-4">
       <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full prism-card font-mono text-xs font-medium text-[#10B981] dark:text-[#34D399]">
         <span>DEVELOPER GUIDE · 3-MINUTE READ</span>
       </div>
@@ -84,10 +84,10 @@ const schemas = [
         Step-by-Step Setup
       </h2>
 
-      <div class="space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         {
-          steps.map((s) => (
-            <div class="prism-card glow-card rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start">
+          steps.map((s, idx) => (
+            <div class={`prism-card glow-card rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start ${idx === steps.length - 1 ? 'md:col-span-2' : ''}`}>
               <span class="font-mono text-sm font-extrabold px-3 py-1.5 rounded-xl bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] shrink-0">
                 STEP {s.num}
               </span>
@@ -103,45 +103,47 @@ const schemas = [
       </div>
     </section>
 
-    <!-- Best Practices -->
-    <section class="prism-card rounded-2xl p-6 sm:p-8 space-y-4">
-      <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
-        3 Rules for a Recruiter-Ready Profile
-      </h2>
-      <ul class="space-y-3 text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed list-disc pl-5">
-        <li>
-          <strong class="text-[#1F2328] dark:text-[#E6EDF3]">Lead with clarity, not clutter:</strong>{' '}
-          Put your name, primary role, availability status, and direct links (Portfolio, LinkedIn, Email) above the fold.
-        </li>
-        <li>
-          <strong class="text-[#1F2328] dark:text-[#E6EDF3]">Curate 2–4 flagship projects:</strong>{' '}
-          A short description, tech stack, and direct link to your best repositories beats a wall of 20 unmaintained forks.
-        </li>
-        <li>
-          <strong class="text-[#1F2328] dark:text-[#E6EDF3]">Avoid broken external stat images:</strong>{' '}
-          Self-hosted SVGs committed inside your own <code class="font-mono text-xs">assets/</code> folder load reliably every time and never show rate-limit errors.
-        </li>
-      </ul>
-    </section>
+    <!-- Best Practices + CTA -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <section class="lg:col-span-7 prism-card rounded-2xl p-6 sm:p-8 space-y-4">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
+          3 Rules for a Recruiter-Ready Profile
+        </h2>
+        <ul class="space-y-3 text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed list-disc pl-5">
+          <li>
+            <strong class="text-[#1F2328] dark:text-[#E6EDF3]">Lead with clarity, not clutter:</strong>{' '}
+            Put your name, primary role, availability status, and direct links (Portfolio, LinkedIn, Email) above the fold.
+          </li>
+          <li>
+            <strong class="text-[#1F2328] dark:text-[#E6EDF3]">Curate 2–4 flagship projects:</strong>{' '}
+            A short description, tech stack, and direct link to your best repositories beats a wall of 20 unmaintained forks.
+          </li>
+          <li>
+            <strong class="text-[#1F2328] dark:text-[#E6EDF3]">Avoid broken external stat images:</strong>{' '}
+            Self-hosted SVGs committed inside your own <code class="font-mono text-xs">assets/</code> folder load reliably every time and never show rate-limit errors.
+          </li>
+        </ul>
+      </section>
 
-    <!-- CTA -->
-    <div class="prism-card rounded-2xl p-7 text-center space-y-4">
-      <h2 class="text-xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
-        Ready to build yours in under 60 seconds?
-      </h2>
-      <div class="flex flex-wrap items-center justify-center gap-3">
-        <a
-          href={`${base}#builder`}
-          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity"
-        >
-          <span>Launch ReadmePrism Builder →</span>
-        </a>
-        <a
-          href={`${base}cv-to-github-readme/`}
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#10B981] dark:hover:border-[#34D399] transition-colors"
-        >
-          <span>Import from PDF/DOCX CV</span>
-        </a>
+      <!-- CTA -->
+      <div class="lg:col-span-5 prism-card rounded-2xl p-6 sm:p-8 text-center flex flex-col justify-center space-y-5">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2328] dark:text-[#E6EDF3]">
+          Ready to build yours in under 60 seconds?
+        </h2>
+        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center justify-center gap-3">
+          <a
+            href={base}
+            class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity"
+          >
+            <span>Launch ReadmePrism Builder →</span>
+          </a>
+          <a
+            href={`${base}cv-to-github-readme/`}
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#10B981] dark:hover:border-[#34D399] transition-colors"
+          >
+            <span>Import from PDF/DOCX CV</span>
+          </a>
+        </div>
       </div>
     </div>
   </article>

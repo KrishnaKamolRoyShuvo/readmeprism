@@ -352,7 +352,7 @@ export default function TemplatePreviewView() {
   const chromeLabel = `${combinedProfile.username || 'username'}/README.md`;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
       {/* Top Breadcrumb & Primary Action Header */}
       <section className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 backdrop-blur-md p-5 sm:p-7 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -851,7 +851,7 @@ export default function TemplatePreviewView() {
           </div>
         </section>
       ) : (
-        <section className="max-w-4xl mx-auto">
+        <section className="max-w-[920px] mx-auto">
           <LayoutCanvasPreview
             bundle={activeBundle}
             doc={activeDoc}
@@ -864,7 +864,7 @@ export default function TemplatePreviewView() {
 
       {/* Optional Raw README.md Code Drawer */}
       {showMarkdown && (
-        <section className="max-w-4xl mx-auto rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
+        <section className="max-w-[920px] mx-auto rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#30363D] text-xs font-mono">
             <span>Generated README.md</span>
             <button

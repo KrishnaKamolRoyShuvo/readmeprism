@@ -1247,7 +1247,7 @@ export default function CustomizeStudioView() {
   );
 
   return (
-    <div className="max-w-[1380px] mx-auto space-y-5">
+    <div className="max-w-7xl mx-auto space-y-5">
       {/* Studio Top Bar */}
       <header className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#161B22]/90 backdrop-blur-md px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
