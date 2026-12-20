@@ -98,10 +98,10 @@ export default function Navbar({ base }: NavbarProps) {
   ];
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 px-4 pt-3">
+    <header className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 lg:px-8 pt-3">
       <div
         data-keep-blur="true"
-        className={`max-w-6xl mx-auto h-15 px-4 sm:px-5 rounded-2xl flex items-center justify-between transition-all duration-300 ${
+        className={`max-w-7xl mx-auto h-15 px-4 sm:px-5 rounded-2xl flex items-center justify-between transition-all duration-300 ${
           scrolled
             ? 'prism-card shadow-lg'
             : 'bg-white/65 dark:bg-[#161B22]/65 backdrop-blur-md border border-[#D0D7DE]/80 dark:border-[#30363D]/80'
@@ -214,7 +214,7 @@ export default function Navbar({ base }: NavbarProps) {
         <nav
           id="mobile-nav-drawer"
           aria-label="Mobile navigation"
-          className="md:hidden max-w-6xl mx-auto mt-2 p-2 rounded-2xl prism-card"
+          className="md:hidden max-w-7xl mx-auto mt-2 p-2 rounded-2xl prism-card"
         >
           <div className="flex flex-col gap-1">
             {links.map((item) => {
