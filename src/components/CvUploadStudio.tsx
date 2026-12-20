@@ -135,7 +135,7 @@ export default function CvUploadStudio() {
         className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition ${
           dragging
             ? 'border-[#6366F1] bg-[#6366F1]/10'
-            : 'border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117]'
+            : 'border-black/15 dark:border-white/15 bg-white/35 dark:bg-black/20'
         }`}
       >
         <input
