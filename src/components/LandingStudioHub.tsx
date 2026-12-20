@@ -248,7 +248,7 @@ export default function LandingStudioHub() {
             </button>
           </form>
 
-          {/* Inline Screenshot-to-Design Labs Pill */}
+          {/* Inline Screenshot-to-Design Labs Pill + Privacy Details Link */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <a
               href={studioUrl('customize', { labs: 'screenshot' })}
@@ -257,6 +257,12 @@ export default function LandingStudioHub() {
               <ScanLine className="w-3.5 h-3.5 text-[#6366F1]" />
               <span>Have a layout screenshot? Clone its structure in Studio Labs</span>
               <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+            <a
+              href="#privacy"
+              className="text-xs font-medium text-[#6366F1] dark:text-[#A5B4FC] hover:underline shrink-0 pr-1"
+            >
+              Privacy details
             </a>
           </div>
 
