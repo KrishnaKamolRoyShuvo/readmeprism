@@ -17,7 +17,6 @@ import {
 import {
   STUDIO_TEMPLATES,
   cloneTemplateDocument,
-  getCarouselTemplates,
 } from '../lib/studioTemplates';
 import type { StudioTemplateDefinition } from '../lib/layoutTypes';
 import {
@@ -40,9 +39,10 @@ import TemplateCoverflowCarousel from './TemplateCoverflowCarousel';
 import { PrivacyPanel } from './PrivacyPanel';
 
 export default function LandingStudioHub() {
-  const carouselTemplates = useMemo(() => getCarouselTemplates(), []);
   const [studio, setStudio] = useState<StudioSessionState>(() => createEmptyStudioState());
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeTemplate, setActiveTemplate] = useState<StudioTemplateDefinition>(
+    () => STUDIO_TEMPLATES[0]
+  );
 
   // GitHub search + autocomplete state
   const [ghInput, setGhInput] = useState('');
@@ -73,11 +73,7 @@ export default function LandingStudioHub() {
     if (loaded.githubPatch?.username) {
       setGhInput(loaded.githubPatch.username);
     }
-    const existingIdx = carouselTemplates.findIndex((t) => t.id === loaded.selectedTemplateId);
-    if (existingIdx >= 0) {
-      setActiveIndex(existingIdx);
-    }
-  }, [carouselTemplates]);
+  }, []);
 
   // Debounced GitHub user autocomplete
   useEffect(() => {
@@ -105,9 +101,6 @@ export default function LandingStudioHub() {
       controller.abort();
     };
   }, [ghInput]);
-
-  const activeTemplate: StudioTemplateDefinition =
-    carouselTemplates[activeIndex] ?? STUDIO_TEMPLATES[0];
 
   const isPersonalized = hasUserImportedData(studio);
   const profile = useMemo(
@@ -332,10 +325,9 @@ export default function LandingStudioHub() {
         </div>
 
         <TemplateCoverflowCarousel
-          templates={carouselTemplates}
+          templates={STUDIO_TEMPLATES}
           profile={profile}
-          activeIndex={activeIndex}
-          onChangeIndex={setActiveIndex}
+          onActiveTemplateChange={setActiveTemplate}
           onPreview={(tpl) => openTemplateRoute(tpl, 'preview')}
           onCustomize={(tpl) => openTemplateRoute(tpl, 'customize')}
         />
