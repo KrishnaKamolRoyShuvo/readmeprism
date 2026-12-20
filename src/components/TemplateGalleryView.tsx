@@ -113,9 +113,9 @@ export default function TemplateGalleryView() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-8">
       {/* Header & Personalization Banner */}
-      <section className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-6 sm:p-8 space-y-5">
+      <section className="rounded-3xl liquid-glass p-6 sm:p-8 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC]">
@@ -150,7 +150,7 @@ export default function TemplateGalleryView() {
                 value={ghInput}
                 onChange={(e) => setGhInput(e.target.value)}
                 placeholder="GitHub username (e.g. torvalds)"
-                className="flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
+                className="flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#94A3B8] focus:outline-none focus:border-[#6366F1]"
               />
               <button
                 type="submit"
@@ -215,7 +215,7 @@ export default function TemplateGalleryView() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search styles, roles, or widgets (e.g. radar, terminal, brutalist, monochrome)..."
-              className="w-full sm:max-w-md px-3.5 py-2 rounded-xl text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
+              className="w-full sm:max-w-md px-3.5 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#94A3B8] focus:outline-none focus:border-[#6366F1]"
             />
 
             <div className="flex flex-wrap items-center gap-2 text-xs">

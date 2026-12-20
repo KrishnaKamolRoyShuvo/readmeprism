@@ -42,11 +42,11 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
         ? 'Animated SVG'
         : 'Clean Hairline';
 
-  const cardShell = `glow-card group relative flex flex-col rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/75 backdrop-blur-md overflow-hidden cursor-pointer transition-all duration-200 hover:border-[#6366F1]/60 hover:bg-white/90 dark:hover:bg-[#161B22]/90 hover:shadow-[0_14px_38px_-18px_rgba(99,102,241,0.45)] ${spanClass}`;
+  const cardShell = `glow-card group relative flex flex-col rounded-2xl liquid-glass overflow-hidden cursor-pointer transition-all duration-200 hover:border-[#6366F1]/55 hover:shadow-[0_18px_46px_-16px_rgba(99,102,241,0.42)] ${spanClass}`;
 
   const floatingActions = (
     <div
-      className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/85 dark:bg-[#0D1117]/88 backdrop-blur-md p-1 shadow-lg opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:focus-within:opacity-100 sm:focus-within:translate-y-0 transition-all duration-200"
+      className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-xl liquid-glass-elevated p-1 shadow-lg opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:focus-within:opacity-100 sm:focus-within:translate-y-0 transition-all duration-200"
       onClick={(e) => e.stopPropagation()}
     >
       <button

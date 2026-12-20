@@ -33,7 +33,7 @@ export function BentoGalleryGrid({
         {blocks.map((block) => (
           <section
             key={block.key}
-            className="rounded-3xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/45 dark:bg-[#0D1117]/45 backdrop-blur-md p-3.5 sm:p-4"
+            className="rounded-3xl liquid-glass p-4 sm:p-5"
           >
             <div className={block.gridClass}>
               {block.items.map((item) => (
@@ -52,7 +52,7 @@ export function BentoGalleryGrid({
         ))}
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md px-5 py-4">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl liquid-glass px-6 py-4">
         <p className="text-xs font-medium text-[#57606A] dark:text-[#8B949E]">
           Showing{' '}
           <strong className="text-[#1F2328] dark:text-[#E6EDF3]">
@@ -76,7 +76,7 @@ export function BentoGalleryGrid({
             <button
               type="button"
               onClick={onShowAll}
-              className="px-4 py-2 rounded-xl text-xs font-semibold border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer"
+              className="liquid-glass-pill px-4 py-2 rounded-xl text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer"
             >
               Show All ({totalCount})
             </button>
