@@ -103,8 +103,8 @@ export default function Navbar({ base }: NavbarProps) {
         data-keep-blur="true"
         className={`max-w-7xl mx-auto h-15 px-4 sm:px-5 rounded-2xl flex items-center justify-between transition-all duration-300 ${
           scrolled
-            ? 'prism-card shadow-lg'
-            : 'bg-white/65 dark:bg-[#161B22]/65 backdrop-blur-md border border-[#D0D7DE]/80 dark:border-[#30363D]/80'
+            ? 'liquid-glass-elevated shadow-xl'
+            : 'liquid-glass'
         }`}
       >
         {/* Animated Brand Logo */}
@@ -127,7 +127,7 @@ export default function Navbar({ base }: NavbarProps) {
                 aria-current={isCurrent ? 'page' : undefined}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                   isCurrent
-                    ? 'text-[#1F2328] dark:text-[#E6EDF3] bg-[#F6F8FA] dark:bg-[#0D1117]/80'
+                    ? 'text-[#1F2328] dark:text-[#E6EDF3] bg-black/6 dark:bg-white/10'
                     : 'text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]/70'
                 }`}
               >
@@ -214,7 +214,7 @@ export default function Navbar({ base }: NavbarProps) {
         <nav
           id="mobile-nav-drawer"
           aria-label="Mobile navigation"
-          className="md:hidden max-w-7xl mx-auto mt-2 p-2 rounded-2xl prism-card"
+          className="md:hidden max-w-7xl mx-auto mt-2 p-2 rounded-2xl liquid-glass-elevated"
         >
           <div className="flex flex-col gap-1">
             {links.map((item) => {
@@ -227,7 +227,7 @@ export default function Navbar({ base }: NavbarProps) {
                   onClick={() => setMenuOpen(false)}
                   className={`px-3 py-2 rounded-xl text-sm font-medium hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117] ${
                     isCurrent
-                      ? 'text-[#6366F1] dark:text-[#818CF8] bg-[#F6F8FA]/80 dark:bg-[#0D1117]/70'
+                      ? 'text-[#6366F1] dark:text-[#818CF8] bg-black/6 dark:bg-white/10'
                       : 'text-[#1F2328] dark:text-[#E6EDF3]'
                   }`}
                 >
