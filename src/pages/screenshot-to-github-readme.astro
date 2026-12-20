@@ -1,0 +1,186 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ScreenshotUploadStudio from '../components/ScreenshotUploadStudio';
+import { PrivacyPanel } from '../components/PrivacyPanel';
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const siteRoot = 'https://krishnakamolroyshuvo.github.io/readmeprism/';
+
+const screenshotFaqs = [
+  {
+    q: 'What kind of screenshots work best?',
+    a: 'Clean, full-width screenshots of GitHub profile READMEs, bento portfolios, or dashboard layouts in PNG, JPG, or WEBP format produce the most accurate row structure and palette matches.',
+  },
+  {
+    q: 'Is my screenshot stored on a server?',
+    a: 'No. Screenshots are sent over HTTPS solely to analyze layout structure and colors when you upload here, and they are never saved to any database or disk.',
+  },
+  {
+    q: 'What happens if the AI vision endpoint is offline or rate-limited?',
+    a: 'ReadmePrism automatically falls back to local browser color sampling so you still get a usable palette and matching base layout without hitting a dead end.',
+  },
+  {
+    q: 'Can I edit the cloned layout and add my own GitHub stats afterward?',
+    a: 'Yes. Once analyzed, open the result directly in the Customization Studio or Preview page to swap widgets, adjust split ratios, and pair it with your real GitHub or CV data.',
+  },
+];
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteRoot },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Screenshot to GitHub README',
+        item: `${siteRoot}screenshot-to-github-readme/`,
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: 'How to Clone a GitHub Profile README Layout from a Screenshot',
+    description:
+      'Upload a screenshot of any profile or portfolio layout to extract its row structure, widget layout, and color palette into an editable self-hosted GitHub README.',
+    step: [
+      {
+        '@type': 'HowToStep',
+        position: 1,
+        name: 'Upload a profile layout screenshot',
+        text: 'Drop or select a PNG, JPG, or WEBP screenshot of a GitHub profile or portfolio design.',
+      },
+      {
+        '@type': 'HowToStep',
+        position: 2,
+        name: 'Review detected rows and palette',
+        text: 'Check the detected row count, surface mode (dark/light), and extracted canvas, card, primary, and accent hex colors.',
+      },
+      {
+        '@type': 'HowToStep',
+        position: 3,
+        name: 'Open in Customize Studio or Preview',
+        text: 'Apply the cloned structure, connect your real GitHub username or CV, and export self-hosted SVGs.',
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: screenshotFaqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<Layout
+  title="Screenshot to GitHub README Cloner (AI Layout Vision) — ReadmePrism"
+  description="Upload a screenshot of any GitHub profile or portfolio layout to recreate its row structure, widgets, and color palette as a self-hosted GitHub README."
+  keywords="screenshot to github readme, clone github readme layout, ai layout vision github profile, portfolio screenshot to readme, readme layout generator"
+  jsonLd={schemas}
+>
+  <section class="max-w-7xl mx-auto space-y-16 sm:space-y-20">
+    <!-- Hero + Standalone Uploader -->
+    <div class="text-center pt-4 sm:pt-8 space-y-8">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <div class="liquid-glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-mono text-xs font-medium text-[#00D492]">
+          <span>AI VISION · LOCAL PALETTE FALLBACK · NO STORAGE</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-[#1F2328] dark:text-[#E6EDF3]">
+          Turn any <span class="text-[#776BBD]">layout screenshot</span> into a GitHub README.
+        </h1>
+
+        <p class="text-sm sm:text-base text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+          Upload a screenshot below to map its row structure, widget placement, and color palette into editable, self-hosted SVGs.
+        </p>
+      </div>
+
+      <ScreenshotUploadStudio client:load />
+
+      <div class="flex flex-wrap items-center justify-center gap-3 text-xs font-semibold">
+        <a
+          href={`${base}preview/`}
+          class="liquid-glass-pill px-4.5 py-2.5 rounded-xl text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
+        >
+          Open Live Preview →
+        </a>
+        <a
+          href={`${base}templates/`}
+          class="liquid-glass-pill px-4.5 py-2.5 rounded-xl text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
+        >
+          Browse Templates
+        </a>
+      </div>
+    </div>
+
+    <!-- How It Works -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+      <article class="prism-card glow-card rounded-2xl p-6 sm:p-7">
+        <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#776BBD]/15 text-[#5B4FA3] dark:text-[#C4B5FD] mb-3">
+          01 / ROW ARCHITECTURE
+        </span>
+        <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          Split &amp; Full-Width Grids
+        </h2>
+        <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+          Maps hero banners, stat panels, skill grids, and side-by-side split rows (<code class="font-mono text-xs">50/50</code>, <code class="font-mono text-xs">60/40</code>, <code class="font-mono text-xs">40/60</code>) straight into the editor layout tree.
+        </p>
+      </article>
+
+      <article class="prism-card glow-card rounded-2xl p-6 sm:p-7">
+        <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#00D492]/12 text-emerald-700 dark:text-[#00D492] mb-3">
+          02 / COLOR EXTRACTION
+        </span>
+        <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          Palette &amp; Surface Detection
+        </h2>
+        <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+          Detects dark or light mode along with canvas, card, primary, and accent colors — backed by automatic local color sampling whenever offline.
+        </p>
+      </article>
+
+      <article class="prism-card glow-card rounded-2xl p-6 sm:p-7">
+        <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] mb-3">
+          03 / SELF-HOSTED OUTPUT
+        </span>
+        <h2 class="text-lg font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          Editable SVG Bundle
+        </h2>
+        <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">
+          Every cloned section stays 100% editable inside Customize Studio and exports as clean <code class="font-mono text-xs">README.md</code> plus self-hosted <code class="font-mono text-xs">assets/</code> SVGs.
+        </p>
+      </article>
+    </div>
+
+    <PrivacyPanel id="privacy" />
+
+    <!-- FAQ -->
+    <section class="space-y-6">
+      <div class="text-center max-w-2xl mx-auto">
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] mb-2">
+          Common Questions
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        {
+          screenshotFaqs.map((item) => (
+            <article class="prism-card glow-card rounded-2xl p-6 sm:p-7">
+              <h3 class="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">{item.q}</h3>
+              <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">{item.a}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+  </section>
+</Layout>
