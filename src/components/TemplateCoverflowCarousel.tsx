@@ -1,12 +1,5 @@
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent,
-} from 'react';
-import { ChevronLeft, ChevronRight, Eye, Sliders } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef } from 'react';
+import { Eye, Sliders } from 'lucide-react';
 import type { ProfileData } from '../lib/types';
 import type { StudioTemplateDefinition } from '../lib/layoutTypes';
 import { TEMPLATE_CATEGORY_META } from '../lib/studioTemplates';
@@ -21,9 +14,12 @@ interface TemplateCoverflowCarouselProps {
   onCustomize: (tpl: StudioTemplateDefinition) => void;
 }
 
-const AUTOPLAY_INTERVAL_MS = 3600;
-const DRAG_THRESHOLD_PX = 45;
-const MAX_DRAG_PX = 120;
+const PAUSE_MS = 1800;
+const GLIDE_MS = 750;
+
+function clamp(v: number, a: number, b: number): number {
+  return Math.max(a, Math.min(b, v));
+}
 
 function scopeInlineSvg(svg: string, scope: string): string {
   let out = svg;
@@ -38,52 +34,115 @@ function scopeInlineSvg(svg: string, scope: string): string {
   );
 }
 
-function wrapIndex(index: number, total: number): number {
-  if (total === 0) return 0;
-  return ((index % total) + total) % total;
-}
-
-function getCardTransform(
-  offset: number,
-  reducedMotion: boolean,
-  dragDeltaPx: number
-): {
-  transform: string;
-  opacity: number;
-  zIndex: number;
-  brightness: string;
-} {
-  const abs = Math.abs(offset);
-  const dragShift = dragDeltaPx === 0 ? '' : ` translateX(${dragDeltaPx.toFixed(1)}px)`;
-
-  if (abs === 0) {
-    const dragTilt = reducedMotion ? 0 : Math.max(-8, Math.min(8, dragDeltaPx * -0.04));
-    return {
-      transform: `translate(-50%, -50%) translateX(0%)${dragShift} scale(1) rotateY(${dragTilt.toFixed(2)}deg)`,
-      opacity: 1,
-      zIndex: 30,
-      brightness: 'brightness(1)',
-    };
+const COVERFLOW_CSS = `
+  .rp-cf-stage {
+    position: relative;
+    width: 100%;
+    height: 470px;
+    perspective: 1400px;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  if (abs === 1) {
-    const sign = offset < 0 ? -1 : 1;
-    const tilt = reducedMotion ? 0 : sign * -22;
-    return {
-      transform: `translate(-50%, -50%) translateX(${sign * 66}%)${dragShift} scale(0.84) rotateY(${tilt}deg)`,
-      opacity: 0.9,
-      zIndex: 20,
-      brightness: 'brightness(0.76)',
-    };
+  .rp-cf-stage.rp-cf-dragging {
+    cursor: grabbing;
   }
-  const sign = offset < 0 ? -1 : 1;
-  const tilt = reducedMotion ? 0 : sign * -30;
-  return {
-    transform: `translate(-50%, -50%) translateX(${sign * 116}%)${dragShift} scale(0.69) rotateY(${tilt}deg)`,
-    opacity: 0.62,
-    zIndex: 10,
-    brightness: 'brightness(0.58)',
-  };
-}
+  .rp-cf-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 300px;
+    height: 400px;
+    margin: -200px 0 0 -150px;
+    transition:
+      transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity, filter;
+  }
+  .rp-cf-stage.rp-cf-dragging .rp-cf-card {
+    transition: none;
+  }
+  .rp-cf-inner {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.42);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rp-cf-card.rp-cf-zoom .rp-cf-inner {
+    transform: scale(1.08);
+  }
+  .rp-cf-scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      rgba(5, 10, 20, 0.96) 0%,
+      rgba(5, 10, 20, 0.86) 34%,
+      rgba(5, 10, 20, 0.36) 54%,
+      transparent 72%
+    );
+  }
+  .rp-cf-nav {
+    position: absolute;
+    top: 50%;
+    margin-top: -22px;
+    z-index: 300;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transition: background 0.25s, transform 0.25s;
+  }
+  .rp-cf-nav:hover {
+    transform: scale(1.08);
+  }
+  .rp-cf-nav:focus-visible {
+    outline: 2px solid #6366F1;
+    outline-offset: 3px;
+  }
+  .rp-cf-nav svg {
+    width: 20px;
+    height: 20px;
+  }
+  .rp-cf-nav-prev { left: max(12px, 5vw); }
+  .rp-cf-nav-next { right: max(12px, 5vw); }
+  .rp-cf-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s;
+  }
+  .rp-cf-dot.rp-cf-on {
+    width: 28px;
+  }
+  .rp-cf-dot:focus-visible {
+    outline: 2px solid #6366F1;
+    outline-offset: 3px;
+  }
+  @media (max-width: 600px) {
+    .rp-cf-stage { height: 390px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-cf-card, .rp-cf-inner, .rp-cf-dot {
+      transition-duration: 0.01s !important;
+    }
+  }
+`;
 
 export default function TemplateCoverflowCarousel({
   templates,
@@ -94,43 +153,35 @@ export default function TemplateCoverflowCarousel({
   onCustomize,
 }: TemplateCoverflowCarouselProps) {
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const dragStartXRef = useRef<number | null>(null);
-  const dragPointerIdRef = useRef<number | null>(null);
-  const didDragRef = useRef(false);
+  const stageRef = useRef<HTMLElement | null>(null);
+  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const dotRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const onChangeIndexRef = useRef(onChangeIndex);
+  onChangeIndexRef.current = onChangeIndex;
 
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
-  const [dragDeltaPx, setDragDeltaPx] = useState(0);
+  // Imperative continuous animation state matching the smooth coverflow engine
+  const stateRef = useRef({
+    p: activeIndex,
+    timer: null as number | null,
+    hoverTimer: null as number | null,
+    dragging: false,
+    didDrag: false,
+    hover: false,
+    startX: 0,
+    startP: 0,
+    lastX: null as number | null,
+    lastY: null as number | null,
+    lastType: 'mouse',
+    step: 235,
+    xk: 1,
+    sk: 1,
+    lastReportedActive: activeIndex,
+    reducedMotion: false,
+  });
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setReducedMotion(mq.matches);
-    sync();
-    mq.addEventListener?.('change', sync);
-    return () => mq.removeEventListener?.('change', sync);
-  }, []);
-
-  const total = templates.length;
-  const safeActive = wrapIndex(activeIndex, total);
-
-  // Automatic smooth forward advancement; pauses while dragging or hovering and resumes cleanly
-  useEffect(() => {
-    if (total <= 1 || reducedMotion || isDragging || isHovered) return;
-    const timer = window.setInterval(() => {
-      onChangeIndex(wrapIndex(safeActive + 1, total));
-    }, AUTOPLAY_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [total, reducedMotion, isDragging, isHovered, safeActive, onChangeIndex]);
-
-  // Compile only the 5 visible cards around activeIndex to keep transitions at 60fps
-  const visibleCards = useMemo(() => {
-    if (total === 0) return [];
-    const offsets = total >= 5 ? [-2, -1, 0, 1, 2] : total >= 3 ? [-1, 0, 1] : [0];
-    return offsets.map((offset) => {
-      const idx = wrapIndex(safeActive + offset, total);
-      const tpl = templates[idx];
+  // Pre-compile all featured carousel templates once so DOM nodes stay stably mounted
+  const compiledCards = useMemo(() => {
+    return templates.map((tpl, idx) => {
       const bundle = compileLayoutDocument(profile, tpl.document);
       const previewSvgs = bundle.renderedRows
         .flatMap((row) =>
@@ -144,193 +195,346 @@ export default function TemplateCoverflowCarousel({
 
       const categoryLabel =
         TEMPLATE_CATEGORY_META.find((c) => c.id === tpl.category)?.label ?? tpl.category;
+      const shortTagline = tpl.tagline.split(/Good for:/i)[0].trim();
 
-      return { offset, idx, tpl, previewSvgs, categoryLabel };
+      return { idx, tpl, previewSvgs, categoryLabel, shortTagline };
     });
-  }, [templates, profile, safeActive, total]);
+  }, [templates, profile]);
 
-  if (total === 0) return null;
+  const count = compiledCards.length;
 
-  const step = (delta: number) => {
-    onChangeIndex(wrapIndex(safeActive + delta, total));
-  };
+  useEffect(() => {
+    if (count === 0) return;
+    const stage = stageRef.current;
+    if (!stage) return;
 
-  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    // Allow interactive buttons/links inside the stage to click normally without starting a drag
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('button, a')) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const st = stateRef.current;
+    st.p = activeIndex;
+    st.lastReportedActive = ((Math.round(activeIndex) % count) + count) % count;
 
-    dragStartXRef.current = e.clientX;
-    dragPointerIdRef.current = e.pointerId;
-    didDragRef.current = false;
-    setIsDragging(true);
-    setDragDeltaPx(0);
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore capture errors in synthetic test environments
-    }
-  };
-
-  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (dragStartXRef.current === null || dragPointerIdRef.current !== e.pointerId) return;
-    const rawDelta = e.clientX - dragStartXRef.current;
-    if (Math.abs(rawDelta) > 6) {
-      didDragRef.current = true;
-    }
-    const damped = Math.max(-MAX_DRAG_PX, Math.min(MAX_DRAG_PX, rawDelta * 0.72));
-    setDragDeltaPx(damped);
-  };
-
-  const finishDrag = (e: PointerEvent<HTMLDivElement>) => {
-    if (dragStartXRef.current === null || dragPointerIdRef.current !== e.pointerId) return;
-    const rawDelta = e.clientX - dragStartXRef.current;
-
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // Ignore release errors if pointer wasn't captured
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      st.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
-    dragStartXRef.current = null;
-    dragPointerIdRef.current = null;
-    setIsDragging(false);
-    setDragDeltaPx(0);
+    const act = () => ((Math.round(st.p) % count) + count) % count;
 
-    if (rawDelta > DRAG_THRESHOLD_PX) {
-      step(-1);
-    } else if (rawDelta < -DRAG_THRESHOLD_PX) {
-      step(1);
-    }
-  };
+    const measure = () => {
+      const w = window.innerWidth;
+      st.sk = clamp(w / 760, 0.62, 1.0);
+      st.xk = clamp(w / 1100, 0.55, 1.0);
+      st.step = 235 * st.xk;
+    };
+
+    const render = () => {
+      const a0 = act();
+      for (let i = 0; i < count; i += 1) {
+        const c = cardRefs.current[i];
+        if (!c) continue;
+        let d = i - st.p;
+        d -= count * Math.round(d / count);
+        const a = Math.abs(d);
+        const s = d < 0 ? -1 : 1;
+        const x = s * (a <= 1 ? a * 235 : 235 + (a - 1) * 150) * st.xk;
+        const z = -Math.min(a, 3) * 120;
+        const ry = -s * Math.min(a, 1) * 38;
+        const sc = (1 - Math.min(a, 3) * 0.075) * st.sk;
+        const op = clamp(3 - a, 0, 1);
+        const br = 1 - Math.min(a, 3) * 0.26;
+        const isCenter = i === a0;
+
+        c.style.transform = `translate3d(${x.toFixed(2)}px,0,${z.toFixed(2)}px) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+        c.style.opacity = op.toFixed(3);
+        c.style.filter = `brightness(${br.toFixed(3)})`;
+        c.style.zIndex = String(Math.round(100 - a * 10));
+        c.style.pointerEvents = op > 0.3 ? 'auto' : 'none';
+        c.setAttribute('data-coverflow-active', isCenter ? 'true' : 'false');
+        c.setAttribute('aria-current', isCenter ? 'true' : 'false');
+        c.classList.toggle('rp-cf-zoom', st.hover && !st.dragging && isCenter);
+      }
+
+      for (let i = 0; i < count; i += 1) {
+        const dot = dotRefs.current[i];
+        if (!dot) continue;
+        const on = i === a0;
+        dot.classList.toggle('rp-cf-on', on);
+        dot.setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+
+      if (a0 !== st.lastReportedActive) {
+        st.lastReportedActive = a0;
+        onChangeIndexRef.current(a0);
+      }
+    };
+
+    const stop = () => {
+      if (st.timer !== null) {
+        window.clearTimeout(st.timer);
+        st.timer = null;
+      }
+      if (st.hoverTimer !== null) {
+        window.clearTimeout(st.hoverTimer);
+        st.hoverTimer = null;
+      }
+    };
+
+    const checkHover = (x: number, y: number) => {
+      if (st.dragging || st.lastType !== 'mouse') return;
+      const el = document.elementFromPoint(x, y);
+      const on = Boolean(el && el.closest('[data-coverflow-card]') === cardRefs.current[act()]);
+      if (on !== st.hover) {
+        st.hover = on;
+        render();
+        if (on) stop();
+        else schedule(PAUSE_MS);
+      }
+    };
+
+    const tick = () => {
+      st.p = Math.round(st.p) + 1;
+      render();
+      st.hoverTimer = window.setTimeout(() => {
+        if (st.lastX !== null && st.lastY !== null) checkHover(st.lastX, st.lastY);
+      }, GLIDE_MS + 60);
+      st.timer = window.setTimeout(tick, GLIDE_MS + PAUSE_MS);
+    };
+
+    const schedule = (delay?: number) => {
+      if (st.timer !== null) {
+        window.clearTimeout(st.timer);
+        st.timer = null;
+      }
+      if (st.reducedMotion || document.hidden || st.hover || st.dragging || count <= 1) return;
+      st.timer = window.setTimeout(tick, delay == null ? PAUSE_MS : delay);
+    };
+
+    const goTo = (target: number) => {
+      st.p = target;
+      render();
+      schedule(PAUSE_MS + GLIDE_MS);
+    };
+
+    const onPointerMove = (e: globalThis.PointerEvent) => {
+      st.lastX = e.clientX;
+      st.lastY = e.clientY;
+      st.lastType = e.pointerType;
+      if (st.dragging) {
+        if (Math.abs(e.clientX - st.startX) > 6) {
+          st.didDrag = true;
+        }
+        st.p = st.startP - (e.clientX - st.startX) / Math.max(80, st.step);
+        render();
+      } else {
+        checkHover(e.clientX, e.clientY);
+      }
+    };
+
+    const onPointerLeave = () => {
+      if (st.dragging) return;
+      st.lastX = null;
+      if (st.hover) {
+        st.hover = false;
+        render();
+        schedule(PAUSE_MS);
+      }
+    };
+
+    const onPointerDown = (e: globalThis.PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.rp-cf-nav, button, a')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      st.dragging = true;
+      st.didDrag = false;
+      st.hover = false;
+      st.startX = e.clientX;
+      st.startP = st.p;
+      st.lastX = e.clientX;
+      st.lastY = e.clientY;
+      st.lastType = e.pointerType;
+      stage.classList.add('rp-cf-dragging');
+      try {
+        stage.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore in synthetic environments
+      }
+      stop();
+      render();
+    };
+
+    const endDrag = (e: globalThis.PointerEvent) => {
+      if (!st.dragging) return;
+      st.dragging = false;
+      stage.classList.remove('rp-cf-dragging');
+      try {
+        stage.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore if not captured
+      }
+      void stage.offsetWidth; // Force reflow so snap glides smoothly from dragged position
+      st.p = Math.round(st.p);
+      render();
+      if (e.type === 'pointerup' && e.pointerType === 'mouse') {
+        checkHover(e.clientX, e.clientY);
+      }
+      if (!st.hover) schedule(PAUSE_MS + GLIDE_MS);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return;
+      }
+      if (e.key === 'ArrowLeft') goTo(Math.round(st.p) - 1);
+      else if (e.key === 'ArrowRight') goTo(Math.round(st.p) + 1);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else schedule(PAUSE_MS);
+    };
+
+    const onResize = () => {
+      measure();
+      render();
+    };
+
+    // Expose imperative controls to buttons/dots via stage element dataset/handlers
+    const api = {
+      prev: () => goTo(Math.round(st.p) - 1),
+      next: () => goTo(Math.round(st.p) + 1),
+      goToIndex: (i: number) => {
+        let delta = i - act();
+        delta -= count * Math.round(delta / count);
+        goTo(Math.round(st.p) + delta);
+      },
+      didDrag: () => st.didDrag,
+      clearDidDrag: () => {
+        st.didDrag = false;
+      },
+      isCenter: (i: number) => i === act(),
+    };
+    (stage as HTMLElement & { __rpCfApi?: typeof api }).__rpCfApi = api;
+
+    stage.addEventListener('pointermove', onPointerMove);
+    stage.addEventListener('pointerleave', onPointerLeave);
+    stage.addEventListener('pointerdown', onPointerDown);
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('resize', onResize);
+
+    measure();
+    render();
+    schedule(PAUSE_MS);
+
+    return () => {
+      stop();
+      stage.removeEventListener('pointermove', onPointerMove);
+      stage.removeEventListener('pointerleave', onPointerLeave);
+      stage.removeEventListener('pointerdown', onPointerDown);
+      stage.removeEventListener('pointerup', endDrag);
+      stage.removeEventListener('pointercancel', endDrag);
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', onResize);
+    };
+    // Only re-bind engine when template count changes; activeIndex is tracked imperatively
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count]);
+
+  const getApi = () =>
+    (stageRef.current as (HTMLElement & {
+      __rpCfApi?: {
+        prev: () => void;
+        next: () => void;
+        goToIndex: (i: number) => void;
+        didDrag: () => boolean;
+        clearDidDrag: () => void;
+        isCenter: (i: number) => boolean;
+      };
+    }) | null)?.__rpCfApi;
+
+  if (count === 0) return null;
 
   return (
-    <div
-      className="relative w-full select-none focus:outline-none"
-      tabIndex={0}
-      role="region"
-      aria-roledescription="carousel"
-      aria-label="Featured README template designs"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          step(-1);
-        } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          step(1);
-        }
-      }}
-    >
-      {/* 3D Perspective Stage (Supports pointer drag & touch swipe) */}
-      <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
-        className={`relative mx-auto w-full h-[400px] sm:h-[450px] md:h-[480px] overflow-x-clip overflow-y-visible touch-pan-y ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-        style={{ perspective: '1200px' }}
-      >
-        {visibleCards.map(({ offset, idx, tpl, previewSvgs, categoryLabel }) => {
-          const isCenter = offset === 0;
-          const styleDef = getCardTransform(offset, reducedMotion, isDragging ? dragDeltaPx : 0);
-          const isDarkCanvas = tpl.document.surfaceMode === 'dark';
-          const shortTagline = tpl.tagline.split(/Good for:/i)[0].trim();
+    <div className="relative w-full">
+      <style>{COVERFLOW_CSS}</style>
 
+      <section
+        ref={stageRef}
+        className="rp-cf-stage"
+        aria-roledescription="carousel"
+        aria-label="Featured README template designs"
+      >
+        {compiledCards.map(({ idx, tpl, previewSvgs, categoryLabel, shortTagline }) => {
+          const isDarkCanvas = tpl.document.surfaceMode === 'dark';
           return (
             <div
-              key={`${tpl.id}-${offset}`}
-              data-coverflow-offset={offset}
-              data-coverflow-active={isCenter ? 'true' : 'false'}
-              role={isCenter ? 'group' : 'button'}
-              aria-roledescription={isCenter ? 'slide' : undefined}
-              aria-label={
-                isCenter
-                  ? `${tpl.name} (${idx + 1} of ${total})`
-                  : `View ${tpl.name}`
-              }
-              tabIndex={isCenter ? 0 : -1}
+              key={tpl.id}
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
+              data-coverflow-card={tpl.id}
+              data-coverflow-active={idx === activeIndex ? 'true' : 'false'}
+              className="rp-cf-card"
               onClick={() => {
-                if (didDragRef.current) {
-                  didDragRef.current = false;
+                const api = getApi();
+                if (!api) return;
+                if (api.didDrag()) {
+                  api.clearDidDrag();
                   return;
                 }
-                if (!isCenter) onChangeIndex(idx);
-              }}
-              className={`absolute left-1/2 top-1/2 w-[278px] sm:w-[330px] md:w-[368px] h-[366px] sm:h-[416px] md:h-[444px] rounded-[24px] overflow-hidden border ${
-                isCenter
-                  ? 'border-white/35 dark:border-white/25 shadow-[0_28px_70px_-15px_rgba(15,23,42,0.75)]'
-                  : 'border-white/15 cursor-pointer shadow-[0_20px_48px_-18px_rgba(15,23,42,0.65)]'
-              }`}
-              style={{
-                backgroundColor: tpl.document.palette.canvasBg,
-                transform: styleDef.transform,
-                opacity: styleDef.opacity,
-                zIndex: styleDef.zIndex,
-                filter: styleDef.brightness,
-                transformStyle: 'preserve-3d',
-                transition:
-                  reducedMotion || isDragging
-                    ? 'none'
-                    : 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease, filter 420ms ease',
+                if (!api.isCenter(idx)) {
+                  api.goToIndex(idx);
+                }
               }}
             >
-              {/* Miniature Compiled SVG Preview */}
               <div
-                className="w-full h-full p-3 flex flex-col gap-2 overflow-hidden pointer-events-none"
+                className="rp-cf-inner"
+                style={{ backgroundColor: tpl.document.palette.canvasBg }}
                 data-cursor-surface={isDarkCanvas ? 'dark' : 'light'}
               >
-                {previewSvgs.map((item, sIdx) => (
-                  <div
-                    key={item.id}
-                    className="w-full rounded-xl overflow-hidden shrink-0 shadow-sm"
-                    dangerouslySetInnerHTML={{
-                      __html: scopeInlineSvg(
-                        item.svg,
-                        `cf-${reactId}-${idx}-${offset + 2}-${sIdx}`
-                      ),
-                    }}
-                  />
-                ))}
-              </div>
-
-              {/* Gradient Bottom Scrim for Crisp Typography (Reference-Matched) */}
-              <div
-                className="absolute inset-x-0 bottom-0 h-[62%] pointer-events-none"
-                style={{
-                  background: isDarkCanvas
-                    ? 'linear-gradient(to top, rgba(9, 13, 22, 0.99) 0%, rgba(9, 13, 22, 0.94) 50%, rgba(9, 13, 22, 0.55) 74%, rgba(9, 13, 22, 0) 100%)'
-                    : 'linear-gradient(to top, rgba(15, 23, 42, 0.97) 0%, rgba(15, 23, 42, 0.90) 50%, rgba(15, 23, 42, 0.48) 74%, rgba(15, 23, 42, 0) 100%)',
-                }}
-              />
-
-              {/* Bottom-Left Overlay Copy + Active Card CTAs */}
-              <div className="absolute inset-x-0 bottom-0 p-5 text-left space-y-1.5">
-                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-300">
-                  {categoryLabel}
+                {/* Live Compiled Template Preview */}
+                <div className="w-full h-full p-2.5 flex flex-col gap-2 overflow-hidden pointer-events-none">
+                  {previewSvgs.map((item, sIdx) => (
+                    <div
+                      key={item.id}
+                      className="w-full rounded-lg overflow-hidden shrink-0 shadow-sm"
+                      dangerouslySetInnerHTML={{
+                        __html: scopeInlineSvg(
+                          item.svg,
+                          `cf-${reactId}-${idx}-${sIdx}`
+                        ),
+                      }}
+                    />
+                  ))}
                 </div>
-                <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
-                  {tpl.name}
-                </h3>
-                <p className="text-xs text-slate-200/90 leading-snug line-clamp-2">
-                  {shortTagline}
-                </p>
 
-                {isCenter && (
-                  <div className="pt-2.5 flex items-center gap-2">
+                {/* Reference-matched bottom scrim */}
+                <div className="rp-cf-scrim" />
+
+                {/* Bottom Overlay Copy + Actions */}
+                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-left z-10 space-y-1">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#7FD3FF]">
+                    {categoryLabel}
+                  </span>
+                  <h3 className="text-lg sm:text-[21px] font-extrabold leading-[1.15] text-white">
+                    {tpl.name}
+                  </h3>
+                  <p className="text-xs leading-[1.4] text-white/85 line-clamp-2">
+                    {shortTagline}
+                  </p>
+                  <div className="pt-2 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         onPreview(tpl);
                       }}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-[#0D1117] hover:bg-slate-100 transition cursor-pointer inline-flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white text-[#0D1117] hover:bg-slate-100 transition cursor-pointer inline-flex items-center gap-1"
                     >
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3 h-3" />
                       <span>Preview</span>
                     </button>
                     <button
@@ -339,62 +543,64 @@ export default function TemplateCoverflowCarousel({
                         e.stopPropagation();
                         onCustomize(tpl);
                       }}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white transition cursor-pointer inline-flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white transition cursor-pointer inline-flex items-center gap-1"
                     >
-                      <Sliders className="w-3.5 h-3.5" />
+                      <Sliders className="w-3 h-3" />
                       <span>Customize</span>
                     </button>
                   </div>
-                )}
+                </div>
               </div>
             </div>
           );
         })}
 
-        {/* Left / Right Circular Glass Navigation Arrows */}
+        {/* Circular Glass Prev / Next Buttons */}
         <button
           type="button"
-          onClick={() => step(-1)}
+          onClick={() => getApi()?.prev()}
           aria-label="Previous design"
-          className="absolute left-2 sm:left-4 md:left-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/80 dark:bg-white/15 hover:bg-white dark:hover:bg-white/25 backdrop-blur-md border border-black/10 dark:border-white/25 text-[#1F2328] dark:text-white flex items-center justify-center shadow-lg transition cursor-pointer"
+          className="rp-cf-nav rp-cf-nav-prev bg-white/85 dark:bg-white/15 hover:bg-white dark:hover:bg-white/30 border border-black/10 dark:border-white/30 text-[#1F2328] dark:text-white shadow-lg"
         >
-          <ChevronLeft className="w-5 h-5" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
         </button>
 
         <button
           type="button"
-          onClick={() => step(1)}
+          onClick={() => getApi()?.next()}
           aria-label="Next design"
-          className="absolute right-2 sm:right-4 md:right-6 top-1/2 -translate-y-1/2 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/80 dark:bg-white/15 hover:bg-white dark:hover:bg-white/25 backdrop-blur-md border border-black/10 dark:border-white/25 text-[#1F2328] dark:text-white flex items-center justify-center shadow-lg transition cursor-pointer"
+          className="rp-cf-nav rp-cf-nav-next bg-white/85 dark:bg-white/15 hover:bg-white dark:hover:bg-white/30 border border-black/10 dark:border-white/30 text-[#1F2328] dark:text-white shadow-lg"
         >
-          <ChevronRight className="w-5 h-5" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
         </button>
-      </div>
+      </section>
 
-      {/* Bottom Pill Pagination Dots (Reference-Matched) */}
+      {/* Bottom Pill Pagination Dots */}
       <div
-        className="mt-2 flex items-center justify-center gap-2"
+        className="mt-2 flex items-center justify-center gap-2 h-2.5"
         role="tablist"
         aria-label="Carousel slides"
       >
-        {templates.map((tpl, idx) => {
-          const isCurrent = idx === safeActive;
-          return (
-            <button
-              key={tpl.id}
-              type="button"
-              role="tab"
-              aria-selected={isCurrent}
-              aria-label={`Show ${tpl.name}`}
-              onClick={() => onChangeIndex(idx)}
-              className={`h-2 rounded-full transition-all cursor-pointer ${
-                isCurrent
-                  ? 'w-7 bg-[#6366F1] dark:bg-white shadow-sm'
-                  : 'w-2 bg-[#8B949E]/45 dark:bg-white/35 hover:bg-[#6366F1]/60 dark:hover:bg-white/60'
-              }`}
-            />
-          );
-        })}
+        {compiledCards.map(({ idx, tpl }) => (
+          <button
+            key={tpl.id}
+            ref={(el) => {
+              dotRefs.current[idx] = el;
+            }}
+            type="button"
+            role="tab"
+            aria-selected={idx === activeIndex}
+            aria-label={`Show ${tpl.name}`}
+            onClick={() => getApi()?.goToIndex(idx)}
+            className={`rp-cf-dot ${
+              idx === activeIndex ? 'rp-cf-on bg-[#6366F1] dark:bg-white' : 'bg-[#8B949E]/45 dark:bg-white/45'
+            } [&.rp-cf-on]:bg-[#6366F1] dark:[&.rp-cf-on]:bg-white`}
+          />
+        ))}
       </div>
     </div>
   );
