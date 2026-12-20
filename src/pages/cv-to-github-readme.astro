@@ -84,11 +84,11 @@ const schemas = [
   keywords="cv to github readme, resume to github profile, pdf resume to github readme, docx to github readme, private cv parser, developer profile generator"
   jsonLd={schemas}
 >
-  <section class="max-w-7xl mx-auto space-y-14 sm:space-y-16">
+  <section class="max-w-7xl mx-auto space-y-16 sm:space-y-20">
     <!-- Hero + Standalone Uploader -->
-    <div class="text-center space-y-6">
-      <div class="max-w-3xl mx-auto space-y-3">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/75 dark:bg-[#161B22]/80 border border-[#D0D7DE] dark:border-[#30363D] font-mono text-xs font-medium text-emerald-700 dark:text-emerald-400">
+    <div class="text-center pt-4 sm:pt-8 space-y-8">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <div class="liquid-glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-mono text-xs font-medium text-emerald-700 dark:text-emerald-400">
           <span>LOCAL BROWSER PARSING · NO SIGN-UP</span>
         </div>
 
@@ -106,13 +106,13 @@ const schemas = [
       <div class="flex flex-wrap items-center justify-center gap-3 text-xs font-semibold">
         <a
           href={`${base}preview/`}
-          class="px-4 py-2.5 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
+          class="liquid-glass-pill px-4.5 py-2.5 rounded-xl text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
         >
           Open Live Preview →
         </a>
         <a
           href={`${base}templates/`}
-          class="px-4 py-2.5 rounded-xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/80 dark:bg-[#161B22]/85 text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
+          class="liquid-glass-pill px-4.5 py-2.5 rounded-xl text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
         >
           Browse Templates
         </a>
@@ -120,8 +120,8 @@ const schemas = [
     </div>
 
     <!-- What Gets Extracted -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-      <article class="prism-card glow-card rounded-2xl p-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+      <article class="prism-card glow-card rounded-2xl p-6 sm:p-7">
         <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] mb-3">
           01 / IDENTITY &amp; LINKS
         </span>
@@ -133,7 +133,7 @@ const schemas = [
         </p>
       </article>
 
-      <article class="prism-card glow-card rounded-2xl p-6">
+      <article class="prism-card glow-card rounded-2xl p-6 sm:p-7">
         <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#10B981]/12 dark:bg-[#34D399]/15 text-[#10B981] dark:text-[#34D399] mb-3">
           02 / TECH STACK
         </span>
@@ -145,7 +145,7 @@ const schemas = [
         </p>
       </article>
 
-      <article class="prism-card glow-card rounded-2xl p-6">
+      <article class="prism-card glow-card rounded-2xl p-6 sm:p-7">
         <span class="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] mb-3">
           03 / SELF-HOSTED OUTPUT
         </span>
@@ -168,10 +168,10 @@ const schemas = [
         </h2>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
         {
           cvFaqs.map((item) => (
-            <article class="prism-card glow-card rounded-2xl p-6">
+            <article class="prism-card glow-card rounded-2xl p-6 sm:p-7">
               <h3 class="text-base font-bold text-[#1F2328] dark:text-[#E6EDF3] mb-2">{item.q}</h3>
               <p class="text-sm text-[#656D76] dark:text-[#8B949E] leading-relaxed">{item.a}</p>
             </article>
