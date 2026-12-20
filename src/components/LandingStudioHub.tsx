@@ -163,7 +163,7 @@ export default function LandingStudioHub() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-14">
+    <div className="max-w-7xl mx-auto space-y-16 sm:space-y-20">
       {/* ==================== STAGE 1: CLEAN MINIMAL HERO ==================== */}
       <section id="builder" className="text-center space-y-7 pt-3 sm:pt-6 scroll-mt-24">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#6366F1]/12 text-[#4338CA] border border-[#6366F1]/30 dark:bg-[#161B22]/80 dark:text-[#A5B4FC] dark:border-[#30363D]">
@@ -320,7 +320,7 @@ export default function LandingStudioHub() {
             Explore Designs
           </h2>
           <p className="text-xs sm:text-sm text-[#656D76] dark:text-[#8B949E]">
-            Browse featured layouts — click or drag any card, or load your GitHub above to preview with real stats.
+            Browse shuffled designs — click or drag any card, or load your GitHub above to preview with real stats.
           </p>
         </div>
 
@@ -344,8 +344,8 @@ export default function LandingStudioHub() {
       </section>
 
       {/* ==================== STAGE 3: FOUR PLAIN HIGHLIGHTS ==================== */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 space-y-2">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 sm:p-6 space-y-2 flex flex-col">
           <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Self-Hosted SVGs
@@ -355,7 +355,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 space-y-2">
+        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 sm:p-6 space-y-2 flex flex-col">
           <FileText className="w-5 h-5 text-[#6366F1] dark:text-[#A5B4FC]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Local CV Merge
@@ -365,7 +365,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 space-y-2">
+        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 sm:p-6 space-y-2 flex flex-col">
           <ScanLine className="w-5 h-5 text-sky-600 dark:text-sky-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Screenshot-to-Layout Labs
@@ -375,7 +375,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 space-y-2">
+        <article className="rounded-2xl border border-[#D0D7DE] dark:border-[#30363D] bg-white/75 dark:bg-[#161B22]/80 backdrop-blur-md p-5 sm:p-6 space-y-2 flex flex-col">
           <RefreshCw className="w-5 h-5 text-amber-600 dark:text-amber-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Auto-Refresh Action
