@@ -265,8 +265,27 @@ export function renderHeroGalleryC(
         <circle cx="${discX}" cy="${discY}" r="5" fill="#0B0C0E"/>
       </g>`;
 
+    const musicNotes = doc.animation.enabled
+      ? [
+          { glyph: '♪', ox: discX - 66, oy: discY - 12, dx: -32, dy: -66, dur: '3.8s', begin: '0s', col: palette.accent, size: 17 },
+          { glyph: '♫', ox: discX - 42, oy: discY - 48, dx: -14, dy: -56, dur: '4.4s', begin: '0.8s', col: palette.primary, size: 15 },
+          { glyph: '♩', ox: discX + 46, oy: discY - 44, dx: 24, dy: -60, dur: '4.1s', begin: '1.6s', col: palette.accent, size: 16 },
+          { glyph: '♪', ox: discX + 68, oy: discY - 6, dx: 30, dy: -68, dur: '4.9s', begin: '2.3s', col: palette.primary, size: 14 },
+          { glyph: '♫', ox: discX - 18, oy: discY - 62, dx: 12, dy: -46, dur: '5.2s', begin: '3.1s', col: palette.text, size: 13 },
+        ]
+          .map(
+            (n) => `
+      <g opacity="0">
+        <text x="${n.ox}" y="${n.oy}" text-anchor="middle" fill="${n.col}" font-family="${s.fonts.body}" font-size="${n.size}" font-weight="700">${n.glyph}</text>
+        <animateTransform attributeName="transform" type="translate" values="0 0; ${n.dx} ${n.dy}" dur="${n.dur}" begin="${n.begin}" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.95;0.55;0" keyTimes="0;0.2;0.68;1" dur="${n.dur}" begin="${n.begin}" repeatCount="indefinite"/>
+      </g>`
+          )
+          .join('')
+      : '';
+
     const body = `
-    ${!s.hasHeroMedia ? disc : ''}
+    ${!s.hasHeroMedia ? `${disc}${musicNotes}` : ''}
     <text x="${tx}" y="46" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="700" letter-spacing="1.8">LP-01 // 33⅓ RPM // @${escapeXml(s.handle.toUpperCase())}</text>
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="104" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="138" fill="${palette.primary}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>

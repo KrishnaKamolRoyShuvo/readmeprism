@@ -22,19 +22,31 @@ export function renderHeroGalleryB(
     const height = 232;
     const slot = s.makeHeroSlot(height, 0);
     const panelX = width - 118;
+    const screenW = panelX - 46;
+    const screenH = height - 60;
     const scanDef = `<pattern id="${uid}-tvscan" width="4" height="4" patternUnits="userSpaceOnUse">
-      <line x1="0" y1="0" x2="4" y2="0" stroke="${palette.primary}" stroke-opacity="0.16" stroke-width="1"/>
-    </pattern>${slot.defs}`;
+      ${doc.animation.enabled ? `<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="0 16" dur="4s" repeatCount="indefinite"/>` : ''}
+      <line x1="0" y1="0" x2="4" y2="0" stroke="${palette.primary}" stroke-opacity="0.18" stroke-width="1"/>
+    </pattern>
+    <clipPath id="${uid}-crt-screen"><rect x="30" y="30" width="${screenW}" height="${screenH}" rx="14"/></clipPath>
+    <linearGradient id="${uid}-crt-band" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${palette.primary}" stop-opacity="0"/>
+      <stop offset="50%" stop-color="${palette.primary}" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="${palette.primary}" stop-opacity="0"/>
+    </linearGradient>${slot.defs}`;
 
-    const crtTextW = Math.max(220, panelX - 46 - 36);
+    const crtTextW = Math.max(220, screenW - 36);
     const crtRoleText = truncateText(s.tagline, 58);
     const crtRoleSize = Math.min(12.5, Math.max(10.2, Number((crtTextW / Math.max(1, crtRoleText.length * 0.62)).toFixed(1))));
     const crtMetaText = truncateText(s.metaLine || `@${s.handle}`, 64);
     const crtMetaSize = Math.min(10.5, Math.max(9.2, Number((crtTextW / Math.max(1, crtMetaText.length * 0.6)).toFixed(1))));
     const body = `
     <rect x="16" y="16" width="${width - 32}" height="${height - 32}" rx="18" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="2.5"/>
-    <rect x="30" y="30" width="${panelX - 46}" height="${height - 60}" rx="14" fill="#050B07" stroke="${palette.primary}" stroke-opacity="0.55" stroke-width="2"/>
-    <rect x="30" y="30" width="${panelX - 46}" height="${height - 60}" rx="14" fill="url(#${uid}-tvscan)"/>
+    <rect x="30" y="30" width="${screenW}" height="${screenH}" rx="14" fill="#050B07" stroke="${palette.primary}" stroke-opacity="0.55" stroke-width="2"/>
+    <g clip-path="url(#${uid}-crt-screen)">
+      <rect x="30" y="30" width="${screenW}" height="${screenH}" fill="url(#${uid}-tvscan)"/>
+      ${doc.animation.enabled ? `<rect x="30" y="0" width="${screenW}" height="34" fill="url(#${uid}-crt-band)"><animate attributeName="y" values="-10;${height + 10}" dur="5.2s" repeatCount="indefinite"/></rect>` : ''}
+    </g>
     <text x="48" y="60" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="800">CH-01 // WHOAMI · LIVE</text>
     <text data-display-text="true"${s.titleClassAttr} x="48" y="112" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, width - 190), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="48" y="146" fill="#DCFCE7" font-family="${s.fonts.mono}" font-size="${crtRoleSize}" font-weight="600">&gt; ${escapeXml(crtRoleText)}</text>
