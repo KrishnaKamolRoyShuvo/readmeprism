@@ -10,8 +10,8 @@ import {
 } from '../src/lib/bundleInspector';
 import { createReadmeZip } from '../src/lib/zipExport';
 
-test('All 54 STUDIO_TEMPLATES compile cleanly and pass SVG, asset-link, watermark, and Camo integrity checks', () => {
-  assert.equal(STUDIO_TEMPLATES.length, 54, 'Expected 54 flagship templates');
+test('All 39 STUDIO_TEMPLATES compile cleanly and pass SVG, asset-link, watermark, and Camo integrity checks', () => {
+  assert.equal(STUDIO_TEMPLATES.length, 39, 'Expected 39 curated templates');
   const sampleProfile = resolveStudioProfile(createEmptyStudioState(), 'combined', true);
 
   for (const tpl of STUDIO_TEMPLATES) {

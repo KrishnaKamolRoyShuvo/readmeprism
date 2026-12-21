@@ -24,8 +24,8 @@ const BANNED_LEGACY_TITLES = new Set([
   'Atelier Craft',
 ]);
 
-test('T17: all 54 templates have plain taglines ending with "Good for:" and zero banned buzzwords', () => {
-  assert.equal(STUDIO_TEMPLATES.length, 54);
+test('T17: all 39 templates have plain taglines ending with "Good for:" and zero banned buzzwords', () => {
+  assert.equal(STUDIO_TEMPLATES.length, 39);
   for (const tpl of STUDIO_TEMPLATES) {
     assert.ok(
       tpl.tagline.includes('Good for:'),

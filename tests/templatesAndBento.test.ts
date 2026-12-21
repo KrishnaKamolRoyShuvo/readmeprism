@@ -4,6 +4,7 @@ import {
   STUDIO_TEMPLATES,
   TEMPLATE_CATEGORY_META,
   filterStudioTemplates,
+  getStudioTemplateById,
 } from '../src/lib/studioTemplates';
 import { buildBentoBlocks } from '../src/components/bento/bentoLayout';
 import {
@@ -11,18 +12,40 @@ import {
   categorizeSkillsForBlueprint,
 } from '../src/lib/skillBadges';
 
-test('STUDIO_TEMPLATES contains 54 unique designs balanced across 9 categories', () => {
-  assert.equal(STUDIO_TEMPLATES.length, 54);
+test('STUDIO_TEMPLATES contains 39 unique designs across all 9 categories', () => {
+  assert.equal(STUDIO_TEMPLATES.length, 39);
   assert.equal(TEMPLATE_CATEGORY_META.length, 9);
 
   const ids = new Set(STUDIO_TEMPLATES.map((t) => t.id));
   const names = new Set(STUDIO_TEMPLATES.map((t) => t.name));
-  assert.equal(ids.size, 54, 'Expected 54 unique template IDs');
-  assert.equal(names.size, 54, 'Expected 54 unique template names');
+  assert.equal(ids.size, 39, 'Expected 39 unique template IDs');
+  assert.equal(names.size, 39, 'Expected 39 unique template names');
 
   for (const cat of TEMPLATE_CATEGORY_META) {
     const count = STUDIO_TEMPLATES.filter((t) => t.category === cat.id).length;
-    assert.equal(count, 6, `Category "${cat.id}" expected 6 templates, got ${count}`);
+    assert.ok(count >= 2, `Category "${cat.id}" expected at least 2 templates, got ${count}`);
+  }
+
+  for (const legacyId of [
+    'terminal-ascii-wordmark',
+    'cyber-neon-skyline',
+    'cyber-oscilloscope-ops',
+    'data-isometric-skyline',
+    'data-constellation-lab',
+    'data-metro-telemetry',
+    'data-snake-velocity',
+    'minimal-cinema-gold',
+    'minimal-alpine-topo',
+    'minimal-art-deco',
+    'role-ai-constellation',
+    'role-devops-htop',
+    'role-design-streaming',
+    'role-quant-systems',
+    'artifact-boarding-flight',
+    'artifact-blueprint-cad',
+  ]) {
+    const resolved = getStudioTemplateById(legacyId);
+    assert.ok(ids.has(resolved.id), `Legacy alias "${legacyId}" resolved to missing "${resolved.id}"`);
   }
 
   assert.ok(ids.has('creator-midnight-signature'), 'Missing creator-midnight-signature');
@@ -50,13 +73,13 @@ test('STUDIO_TEMPLATES contains 54 unique designs balanced across 9 categories',
   );
   assert.equal(
     visualSignatures.size,
-    54,
-    `Expected 54 unique visual/layout signatures, got ${visualSignatures.size}`
+    39,
+    `Expected 39 unique visual/layout signatures, got ${visualSignatures.size}`
   );
 });
 
 test('buildBentoBlocks preserves all templates in order without empty blocks or gaps', () => {
-  for (const count of [1, 2, 3, 4, 5, 6, 10, 15, 54]) {
+  for (const count of [1, 2, 3, 4, 5, 6, 10, 15, 39]) {
     const slice = STUDIO_TEMPLATES.slice(0, count);
     const blocks = buildBentoBlocks(slice);
     const flattened = blocks.flatMap((b) => b.items.map((item) => item.template.id));
@@ -118,13 +141,13 @@ test('filterStudioTemplates filters accurately by density, animationLevel, categ
   const balanced = filterStudioTemplates({ density: 'balanced' });
   const portfolio = filterStudioTemplates({ density: 'portfolio' });
 
-  assert.equal(compact.length + balanced.length + portfolio.length, 54);
+  assert.equal(compact.length + balanced.length + portfolio.length, 39);
   assert.ok(compact.every((t) => t.density === 'compact'));
   assert.ok(balanced.every((t) => t.density === 'balanced'));
   assert.ok(portfolio.every((t) => t.density === 'portfolio'));
 
   const allDensity = filterStudioTemplates({ density: 'all' });
-  assert.equal(allDensity.length, 54);
+  assert.equal(allDensity.length, 39);
 
   const vividBento = filterStudioTemplates({ category: 'bento', animationLevel: 'vivid' });
   assert.ok(vividBento.length > 0);

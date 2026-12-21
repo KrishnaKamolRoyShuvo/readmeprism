@@ -14,13 +14,13 @@ function makeSeededRng(seed: number): () => number {
   };
 }
 
-test('shuffleTemplates preserves all 54 unique template IDs and shuffles order deterministically', () => {
+test('shuffleTemplates preserves all 39 unique template IDs and shuffles order deterministically', () => {
   const originalIds = STUDIO_TEMPLATES.map((t) => t.id);
   const shuffledA = shuffleTemplates(STUDIO_TEMPLATES, makeSeededRng(42));
   const shuffledB = shuffleTemplates(STUDIO_TEMPLATES, makeSeededRng(99));
 
-  assert.equal(shuffledA.length, 54);
-  assert.equal(new Set(shuffledA.map((t) => t.id)).size, 54);
+  assert.equal(shuffledA.length, 39);
+  assert.equal(new Set(shuffledA.map((t) => t.id)).size, 39);
   assert.deepEqual([...shuffledA.map((t) => t.id)].sort(), [...originalIds].sort());
 
   // Input array must not be mutated
@@ -32,10 +32,10 @@ test('shuffleTemplates preserves all 54 unique template IDs and shuffles order d
 });
 
 test('getWindowIndices always returns strictly 5 unique wrapped slots including negative centers', () => {
-  const testCenters = [-109, -54, -2, -1, 0, 1, 2, 27, 53, 54, 108];
+  const testCenters = [-79, -39, -2, -1, 0, 1, 2, 19, 38, 39, 78];
 
   for (const center of testCenters) {
-    const slots = getWindowIndices(center, 54, 2);
+    const slots = getWindowIndices(center, 39, 2);
     assert.equal(slots.length, 5, `Expected 5 slots for center=${center}`);
     assert.deepEqual(
       slots.map((s) => s.offset),
@@ -47,18 +47,18 @@ test('getWindowIndices always returns strictly 5 unique wrapped slots including 
     assert.equal(uniqueDeck.size, 5, `Duplicate wrapped deck index for center=${center}`);
 
     for (const s of slots) {
-      assert.ok(s.deckIndex >= 0 && s.deckIndex < 54, `Out of bounds index ${s.deckIndex}`);
+      assert.ok(s.deckIndex >= 0 && s.deckIndex < 39, `Out of bounds index ${s.deckIndex}`);
     }
   }
 
   // Spot check wrap boundary around 0
   assert.deepEqual(
-    getWindowIndices(0, 54, 2).map((s) => s.deckIndex),
-    [52, 53, 0, 1, 2]
+    getWindowIndices(0, 39, 2).map((s) => s.deckIndex),
+    [37, 38, 0, 1, 2]
   );
   // Spot check negative drag center
   assert.deepEqual(
-    getWindowIndices(-1, 54, 2).map((s) => s.deckIndex),
-    [51, 52, 53, 0, 1]
+    getWindowIndices(-1, 39, 2).map((s) => s.deckIndex),
+    [36, 37, 38, 0, 1]
   );
 });

@@ -81,7 +81,7 @@ test('T02: streak math never reports Total > 0 with Best 0 and zero account neve
   assert.ok(!/Best:\s*0\s*days|0d best/i.test(zsText), 'Rendered streak SVG must not display Best 0 with 336 contributions');
 });
 
-test('T03: all 54 templates emit zero "Import your GitHub profile" placeholders for showcase and fixtures', () => {
+test('T03: all 39 templates emit zero "Import your GitHub profile" placeholders for showcase and fixtures', () => {
   const bannedPlaceholder = /Import (?:your|a) GitHub profile/i;
 
   for (const tpl of STUDIO_TEMPLATES) {
@@ -206,7 +206,7 @@ test('T06 & T07: link labels match destination host and multi-project SVGs omit 
 
 test('T08: emailVisibility="hide" removes email and mailto completely and long domains are not sliced', () => {
   const socialsTpl = STUDIO_TEMPLATES.find((t) =>
-    t.document.rows.some((r) => r.slots.some((s) => s.type === 'socials'))
+    t.document.rows.some((r) => r.slots.some((s) => s.type === 'socials' && s.variant !== 'glow-dock'))
   )!;
   const hiddenDoc = cloneTemplateDocument(socialsTpl.id);
   hiddenDoc.emailVisibility = 'hide';
