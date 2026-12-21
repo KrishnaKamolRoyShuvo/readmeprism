@@ -69,15 +69,15 @@ export function ScreenshotClonerCard({ onApplyLayout }: ScreenshotClonerCardProp
   return (
     <div className="rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
           Clone From Screenshot
         </span>
         {result && (
           <span
             className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
               result.source === 'ai'
-                ? 'bg-[#6366F1]/15 text-[#4F46E5] dark:text-[#A5B4FC] border-[#6366F1]/35'
-                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                ? 'bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] border-[#6366F1]/35'
+                : 'bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492] border-[#059669]/35 dark:border-[#00D492]/35'
             }`}
           >
             {result.source === 'ai' ? 'AI Vision' : 'Local Fallback'}
@@ -166,7 +166,7 @@ export function ScreenshotClonerCard({ onApplyLayout }: ScreenshotClonerCardProp
             <button
               type="button"
               onClick={handleClear}
-              className="py-1.5 px-2.5 rounded-lg text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] text-[#57606A] dark:text-[#8B949E] hover:border-rose-500/40 cursor-pointer"
+              className="py-1.5 px-2.5 rounded-lg text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] text-[#656D76] dark:text-[#8B949E] hover:border-rose-500/40 cursor-pointer"
             >
               Dismiss
             </button>

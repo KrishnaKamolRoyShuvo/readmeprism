@@ -123,7 +123,7 @@ export default function ScreenshotUploadStudio() {
           className="hidden"
         />
 
-        <ScanLine className="w-7 h-7 mx-auto text-[#776BBD] dark:text-[#A5B4FC] mb-2.5" />
+        <ScanLine className="w-7 h-7 mx-auto text-[#6366F1] dark:text-[#818CF8] mb-2.5" />
         <p className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
           {loading
             ? 'Analyzing layout rows and color palette...'
@@ -179,8 +179,8 @@ export default function ScreenshotUploadStudio() {
             <span
               className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
                 result.source === 'ai'
-                  ? 'bg-[#776BBD]/15 text-[#5B4FA3] dark:text-[#C4B5FD] border-[#776BBD]/35'
-                  : 'bg-[#00D492]/12 text-emerald-700 dark:text-[#00D492] border-[#00D492]/35'
+                  ? 'bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8] border-[#6366F1]/35'
+                  : 'bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492] border-[#059669]/35 dark:border-[#00D492]/35'
               }`}
             >
               {result.source === 'ai' ? 'AI Vision' : 'Local Fallback'}
