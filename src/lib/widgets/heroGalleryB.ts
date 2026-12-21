@@ -134,27 +134,37 @@ export function renderHeroGalleryB(
     const slot = s.makeHeroSlot(height, 0);
     const hubX = s.hasHeroMedia ? Math.round(width * 0.54) : Math.round(width * 0.72);
     const hubY = Math.round(height / 2);
+    const topLangs = (profile.languageBreakdown?.length ? profile.languageBreakdown : profile.languageStats) || [];
     const lines = [
-      { y1: 42, y2: hubY, color: palette.primary, label: profile.skills[0] || 'TS' },
-      { y1: 92, y2: hubY, color: palette.accent, label: profile.skills[1] || 'React' },
-      { y1: 146, y2: hubY, color: '#F59E0B', label: profile.skills[2] || 'Node' },
-      { y1: 194, y2: hubY, color: '#EC4899', label: profile.skills[3] || 'Cloud' },
+      { y1: 48, y2: hubY, color: palette.primary, label: topLangs[0]?.name || profile.skills[0] || 'TS' },
+      { y1: 96, y2: hubY, color: palette.accent, label: topLangs[1]?.name || profile.skills[1] || 'React' },
+      { y1: 146, y2: hubY, color: '#F59E0B', label: topLangs[2]?.name || profile.skills[2] || 'Node' },
+      { y1: 194, y2: hubY, color: '#EC4899', label: topLangs[3]?.name || profile.skills[3] || 'Cloud' },
     ];
     const tracks = lines.map((ln, idx) => {
       const xStart = Math.round(width * 0.45);
       const d = `M ${xStart} ${ln.y1} L ${hubX - 42} ${ln.y1} L ${hubX} ${ln.y2} L ${width - 28} ${ln.y1}`;
+      const lbl = truncateText(ln.label, 12);
+      const pillW = Math.max(40, Math.round(lbl.length * 6.4) + 14);
+      const pillX = Math.max(xStart, Math.min(hubX - 44 - pillW, Math.round((xStart + (hubX - 42) - pillW) / 2)));
+      const pillY = ln.y1 - 22;
       return `
       <path d="${d}" fill="none" stroke="${ln.color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.78"/>
       <circle cx="${width - 36}" cy="${ln.y1}" r="5" fill="${palette.canvasBg}" stroke="${ln.color}" stroke-width="2.5"/>
-      <text x="${width - 48}" y="${ln.y1 + 4}" text-anchor="end" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(truncateText(ln.label, 8))}</text>
+      <rect x="${pillX}" y="${pillY}" width="${pillW}" height="16" rx="8" fill="${palette.canvasBg}" stroke="${ln.color}" stroke-opacity="0.7" stroke-width="1"/>
+      <text x="${pillX + Math.round(pillW / 2)}" y="${pillY + 11.5}" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="9" font-weight="700">${escapeXml(lbl)}</text>
       ${doc.animation.enabled ? `<circle r="4" fill="#FFFFFF"><animateMotion path="${d}" dur="${4 + idx * 0.9}s" repeatCount="indefinite"/></circle>` : ''}`;
     }).join('');
 
     const tx = s.hasHeroMedia && s.mediaPos === 'left' ? s.textAreaLeft : 32;
+    const octocatPath =
+      'M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.06 11.06 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z';
     const body = `
     ${tracks}
-    <circle cx="${hubX}" cy="${hubY}" r="20" fill="${palette.canvasBg}" stroke="${palette.text}" stroke-width="3.5"/>
-    <text x="${hubX}" y="${hubY + 4}" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="11" font-weight="800">M</text>
+    <circle cx="${hubX}" cy="${hubY}" r="20" fill="${palette.canvasBg}" stroke="${palette.text}" stroke-width="3.2"/>
+    <g transform="translate(${hubX - 10}, ${hubY - 10}) scale(0.833)">
+      <path d="${octocatPath}" fill="${palette.text}"/>
+    </g>
     <text x="${tx}" y="52" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11" font-weight="800">CENTRAL INTERCHANGE · @${escapeXml(s.handle.toUpperCase())}</text>
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, s.textAreaW - 80), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="140" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(truncateText(s.tagline, 30))}</text>
@@ -236,20 +246,25 @@ export function renderHeroGalleryB(
   if (variant === 'aquarium-tank') {
     const height = 236;
     const slot = s.makeHeroSlot(height, 0);
-    const repos = profile.projects.slice(0, 3);
+    const reefLangs = (profile.languageBreakdown?.length ? profile.languageBreakdown : profile.languageStats) || [];
+    const topStackPool = [
+      ...reefLangs.map((l) => l.name),
+      ...profile.skills,
+    ].filter((v, i, arr) => Boolean(v?.trim()) && arr.indexOf(v) === i);
     const fishes = [
-      { y: 74, col: '#38BDF8', dur: '11s', name: repos[0]?.name || 'core-api' },
-      { y: 132, col: '#FBBF24', dur: '14s', name: repos[1]?.name || 'ui-kit' },
-      { y: 178, col: '#34D399', dur: '9.5s', name: repos[2]?.name || 'cli-tool' },
-    ].map((f, i) => {
-      const fx = Math.round(width * (0.58 + i * 0.1));
+      { y: 58, col: '#38BDF8', dur: '11s', name: topStackPool[0] || 'TypeScript', fxFrac: 0.62 },
+      { y: 102, col: '#FBBF24', dur: '13.5s', name: topStackPool[1] || 'Python', fxFrac: 0.78 },
+      { y: 146, col: '#34D399', dur: '9.5s', name: topStackPool[2] || 'React', fxFrac: 0.68 },
+      { y: 186, col: '#A78BFA', dur: '12s', name: topStackPool[3] || 'Node.js', fxFrac: 0.84 },
+    ].map((f) => {
+      const fx = Math.round(width * f.fxFrac);
       return `
       <g>
-        ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="-26 0;24 0;-26 0" dur="${f.dur}" repeatCount="indefinite"/>` : ''}
-        <ellipse cx="${fx}" cy="${f.y}" rx="20" ry="10" fill="${f.col}" fill-opacity="0.88"/>
-        <polygon points="${fx - 18},${f.y} ${fx - 30},${f.y - 8} ${fx - 30},${f.y + 8}" fill="${f.col}" fill-opacity="0.72"/>
-        <circle cx="${fx + 10}" cy="${f.y - 2}" r="2" fill="#0B1220"/>
-        <text x="${fx}" y="${f.y - 14}" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(truncateText(f.name, 14))}</text>
+        ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="-22 0;22 0;-22 0" dur="${f.dur}" repeatCount="indefinite"/>` : ''}
+        <ellipse cx="${fx}" cy="${f.y}" rx="18" ry="9" fill="${f.col}" fill-opacity="0.9"/>
+        <polygon points="${fx - 16},${f.y} ${fx - 27},${f.y - 7} ${fx - 27},${f.y + 7}" fill="${f.col}" fill-opacity="0.74"/>
+        <circle cx="${fx + 9}" cy="${f.y - 2}" r="1.9" fill="#0B1220"/>
+        <text x="${fx}" y="${f.y - 12}" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(truncateText(f.name, 14))}</text>
       </g>`;
     }).join('');
 
@@ -262,7 +277,7 @@ export function renderHeroGalleryB(
     <text x="${tx}" y="52" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11" font-weight="700">AQUARIUM // @${escapeXml(s.handle.toUpperCase())}</text>
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="140" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
-    <text x="${tx}" y="174" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5">fish = repos · seaweed = commits · bubbles = 30d pulse</text>
+    <text x="${tx}" y="174" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5">fish = top stack · seaweed = commits · bubbles = 30d pulse</text>
     ${slot.markup}`;
 
     return {

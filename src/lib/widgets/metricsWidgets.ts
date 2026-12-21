@@ -639,7 +639,7 @@ export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRender
   </linearGradient>`;
 
   const drawCss = doc.animation.enabled
-    ? `@keyframes ${uid}-draw { from { stroke-dashoffset: 1600; } to { stroke-dashoffset: 0; } } .${uid}-curve { stroke-dasharray: 1600; animation: ${uid}-draw 1.8s ease-out forwards; }`
+    ? `@keyframes ${uid}-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -240; } } .${uid}-flow-beam { stroke-dasharray: 56 184; animation: ${uid}-flow 3.8s linear infinite; }`
     : '';
 
   const body = `
@@ -647,8 +647,10 @@ export function renderContribGraphWidget(ctx: WidgetRenderContext): WidgetRender
   <text x="${width - padR}" y="36" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700">${total30} in 30d</text>
   ${gridLines}
   <path d="${areaPath}" fill="url(#${uid}-area)"/>
-  <path class="${uid}-curve" d="${linePath}" fill="none" stroke="url(#${uid}-grad)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="${linePath}" fill="none" stroke="url(#${uid}-grad)" stroke-opacity="0.88" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  ${doc.animation.enabled ? `<path class="${uid}-flow-beam" d="${linePath}" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
   ${dots}
+  ${doc.animation.enabled ? `<circle r="4.5" fill="${palette.accent}" stroke="#FFFFFF" stroke-width="1.2"><animateMotion dur="5.2s" repeatCount="indefinite" path="${linePath}"/></circle>` : ''}
   <text x="${padL}" y="192" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${escapeXml(startLabel)}</text>
   <text x="${Math.round(padL + plotW / 2)}" y="192" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${escapeXml(midLabel)}</text>
   <text x="${width - padR}" y="192" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10">${escapeXml(endLabel)}</text>`;
