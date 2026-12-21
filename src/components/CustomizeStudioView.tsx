@@ -1247,9 +1247,9 @@ export default function CustomizeStudioView() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5">
+    <div className="rp-workspace-stack">
       {/* Studio Top Bar */}
-      <header className="rounded-2xl liquid-glass px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <header className="rounded-2xl liquid-glass rp-bar-pad flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
           <a
             href={studioUrl('preview', { template: templateDef.id })}
@@ -1400,7 +1400,7 @@ export default function CustomizeStudioView() {
       </header>
 
       {/* Main Split Workspace: Left Controls + Right Live Canvas */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 rp-grid-gap items-start">
         {/* LEFT SIDEBAR: 5 Clean Tabs */}
         <aside className="lg:col-span-4 xl:col-span-4 rounded-2xl liquid-glass overflow-hidden lg:sticky lg:top-24">
           {/* Tab Strip */}
@@ -1433,7 +1433,7 @@ export default function CustomizeStudioView() {
           </nav>
 
           {/* Tab Panel Content */}
-          <div className="p-4 space-y-5 max-h-[74vh] overflow-y-auto text-xs">
+          <div className="p-5 space-y-5 max-h-[74vh] overflow-y-auto overscroll-contain text-xs">
             {/* ==================== TAB 1: LAYOUT & WIDGETS ==================== */}
             {activeTab === 'layout' && (
               <div className="space-y-5">

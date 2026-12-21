@@ -113,9 +113,9 @@ export default function TemplateGalleryView() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
+    <div className="rp-workspace-stack">
       {/* Header & Personalization Banner */}
-      <section className="rounded-3xl liquid-glass p-6 sm:p-8 space-y-6">
+      <section className="rounded-3xl liquid-glass rp-panel-pad space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC]">
@@ -177,7 +177,7 @@ export default function TemplateGalleryView() {
 
         {/* Category & Attribute Filter Controls */}
         <div className="pt-2 border-t border-[#D0D7DE]/70 dark:border-[#30363D]/70 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="rp-pill-wrap items-center">
             <button
               type="button"
               onClick={() => setCategory('all')}

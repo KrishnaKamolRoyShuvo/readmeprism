@@ -28,8 +28,8 @@ export function BentoGalleryGrid({
   const nextBatch = Math.min(10, remaining);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-6" data-bento-gallery="true">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6" data-bento-gallery="true">
         {blocks.map((block) => (
           <section
             key={block.key}
@@ -52,7 +52,7 @@ export function BentoGalleryGrid({
         ))}
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl liquid-glass px-6 py-4">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl liquid-glass rp-bar-pad">
         <p className="text-xs font-medium text-[#57606A] dark:text-[#8B949E]">
           Showing{' '}
           <strong className="text-[#1F2328] dark:text-[#E6EDF3]">

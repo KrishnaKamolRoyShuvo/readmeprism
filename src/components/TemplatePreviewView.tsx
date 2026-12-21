@@ -352,9 +352,9 @@ export default function TemplatePreviewView() {
   const chromeLabel = `${combinedProfile.username || 'username'}/README.md`;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
+    <div className="rp-workspace-stack">
       {/* Top Breadcrumb & Primary Action Header */}
-      <section className="rounded-3xl liquid-glass p-6 sm:p-8 space-y-5">
+      <section className="rounded-3xl liquid-glass rp-panel-pad space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -696,7 +696,7 @@ export default function TemplatePreviewView() {
       {/* Curated Design Picks + Explore More Designs CTA */}
       <section
         aria-label="Curated design picks"
-        className="rounded-2xl liquid-glass p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+        className="rounded-2xl liquid-glass rp-bar-pad flex flex-col lg:flex-row lg:items-center justify-between gap-3"
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E] mr-1">
@@ -882,7 +882,7 @@ export default function TemplatePreviewView() {
       )}
 
       {/* Quick Template Switcher Strip */}
-      <section className="rounded-3xl liquid-glass p-6 space-y-4">
+      <section className="rounded-3xl liquid-glass rp-panel-pad space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
             Try Another Design With Your Data

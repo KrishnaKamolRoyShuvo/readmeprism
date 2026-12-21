@@ -90,7 +90,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
       >
         <div className="grid grid-cols-1 sm:grid-cols-12 h-full">
           {/* Left Metadata & 3 Checkmark Specs */}
-          <div className="sm:col-span-5 flex flex-col justify-between p-6 z-10 gap-4">
+          <div className="sm:col-span-5 flex flex-col justify-between p-5 sm:p-6 z-10 gap-4">
             <div className="space-y-3">
               <BentoIconBadge accentHex={accentHex}>
                 <BentoCategoryGlyph category={template.category} />
@@ -122,7 +122,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           </div>
 
           {/* Right Seamless Mask-Blended Live SVG Stage */}
-          <div className="sm:col-span-7 relative h-[220px] sm:h-full overflow-hidden flex items-center justify-center p-3.5">
+          <div className="sm:col-span-7 relative h-[220px] sm:h-full overflow-hidden flex items-center justify-center p-4">
             <div
               className="pointer-events-none absolute inset-0 opacity-75"
               style={{
@@ -161,7 +161,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
         aria-label={`Preview ${template.name}`}
         className={`${cardShell} md:h-[340px]`}
       >
-        <div className="px-5 pt-5 pb-2.5 text-center flex flex-col items-center gap-1.5 z-10">
+        <div className="px-5 sm:px-6 pt-5 pb-3 text-center flex flex-col items-center gap-1.5 z-10">
           <BentoIconBadge accentHex={accentHex} size="sm">
             <BentoCategoryGlyph category={template.category} />
           </BentoIconBadge>
@@ -173,7 +173,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           </p>
         </div>
 
-        <div className="relative h-[205px] md:h-auto md:flex-1 overflow-hidden px-3 pt-1">
+        <div className="relative h-[205px] md:h-auto md:flex-1 overflow-hidden px-4 pt-1">
           <div
             className="pointer-events-none absolute inset-0 opacity-75"
             style={{
@@ -210,7 +210,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
       aria-label={`Preview ${template.name}`}
       className={`${cardShell} md:h-[316px]`}
     >
-      <div className="relative h-[182px] w-full overflow-hidden px-3.5 pt-3.5">
+      <div className="relative h-[182px] w-full overflow-hidden px-4 pt-4">
         <div
           className="pointer-events-none absolute inset-0 opacity-80"
           style={{
@@ -228,7 +228,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col justify-end p-5 pt-1 z-10 space-y-1">
+      <div className="flex flex-1 flex-col justify-end p-5 sm:p-6 pt-2 z-10 space-y-1">
         <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] truncate">
           {template.name}
         </h3>
