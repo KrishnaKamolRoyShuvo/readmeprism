@@ -180,15 +180,23 @@ export function buildCardChrome(options: {
     const barH = 26;
     const safeTitle = escapeXml(title || 'PROFILE.EXE');
     const titleInk = pickReadableInk(palette.primary);
+    const btnY = 7;
+    const btnH = 15;
+    const btnW = 16;
+    const minX = width - 60;
+    const maxX = width - 42;
+    const clsX = width - 24;
+    const drawWinBtn = (bx: number, glyph: string) => `
+  <rect x="${bx}" y="${btnY}" width="${btnW}" height="${btnH}" fill="${palette.canvasBg}"/>
+  <polyline points="${bx},${btnY + btnH - 0.5} ${bx},${btnY + 0.5} ${bx + btnW - 0.5},${btnY + 0.5}" fill="none" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1"/>
+  <polyline points="${bx + btnW - 0.5},${btnY + 0.5} ${bx + btnW - 0.5},${btnY + btnH - 0.5} ${bx},${btnY + btnH - 0.5}" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="1"/>
+  ${glyph}`;
     const overLayer = `
   <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="none" stroke="${palette.border}" stroke-width="1"/>
   <polyline points="2,${height - 2} 2,2 ${width - 2},2" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="2"/>
   <polyline points="${width - 2},2 ${width - 2},${height - 2} 2,${height - 2}" fill="none" stroke="#000000" stroke-opacity="0.45" stroke-width="2"/>
   <rect x="4" y="4" width="${width - 8}" height="${barH - 4}" fill="${palette.primary}"/>
-  <text x="12" y="19" fill="${titleInk}" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="0.4">${safeTitle}</text>
-  <rect x="${width - 24}" y="7" width="16" height="15" fill="${palette.canvasBg}" stroke="#000000" stroke-opacity="0.35" stroke-width="1"/>
-  <line x1="${width - 20}" y1="11" x2="${width - 12}" y2="18" stroke="${palette.text}" stroke-width="1.5"/>
-  <line x1="${width - 12}" y1="11" x2="${width - 20}" y2="18" stroke="${palette.text}" stroke-width="1.5"/>`;
+  <text x="12" y="19" fill="${titleInk}" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="0.4">${safeTitle}</text>${drawWinBtn(minX, `<line x1="${minX + 4}" y1="${btnY + 11}" x2="${minX + 12}" y2="${btnY + 11}" stroke="${palette.text}" stroke-width="1.6"/>`)}${drawWinBtn(maxX, `<rect x="${maxX + 4}" y="${btnY + 3.5}" width="8" height="8" fill="none" stroke="${palette.text}" stroke-width="1.2"/><line x1="${maxX + 4}" y1="${btnY + 4.8}" x2="${maxX + 12}" y2="${btnY + 4.8}" stroke="${palette.text}" stroke-width="1.6"/>`)}${drawWinBtn(clsX, `<line x1="${clsX + 4}" y1="${btnY + 4}" x2="${clsX + 12}" y2="${btnY + 11}" stroke="${palette.text}" stroke-width="1.5"/><line x1="${clsX + 12}" y1="${btnY + 4}" x2="${clsX + 4}" y2="${btnY + 11}" stroke="${palette.text}" stroke-width="1.5"/>`)}`;
     return {
       clipPathMarkup: `<rect width="${width}" height="${height}" rx="0"/>`,
       defsBlock: '',
@@ -365,9 +373,7 @@ export function buildCardChrome(options: {
     const overLayer = `
   <rect x="3" y="3" width="${width - 6}" height="${height - 6}" rx="${r}" fill="none" stroke="${palette.primary}" stroke-width="4.5" stroke-opacity="0.82"/>
   <rect x="8" y="8" width="${width - 16}" height="${height - 16}" rx="${Math.max(6, r - 5)}" fill="none" stroke="${palette.accent}" stroke-width="1.2" stroke-opacity="0.6"/>
-  <line x1="${Math.round(width / 2) - 24}" y1="6" x2="${Math.round(width / 2) + 24}" y2="6" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="3 4"/>
-  <circle cx="20" cy="${height - 10}" r="2.5" fill="#FF5F56"/>
-  <circle cx="30" cy="${height - 10}" r="2.5" fill="#27C93F"/>`;
+  <line x1="${Math.round(width / 2) - 24}" y1="6" x2="${Math.round(width / 2) + 24}" y2="6" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="3 4"/>`;
     return {
       clipPathMarkup: `<rect width="${width}" height="${height}" rx="${r}"/>`,
       defsBlock: '',
