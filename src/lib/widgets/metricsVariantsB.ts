@@ -1,3 +1,4 @@
+import { getBrandIconMeta } from '../brandIcons';
 import {
   buildTextSpacingAttrs,
   escapeXml,
@@ -8,6 +9,37 @@ import {
   type WidgetRenderContext,
   type WidgetRenderOutput,
 } from './svgPrimitives';
+
+function shortLangSymbol(name: string): string {
+  const n = name.trim();
+  const known: Record<string, string> = {
+    typescript: 'TS',
+    javascript: 'JS',
+    python: 'PY',
+    csharp: 'C#',
+    'c#': 'C#',
+    'c++': 'C++',
+    cpp: 'C++',
+    go: 'Go',
+    golang: 'Go',
+    rust: 'RS',
+    java: 'JV',
+    kotlin: 'KT',
+    swift: 'SW',
+    ruby: 'RB',
+    php: 'PHP',
+    sql: 'SQL',
+    html: 'HTM',
+    css: 'CSS',
+    shell: 'SH',
+    bash: 'SH',
+    dart: 'DT',
+    r: 'R',
+  };
+  const key = n.toLowerCase();
+  if (known[key]) return known[key];
+  return n.replace(/[^a-zA-Z0-9#+.]/g, '').slice(0, 3).toUpperCase() || '?';
+}
 
 export interface GraphVariantContext {
   ctx: WidgetRenderContext;
@@ -405,19 +437,28 @@ export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRend
   }
 
   if (variant === 'orbit-bubbles') {
+    const cardH = Math.max(height, 232);
     const cx = Math.round(width / 2);
-    const cy = Math.round(height / 2 + 12);
+    const cy = Math.round(cardH / 2 + 18);
+    const orbitR = width >= 620 ? 118 : 78;
+    const orbitRx = orbitR * (width >= 620 ? 1.48 : 1.18);
+    const maxRy = Math.max(40, (cardH - 122) / 2);
+    const orbitRy = Math.min(orbitR * 0.6, maxRy);
     const bubbles = list.map((l, idx) => {
       const angle = (idx / Math.max(1, list.length)) * Math.PI * 2 - Math.PI / 2;
-      const orbitR = width >= 620 ? 115 : 74;
-      const bx = cx + Math.cos(angle) * orbitR * (width >= 620 ? 1.45 : 1.15);
-      const by = cy + Math.sin(angle) * (orbitR * 0.72);
-      const rad = Math.max(18, Math.min(34, 16 + l.percent * 0.4));
+      const bx = cx + Math.cos(angle) * orbitRx;
+      const by = cy + Math.sin(angle) * orbitRy;
+      const rad = Math.max(21, Math.min(30, 18 + l.percent * 0.34));
+      const icon = getBrandIconMeta(l.name);
+      const centerGlyph = !icon.isFallback
+        ? `<svg x="${(bx - 9).toFixed(1)}" y="${(by - 15).toFixed(1)}" width="18" height="18" viewBox="0 0 24 24">${icon.svgContent}</svg>
+           <text x="${bx.toFixed(1)}" y="${(by + 13).toFixed(1)}" text-anchor="middle" fill="${l.color}" font-family="${fonts.mono}" font-size="${scaledFont(9.5, doc.typography)}" font-weight="800">${l.percent.toFixed(0)}%</text>`
+        : `<text x="${bx.toFixed(1)}" y="${(by - 2).toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">${escapeXml(shortLangSymbol(l.name))}</text>
+           <text x="${bx.toFixed(1)}" y="${(by + 12).toFixed(1)}" text-anchor="middle" fill="${l.color}" font-family="${fonts.mono}" font-size="${scaledFont(9.5, doc.typography)}" font-weight="800">${l.percent.toFixed(0)}%</text>`;
       return `
         <line x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${l.color}" stroke-opacity="0.3" stroke-dasharray="3 3" />
-        <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${rad.toFixed(1)}" fill="${l.color}" fill-opacity="0.22" stroke="${l.color}" stroke-width="1.8" />
-        <text x="${bx.toFixed(1)}" y="${(by - 2).toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">${escapeXml(truncateText(l.name, 9))}</text>
-        <text x="${bx.toFixed(1)}" y="${(by + 12).toFixed(1)}" text-anchor="middle" fill="${l.color}" font-family="${fonts.mono}" font-size="${scaledFont(10, doc.typography)}" font-weight="700">${l.percent.toFixed(0)}%</text>
+        <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${rad.toFixed(1)}" fill="${l.color}" fill-opacity="0.2" stroke="${l.color}" stroke-width="1.8" />
+        ${centerGlyph}
       `;
     }).join('');
 
@@ -432,7 +473,7 @@ export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRend
       svg: wrapAnimatedSvgCard({
         uid,
         width,
-        height,
+        height: cardH,
         targetHeight: ctx.targetHeight,
         ariaLabel: 'Language orbit cluster',
         palette,
