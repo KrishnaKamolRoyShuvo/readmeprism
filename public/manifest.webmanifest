@@ -1,7 +1,7 @@
 {
   "name": "ReadmePrism — Free GitHub Profile README Generator",
   "short_name": "ReadmePrism",
-  "description": "Generate a recruiter-ready GitHub profile README across 54 free animated templates from your GitHub username or local PDF/DOCX CV.",
+  "description": "Generate a recruiter-ready GitHub profile README across 39 free animated templates from your GitHub username or local PDF/DOCX CV.",
   "start_url": "/readmeprism/",
   "scope": "/readmeprism/",
   "display": "standalone",

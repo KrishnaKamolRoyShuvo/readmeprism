@@ -16,7 +16,7 @@
 
 ## 3. Site Map (6 Static Routes)
 - Home & Builder: https://krishnakamolroyshuvo.github.io/readmeprism/
-- Template Gallery (54 Designs): https://krishnakamolroyshuvo.github.io/readmeprism/templates/ (filter by category, surface, motion, density, or keyword)
+- Template Gallery (39 Designs): https://krishnakamolroyshuvo.github.io/readmeprism/templates/ (filter by category, surface, motion, density, or keyword)
 - Live Preview & Compare: https://krishnakamolroyshuvo.github.io/readmeprism/preview/
 - Customization Studio (5 Tabs): https://krishnakamolroyshuvo.github.io/readmeprism/customize/ (drag-and-drop smart placement + Screenshot-to-Layout Cloner)
 - CV to GitHub README: https://krishnakamolroyshuvo.github.io/readmeprism/cv-to-github-readme/
@@ -51,7 +51,7 @@ Row architectures: `full` (850px), `50-50` (425px + 425px), `60-40` (510px + 340
 - **Motion Effects (100% Pure-SVG CSS `@keyframes`, Zero JS, GitHub Camo Safe):** 20 border animations, 9 text animations, and 17 background atmospheres.
 - **Dual-Theme Export:** Optional `<picture>` pairs (`prefers-color-scheme: dark/light`) so exported GitHub profiles automatically adapt to each visitor's GitHub theme.
 
-## 6. Complete 54-Template Catalog (9 Categories × 6 Designs)
+## 6. Complete 39-Template Catalog (9 Categories)
 
 ### Bento & Spatial (6)
 - Creator Midnight Signature
@@ -61,20 +61,18 @@ Row architectures: `full` (850px), `50-50` (425px + 425px), `60-40` (510px + 340
 - Solar Orbit Observatory
 - Electric Aurora Bento
 
-### Terminal & IDE (6)
-- ASCII Matrix Wordmark
+### Terminal & IDE (5)
 - macOS Sequoia Workspace
 - Retro CRT Television
 - Snake Matrix Terminal
 - Win95 Command Prompt
 - Nordic Tmux Workspace
 
-### Cyber & Sci-Fi HUD (6)
+### Cyber & Sci-Fi HUD (5)
 - Space Invaders Cyber
-- Neon Skyline Telemetry
+- AI Prompt Workspace
 - Commit Metro Network
 - Crimson Mecha Core
-- Oscilloscope Ops Deck
 - Stealth Polar Radar
 
 ### Pixel & Creative (6)
@@ -93,34 +91,21 @@ Row architectures: `full` (850px), `50-50` (425px + 425px), `60-40` (510px + 340
 - Cobalt Swiss Poster
 - Noir Gazette Folio
 
-### Data & Telemetry (6)
+### Data & Telemetry (2)
 - Quant Stock Terminal
-- Isometric Skyline Ops
-- Constellation Telemetry Lab
-- Metro Pipeline Telemetry
 - Oscilloscope Quant Console
-- Velocity Snake Observatory
 
-### Minimal & Luxury (6)
-- Cinema Title Gold
+### Minimal & Luxury (3)
 - Streaming Noir Premiere
 - Monochrome Ink Pavilion
-- Alpine Topographic Slate
 - Studio Case Monograph
-- Gatsby Deco Pavilion
 
-### Role Flagships (6)
-- AI Research Observatory
+### Role Flagships (2)
 - Full-Stack Shipper Suite
-- SRE & DevOps Control
-- Design Engineer Showcase
 - Indie Game & RPG Builder
-- Quant & Systems Engineer
 
-### Physical Artifacts (6)
+### Physical Artifacts (4)
 - Cassette Mixtape Deck
-- Dev Boarding Pass Flight
-- CAD Blueprint Schematic
 - Vinyl LP Gatefold
 - Polaroid Film Studio
 - Tarot Arcana Foil

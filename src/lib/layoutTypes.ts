@@ -433,7 +433,7 @@ export interface LayoutDocument {
 }
 
 /* ============================================================================
-   4. GALLERY TEMPLATE METADATA (FOR 54 UNIQUE PREMIUM DESIGNS IN PHASE 3)
+   4. GALLERY TEMPLATE METADATA (FOR 39 CURATED UNIQUE DESIGNS)
    ============================================================================ */
 
 export type StudioTemplateCategory =
