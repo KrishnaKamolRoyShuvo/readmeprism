@@ -102,7 +102,7 @@ export default function Navbar({ base }: NavbarProps) {
     <header className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 lg:px-8 pt-3">
       <div
         data-keep-blur="true"
-        className={`max-w-7xl mx-auto h-15 px-4 sm:px-5 rounded-2xl flex items-center justify-between transition-all duration-300 ${
+        className={`max-w-7xl mx-auto h-15 px-5 sm:px-6 rounded-2xl flex items-center justify-between transition-all duration-300 ${
           scrolled
             ? 'liquid-glass-elevated shadow-xl'
             : 'liquid-glass'

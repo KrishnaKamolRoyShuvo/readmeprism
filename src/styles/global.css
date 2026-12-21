@@ -23,6 +23,25 @@
   --rp-muted: #656D76;
   --rp-accent: #6366F1;
   --rp-secondary: #10B981;
+  /* Semantic 8px spacing scale */
+  --rp-space-section: 4rem;      /* 64px mobile -> 80px sm+ */
+  --rp-space-workspace: 1.5rem;  /* 24px mobile -> 32px sm+ */
+  --rp-space-grid: 1rem;         /* 16px mobile -> 24px sm+ */
+  --rp-space-card: 1.5rem;       /* 24px everywhere */
+  --rp-space-panel: 1.5rem;      /* 24px mobile -> 32px sm+ */
+  --rp-space-bar-x: 1.25rem;     /* 20px mobile -> 24px sm+ */
+  --rp-space-bar-y: 0.875rem;    /* 14px mobile -> 16px sm+ */
+}
+
+@media (min-width: 640px) {
+  :root {
+    --rp-space-section: 5rem;
+    --rp-space-workspace: 2rem;
+    --rp-space-grid: 1.5rem;
+    --rp-space-panel: 2rem;
+    --rp-space-bar-x: 1.5rem;
+    --rp-space-bar-y: 1rem;
+  }
 }
 
 html.dark {
@@ -47,6 +66,7 @@ html.dark {
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
+  scrollbar-gutter: stable;
   background-color: var(--rp-bg);
   color: var(--rp-text);
   font-family: var(--font-sans);
@@ -205,6 +225,49 @@ html.rp-theme-switching *::after {
     background: rgba(255, 255, 255, 0.03);
     border-top: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  /* Semantic 8px layout & spacing primitives */
+  .rp-page-stack {
+    inline-size: 100%;
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--rp-space-section);
+  }
+
+  .rp-workspace-stack {
+    inline-size: 100%;
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--rp-space-workspace);
+  }
+
+  .rp-panel-pad {
+    padding: var(--rp-space-panel);
+  }
+
+  .rp-card-pad {
+    padding: var(--rp-space-card);
+  }
+
+  .rp-bar-pad {
+    padding-inline: var(--rp-space-bar-x);
+    padding-block: var(--rp-space-bar-y);
+  }
+
+  .rp-grid-gap {
+    gap: var(--rp-space-grid);
+  }
+
+  .rp-pill-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    flex-wrap: balance;
+    gap: 0.5rem;
   }
 
   .glow-card {
