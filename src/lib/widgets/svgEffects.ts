@@ -120,7 +120,7 @@ export function buildSvgEffectsBundle(options: {
     if (enabled) {
       cssRules.push(
         `@keyframes ${uid}-grid-drift { 0% { transform: translate(0px, 0px); } 100% { transform: translate(28px, 28px); } }`,
-        `.${uid}-grid-layer { animation: ${uid}-grid-drift ${sec(12, speed)} linear infinite; }`
+        `.${uid}-grid-layer { animation: ${uid}-grid-drift ${sec(18, speed)} linear infinite; }`
       );
     }
     backgroundLayer = `<rect class="${uid}-grid-layer" x="-28" y="-28" width="${width + 56}" height="${height + 56}" fill="url(#${uid}-grid)"/>`;

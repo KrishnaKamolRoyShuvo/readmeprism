@@ -416,12 +416,28 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <circle cx="40" cy="18" r="5.5" fill="#FFBD2E"/>
     <circle cx="58" cy="18" r="5.5" fill="#27C93F"/>
     <text x="${Math.round(width / 2)}" y="22" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">${escapeXml(handle)}@github: ~/readme</text>`;
+    const typedText = metaLine ? `$ ${metaLine}` : '';
+    const typedFontSize = Math.min(metaSize, 11);
+    const typedEstW = Math.min(textAreaW, Math.max(120, Math.round(typedText.length * typedFontSize * 0.62) + 12));
+    const typeDefs =
+      typedText && doc.animation.enabled
+        ? `<clipPath id="${uid}-typeclip"><rect x="${tx}" y="${158 - yShift}" width="0" height="24"><animate attributeName="width" values="0;${typedEstW};${typedEstW};0" keyTimes="0;0.58;0.92;1" dur="5.8s" repeatCount="indefinite"/></rect></clipPath>`
+        : '';
+    const typingMetaMarkup = typedText
+      ? doc.animation.enabled
+        ? `<text x="${tx}" y="${174 - yShift}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${typedFontSize}" clip-path="url(#${uid}-typeclip)"><tspan fill="${palette.primary}" font-weight="700">$ </tspan>${escapeXml(metaLine)}</text>
+    <rect x="${tx}" y="${163 - yShift}" width="7" height="13" rx="1" fill="${palette.primary}" opacity="0.9">
+      <animate attributeName="x" values="${tx};${tx + typedEstW};${tx + typedEstW};${tx}" keyTimes="0;0.58;0.92;1" dur="5.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.95;0;0.95" dur="0.9s" repeatCount="indefinite"/>
+    </rect>`
+        : `<text x="${tx}" y="${174 - yShift}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${typedFontSize}"><tspan fill="${palette.primary}" font-weight="700">$ </tspan>${escapeXml(metaLine)}</text>`
+      : '';
     const body = `${innerBar}
 
     <text x="${tx}" y="${72 - yShift}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="13" font-weight="700">$ whoami --verbose</text>
     <text data-display-text="true"${titleClassAttr} x="${tx}" y="${112 - yShift}" fill="${palette.text}" font-family="${fonts.mono}" font-size="${fitDisplayFontSize(displayName, scaledFont(hasHeroMedia ? 25 : 28, doc.typography), textAreaW, doc.typography.fontId, 13)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
     <text x="${tx}" y="${144 - yShift}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${Math.min(roleSize, 13.5)}" font-weight="600"${spacingAttrs}>&gt; ${escapeXml(tagline)}</text>
-    ${metaLine ? `<text x="${tx}" y="${174 - yShift}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${Math.min(metaSize, 11)}">${escapeXml(metaLine)}</text>` : ''}
+    ${typingMetaMarkup}
     <text x="${tx}" y="${198 - yShift}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12">$</text>
     <rect class="${uid}-cur" x="${tx + 14}" y="${187 - yShift}" width="8" height="14" rx="1.5" fill="${palette.primary}"/>
     ${slot.markup}`;
@@ -441,7 +457,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
         animation: doc.animation,
         surfaceMode,
         chrome: doc.cardChrome,
-        extraDefs: slot.defs,
+        extraDefs: `${slot.defs}${typeDefs}`,
         extraStyles: blinkStyle,
         body,
       }),
