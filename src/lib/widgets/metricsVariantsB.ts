@@ -625,6 +625,99 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
     };
   }
 
+  if (variant === 'rpg-boss-battle') {
+    const cardH = Math.max(height, 232);
+    const floorY = cardH - 64;
+    const bossMaxHp = 1000;
+    const dmgDealt = Math.min(bossMaxHp, Math.max(120, totalContribs * 2));
+    const hpRemain = Math.max(0, bossMaxHp - dmgDealt);
+    const hpPct = Math.max(0.08, hpRemain / bossMaxHp);
+    const hpBarX = 24;
+    const hpBarW = width - 48;
+    const heroX = Math.round(width * 0.22);
+    const dragonX = Math.round(width * 0.72);
+    const streakNow = ctx.profile.contributions?.currentStreak ?? 0;
+    const rankLabel = totalContribs >= 500 ? 'S' : totalContribs >= 250 ? 'A+' : 'A';
+    const hpCol = hpPct > 0.55 ? '#22C55E' : hpPct > 0.25 ? '#F59E0B' : '#EF4444';
+
+    const questChips = [
+      { lbl: `QUEST: ${ctx.profile.publicRepos} REPOS`, col: palette.primary },
+      { lbl: `STREAK: ${streakNow}D ACTIVE`, col: '#22C55E' },
+      { lbl: `RANK: ${rankLabel}-TIER`, col: palette.accent },
+    ];
+    const chipGap = 10;
+    const chipW = Math.floor((width - 48 - chipGap * 2) / 3);
+    const chipsSvg = questChips
+      .map((q, i) => {
+        const cx = 24 + i * (chipW + chipGap);
+        return `
+      <rect x="${cx}" y="${cardH - 36}" width="${chipW}" height="22" rx="6" fill="${palette.canvasBg}" stroke="${q.col}" stroke-opacity="0.65" />
+      <text x="${cx + Math.round(chipW / 2)}" y="${cardH - 21.5}" text-anchor="middle" fill="${q.col}" font-family="${fonts.mono}" font-size="9.5" font-weight="800">${escapeXml(q.lbl)}</text>`;
+      })
+      .join('');
+
+    const torches = [44, width - 56]
+      .map(
+        (tx) => `
+      <rect x="${tx}" y="${floorY - 46}" width="6" height="22" fill="#78350F" />
+      <circle cx="${tx + 3}" cy="${floorY - 50}" r="7" fill="#F59E0B" fill-opacity="0.28">
+        ${doc.animation.enabled ? `<animate attributeName="r" values="6;10;6" dur="1.4s" repeatCount="indefinite" />` : ''}
+      </circle>
+      <polygon points="${tx - 1},${floorY - 46} ${tx + 3},${floorY - 58} ${tx + 7},${floorY - 46}" fill="#FBBF24" />`
+      )
+      .join('');
+
+    const body = `
+      <text data-display-text="true" x="24" y="30" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Dungeon Boss Raid · Bug Dragon</text>
+      <text x="${width - 24}" y="30" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5" font-weight="800">YEARLY DMG: ${totalContribs}</text>
+      <rect x="${hpBarX}" y="42" width="${hpBarW}" height="12" rx="4" fill="${palette.canvasBg}" stroke="${palette.border}" />
+      <rect x="${hpBarX + 1}" y="43" width="${Math.round((hpBarW - 2) * hpPct)}" height="10" rx="3" fill="${hpCol}" />
+      <text x="${hpBarX + 8}" y="51.5" fill="#FFFFFF" font-family="${fonts.mono}" font-size="8.5" font-weight="900">BOSS HP ${hpRemain} / ${bossMaxHp}</text>
+      <rect x="20" y="${floorY}" width="${width - 40}" height="16" rx="3" fill="${palette.canvasBg}" stroke="${palette.border}" />
+      ${torches}
+      <g>
+        ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="0 0; 28 -4; 0 0; 0 0" keyTimes="0;0.2;0.45;1" dur="2.6s" repeatCount="indefinite" />` : ''}
+        <rect x="${heroX - 12}" y="${floorY - 38}" width="24" height="26" rx="4" fill="${palette.primary}" stroke="#1C1917" stroke-width="1.6" />
+        <rect x="${heroX - 10}" y="${floorY - 50}" width="20" height="14" rx="3" fill="#E5E7EB" />
+        <rect x="${heroX}" y="${floorY - 46}" width="8" height="4" fill="#1C1917" />
+        <rect x="${heroX + 12}" y="${floorY - 34}" width="24" height="5" rx="1.5" fill="#FDE047" />
+        <rect x="${heroX - 10}" y="${floorY - 12}" width="7" height="12" fill="#92400E" />
+        <rect x="${heroX + 3}" y="${floorY - 12}" width="7" height="12" fill="#92400E" />
+      </g>
+      <g>
+        ${doc.animation.enabled ? `<animate attributeName="opacity" values="1;1;0.45;1;1" keyTimes="0;0.18;0.26;0.38;1" dur="2.6s" repeatCount="indefinite" />` : ''}
+        <rect x="${dragonX - 28}" y="${floorY - 58}" width="56" height="44" rx="10" fill="#DC2626" stroke="#450A0A" stroke-width="2" />
+        <polygon points="${dragonX - 28},${floorY - 42} ${dragonX - 54},${floorY - 64} ${dragonX - 18},${floorY - 54}" fill="#991B1B" />
+        <polygon points="${dragonX + 28},${floorY - 42} ${dragonX + 54},${floorY - 64} ${dragonX + 18},${floorY - 54}" fill="#991B1B" />
+        <rect x="${dragonX - 14}" y="${floorY - 46}" width="7" height="6" rx="1" fill="#FDE047" />
+        <rect x="${dragonX + 7}" y="${floorY - 46}" width="7" height="6" rx="1" fill="#FDE047" />
+        <rect x="${dragonX - 10}" y="${floorY - 30}" width="20" height="5" rx="1" fill="#450A0A" />
+        <rect x="${dragonX - 18}" y="${floorY - 14}" width="11" height="14" fill="#991B1B" />
+        <rect x="${dragonX + 7}" y="${floorY - 14}" width="11" height="14" fill="#991B1B" />
+      </g>
+      ${doc.animation.enabled ? `<path d="M ${dragonX - 42} ${floorY - 56} Q ${dragonX - 22} ${floorY - 36} ${dragonX - 40} ${floorY - 14}" fill="none" stroke="#FDE047" stroke-width="3.5" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;0.18;0.24;0.38;1" dur="2.6s" repeatCount="indefinite" /></path>
+      <text x="${dragonX}" y="${floorY - 68}" text-anchor="middle" fill="#FDE047" font-family="${fonts.mono}" font-size="11.5" font-weight="900" opacity="0">-CRIT!<animate attributeName="y" values="${floorY - 64};${floorY - 88}" dur="2.6s" repeatCount="indefinite" /><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;0.18;0.26;0.58;1" dur="2.6s" repeatCount="indefinite" /></text>` : ''}
+      ${chipsSvg}
+    `;
+    return {
+      kind: 'svg',
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height: cardH,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'RPG Dungeon Boss HP Battle',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+      altText: `Dungeon Boss Raid (${totalContribs} DMG)`,
+    };
+  }
+
   return null;
 }
 

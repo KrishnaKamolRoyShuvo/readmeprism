@@ -460,7 +460,7 @@ const SPECS: CompactTemplateSpec[] = [
         w('rir-status', 'status', 'quest-tracker', { title: 'Status' }),
         w('rir-stats', 'stats', 'rpg-bars', { title: 'GitHub Stats' }),
       ]),
-      row('rir-r3', 'full', [w('rir-heat', 'contrib-heatmap', 'space-invaders', { title: 'Contribution Calendar' })]),
+      row('rir-r3', 'full', [w('rir-heat', 'contrib-heatmap', 'rpg-boss-battle', { title: 'Dungeon Boss Raid' })]),
       row('rir-r4', 'full', [w('rir-socials', 'socials', 'shields-for-the-badge')]),
     ],
   },
