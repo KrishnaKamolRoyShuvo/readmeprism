@@ -53,7 +53,7 @@ export function BentoGalleryGrid({
       </div>
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl liquid-glass rp-bar-pad">
-        <p className="text-xs font-medium text-[#57606A] dark:text-[#8B949E]">
+        <p className="text-xs font-medium text-[#656D76] dark:text-[#8B949E]">
           Showing{' '}
           <strong className="text-[#1F2328] dark:text-[#E6EDF3]">
             {visibleCount}
@@ -82,7 +82,7 @@ export function BentoGalleryGrid({
             </button>
           </div>
         ) : (
-          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+          <span className="text-[11px] font-semibold text-[#059669] dark:text-[#00D492]">
             All {totalCount} matching designs displayed
           </span>
         )}

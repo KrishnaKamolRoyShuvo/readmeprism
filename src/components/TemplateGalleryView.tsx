@@ -118,7 +118,7 @@ export default function TemplateGalleryView() {
       <section className="rounded-3xl liquid-glass rp-panel-pad space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC]">
+            <span className="liquid-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#059669] dark:text-[#00D492]">
               {STUDIO_TEMPLATES.length} Animated Flagship Designs · 100% Free
             </span>
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3]">
@@ -150,12 +150,12 @@ export default function TemplateGalleryView() {
                 value={ghInput}
                 onChange={(e) => setGhInput(e.target.value)}
                 placeholder="GitHub username (e.g. torvalds)"
-                className="flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#94A3B8] focus:outline-none focus:border-[#6366F1]"
+                className="flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
               />
               <button
                 type="submit"
                 disabled={ghLoading}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#1F2328] dark:bg-[#E6EDF3] text-white dark:text-[#0D1117] hover:opacity-90 disabled:opacity-50 transition cursor-pointer shrink-0"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 transition-colors cursor-pointer shrink-0"
               >
                 {ghLoading ? 'Loading...' : isPersonalized ? 'Refresh' : 'Load Data'}
               </button>
@@ -166,7 +166,7 @@ export default function TemplateGalleryView() {
               </p>
             )}
             {isPersonalized && !ghError && (
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+              <p className="text-[11px] text-[#059669] dark:text-[#00D492]">
                 Showing real repos, languages, and GraphQL activity for{' '}
                 <strong>{profile.name || profile.username}</strong>
                 {studio?.cvPatch ? ' + CV data' : ''}.
@@ -184,7 +184,7 @@ export default function TemplateGalleryView() {
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                 category === 'all'
                   ? 'bg-[#6366F1] text-white'
-                  : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/50'
+                  : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/50'
               }`}
             >
               All ({STUDIO_TEMPLATES.length})
@@ -199,7 +199,7 @@ export default function TemplateGalleryView() {
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                     category === cat.id
                       ? 'bg-[#6366F1] text-white'
-                      : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/50'
+                      : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/50'
                   }`}
                 >
                   {cat.label} ({count})
@@ -215,7 +215,7 @@ export default function TemplateGalleryView() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search styles, roles, or widgets (e.g. radar, terminal, brutalist, monochrome)..."
-              className="w-full sm:max-w-md px-3.5 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#94A3B8] focus:outline-none focus:border-[#6366F1]"
+              className="w-full sm:max-w-md px-3.5 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
             />
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -228,7 +228,7 @@ export default function TemplateGalleryView() {
                     className={`px-2.5 py-1.5 text-[11px] font-semibold capitalize cursor-pointer transition ${
                       surfaceFilter === mode
                         ? 'bg-[#6366F1] text-white'
-                        : 'bg-transparent text-[#57606A] dark:text-[#8B949E] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]'
+                        : 'bg-transparent text-[#656D76] dark:text-[#8B949E] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]'
                     }`}
                   >
                     {mode}
@@ -245,7 +245,7 @@ export default function TemplateGalleryView() {
                     className={`px-2.5 py-1.5 text-[11px] font-semibold capitalize cursor-pointer transition ${
                       animationFilter === lvl
                         ? 'bg-[#6366F1] text-white'
-                        : 'bg-transparent text-[#57606A] dark:text-[#8B949E] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]'
+                        : 'bg-transparent text-[#656D76] dark:text-[#8B949E] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]'
                     }`}
                   >
                     {lvl === 'all' ? 'All Motion' : lvl}
@@ -266,7 +266,7 @@ export default function TemplateGalleryView() {
                     className={`px-2.5 py-1.5 text-[11px] font-semibold capitalize cursor-pointer transition ${
                       densityFilter === d
                         ? 'bg-[#6366F1] text-white'
-                        : 'bg-transparent text-[#57606A] dark:text-[#8B949E] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]'
+                        : 'bg-transparent text-[#656D76] dark:text-[#8B949E] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]'
                     }`}
                   >
                     {d === 'all' ? 'All Density' : d}

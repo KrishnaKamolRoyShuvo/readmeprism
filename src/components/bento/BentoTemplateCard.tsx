@@ -105,7 +105,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
               </div>
             </div>
 
-            <ul className="space-y-1.5 text-[11.5px] text-[#57606A] dark:text-[#8B949E]">
+            <ul className="space-y-1.5 text-[11.5px] text-[#656D76] dark:text-[#8B949E]">
               <li className="flex items-center gap-2">
                 <span style={{ color: accentHex }}>✓</span>
                 <span>{template.document.surfaceMode === 'dark' ? 'Dark Mode Canvas' : 'Light Mode Canvas'}</span>
