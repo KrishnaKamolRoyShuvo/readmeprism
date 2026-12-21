@@ -166,12 +166,12 @@ export default function LandingStudioHub() {
     <div className="rp-page-stack w-full">
       {/* ==================== STAGE 1: CLEAN MINIMAL HERO ==================== */}
       <section id="builder" className="text-center pt-4 sm:pt-8 scroll-mt-28">
-        <div className="liquid-glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-[#00D492]">
+        <div className="liquid-glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-[#059669] dark:text-[#00D492]">
           <span>Free · Local-First · No Sign-Up · Self-Hosted SVGs</span>
         </div>
 
         <h1 className="mt-6 max-w-2xl mx-auto text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] leading-[1.12]">
-          Make your GitHub profile <span className="text-[#776BBD]">README</span> in minutes.
+          Make your GitHub profile <span className="text-[#6366F1] dark:text-[#818CF8]">README</span> in minutes.
         </h1>
 
         {/* Clean Liquid Glass Entry Dock */}
@@ -192,7 +192,7 @@ export default function LandingStudioHub() {
                 }}
                 placeholder="GitHub username (e.g. torvalds)"
                 aria-label="GitHub username"
-                className="w-full px-4 py-3.5 rounded-2xl text-sm liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#94A3B8] focus:outline-none focus:border-[#6366F1]"
+                className="w-full px-4 py-3.5 rounded-2xl text-sm liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
               />
 
               {showSuggestions && (suggestions.length > 0 || searchErrorKind) && (
@@ -244,7 +244,7 @@ export default function LandingStudioHub() {
           {isPersonalized && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-xs border-t border-[#D0D7DE]/60 dark:border-[#30363D]/60">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#059669] dark:text-[#00D492]">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>
                     Active profile: {profile.name || profile.username}
@@ -255,7 +255,7 @@ export default function LandingStudioHub() {
                   cvSummary.badges.slice(0, 3).map((b) => (
                     <span
                       key={b}
-                      className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                      className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492]"
                     >
                       CV: {b}
                     </span>
@@ -328,7 +328,7 @@ export default function LandingStudioHub() {
       {/* ==================== STAGE 3: FOUR PLAIN HIGHLIGHTS ==================== */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rp-grid-gap">
         <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
-          <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+          <ShieldCheck className="w-5 h-5 text-[#059669] dark:text-[#00D492]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Self-Hosted SVGs
           </h3>
@@ -338,17 +338,17 @@ export default function LandingStudioHub() {
         </article>
 
         <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
-          <FileText className="w-5 h-5 text-[#6366F1] dark:text-[#A5B4FC]" />
+          <FileText className="w-5 h-5 text-[#6366F1] dark:text-[#818CF8]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Local CV Merge
           </h3>
           <p className="text-xs leading-relaxed text-[#656D76] dark:text-[#8B949E]">
-            Drop a PDF, DOCX, TXT, or MD resume on the <a href={studioUrl('cv-to-github-readme')} className="text-[#6366F1] dark:text-[#A5B4FC] hover:underline">CV to README</a> page to fill bio, education, and experience locally.
+            Drop a PDF, DOCX, TXT, or MD resume on the <a href={studioUrl('cv-to-github-readme')} className="text-[#6366F1] dark:text-[#818CF8] hover:underline">CV to README</a> page to fill bio, education, and experience locally.
           </p>
         </article>
 
         <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
-          <ScanLine className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+          <ScanLine className="w-5 h-5 text-[#059669] dark:text-[#00D492]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Screenshot to README
           </h3>
@@ -356,7 +356,7 @@ export default function LandingStudioHub() {
             Upload a screenshot of a profile layout you like on the{' '}
             <a
               href={studioUrl('screenshot-to-github-readme')}
-              className="text-[#6366F1] dark:text-[#A5B4FC] hover:underline"
+              className="text-[#6366F1] dark:text-[#818CF8] hover:underline"
             >
               Screenshot to README
             </a>{' '}
@@ -365,7 +365,7 @@ export default function LandingStudioHub() {
         </article>
 
         <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
-          <RefreshCw className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+          <RefreshCw className="w-5 h-5 text-[#6366F1] dark:text-[#818CF8]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Auto-Refresh Action
           </h3>
