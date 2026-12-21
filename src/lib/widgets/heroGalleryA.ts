@@ -325,11 +325,16 @@ export function renderHeroGalleryA(
     }).join('');
     const tickerStr = (profile.projects.slice(0, 4).map((p) => `${p.name.toUpperCase()} ▲ ${p.stars || 1}★`)).join('   ·   ') || `${s.handle.toUpperCase()} ▲ +100% SHIPPED`;
 
+    const tickerHeader = `$${truncateText(s.handle.toUpperCase(), 24)} · NASDAQ:DEV`;
+    const pillW = 112;
+    const pillX = Math.min(width - pillW - 24, Math.max(tx + 175, Math.round(tx + tickerHeader.length * 7.6 + 18)));
+    const titleMaxW = !s.hasHeroMedia ? Math.max(240, width - 292) : s.textAreaW;
+
     const body = `
-    <text x="${tx}" y="42" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="12" font-weight="800">$${escapeXml(s.handle.toUpperCase())}  ·  NASDAQ:DEV</text>
-    <rect x="${tx + 175}" y="27" width="112" height="20" rx="4" fill="#22C55E" fill-opacity="0.18"/>
-    <text x="${tx + 231}" y="41" text-anchor="middle" fill="#22C55E" font-family="${s.fonts.mono}" font-size="10.5" font-weight="800">+${profile.publicRepos} REPOS ▲</text>
-    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="100" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
+    <text x="${tx}" y="42" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="12" font-weight="800">${escapeXml(tickerHeader)}</text>
+    <rect x="${pillX}" y="27" width="${pillW}" height="20" rx="4" fill="#22C55E" fill-opacity="0.18"/>
+    <text x="${pillX + pillW / 2}" y="41" text-anchor="middle" fill="#22C55E" font-family="${s.fonts.mono}" font-size="10.5" font-weight="800">+${profile.publicRepos} REPOS ▲</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="100" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, s.titleSize, titleMaxW, doc.typography.fontId, 13)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="132" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
     ${!s.hasHeroMedia ? bars : ''}
     <rect x="0" y="${height - 34}" width="${width}" height="34" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>

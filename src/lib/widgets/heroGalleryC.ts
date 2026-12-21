@@ -359,16 +359,18 @@ export function renderHeroGalleryC(
         .join('')}`
       : '';
 
+    const badgeLabel = `PRISM-4.5 · @${truncateText(s.handle.toUpperCase(), 12)}`;
+    const badgeW = Math.max(166, Math.round(badgeLabel.length * 6.5 + 34));
     const promptW = Math.min(leftW - 6, Math.max(220, promptLine.length * 6.9 + 30));
     const body = `
-    <rect x="${tx}" y="20" width="166" height="22" rx="11" fill="${palette.primary}" fill-opacity="0.16" stroke="${palette.primary}" stroke-opacity="0.45"/>
+    <rect x="${tx}" y="20" width="${badgeW}" height="22" rx="11" fill="${palette.primary}" fill-opacity="0.16" stroke="${palette.primary}" stroke-opacity="0.45"/>
     <circle cx="${tx + 12}" cy="31" r="3.5" fill="${palette.primary}">
       ${doc.animation.enabled ? `<animate attributeName="opacity" values="0.4;1;0.4" dur="1.8s" repeatCount="indefinite"/>` : ''}
     </circle>
-    <text x="${tx + 22}" y="34.5" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="800">PRISM-4.5 · @${escapeXml(truncateText(s.handle.toUpperCase(), 12))}</text>
+    <text x="${tx + 22}" y="34.5" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="800">${escapeXml(badgeLabel)}</text>
 
     <rect x="${tx}" y="54" width="${promptW}" height="30" rx="10" fill="${palette.canvasBg}" stroke="${palette.border}"/>
-    <text x="${tx + 14}" y="73" fill="${palette.muted}" font-family="${s.fonts.body}" font-size="12" font-weight="600">&ldquo;${escapeXml(promptLine)}&rdquo;</text>
+    <text x="${tx + 14}" y="73" fill="${palette.muted}" font-family="${s.fonts.body}" font-size="12" font-weight="600">&#8220;${escapeXml(promptLine)}&#8221;</text>
 
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="122" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(hasSidePanel ? 29 : 27, doc.typography), leftW, doc.typography.fontId, 13)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text class="${uid}-ai-l1" x="${tx}" y="152" fill="${palette.primary}" font-family="${s.fonts.body}" font-size="13.5" font-weight="700">${escapeXml(roleShort)}</text>

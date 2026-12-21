@@ -882,11 +882,14 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
               `<text x="${contentX}" y="${m.y + (showRightPeriod ? 20 : 34) + li * detailLineH}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${detailFont}"${spacingAttrs}>${escapeXml(line)}</text>`
           )
           .join('');
+        const periodPillW = Math.min(144, Math.max(96, Math.round(width * 0.2)));
+        const periodMaxChars = periodPillW >= 136 ? 22 : 14;
+        const titleMaxChars = width >= 600 ? 44 : 22;
         return `
           <circle cx="${nodeX}" cy="${m.y - 4}" r="6.5" fill="${palette.cardBg}" stroke="${col}" stroke-width="3" />
-          <text x="${contentX}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(m.titleLine, 34))}</text>
-          <rect x="${width - padX - 96}" y="${m.y - 12}" width="96" height="19" rx="9.5" fill="${col}" fill-opacity="0.14" stroke="${col}" stroke-opacity="0.45" />
-          <text x="${width - padX - 48}" y="${m.y + 1}" text-anchor="middle" fill="${col}" font-family="${fonts.mono}" font-size="10" font-weight="700">${escapeXml(truncateText(m.period, 14))}</text>
+          <text x="${contentX}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(m.titleLine, titleMaxChars))}</text>
+          <rect x="${width - padX - periodPillW}" y="${m.y - 12}" width="${periodPillW}" height="19" rx="9.5" fill="${col}" fill-opacity="0.14" stroke="${col}" stroke-opacity="0.45" />
+          <text x="${width - padX - Math.round(periodPillW / 2)}" y="${m.y + 1}" text-anchor="middle" fill="${col}" font-family="${fonts.mono}" font-size="10" font-weight="700">${escapeXml(truncateText(m.period, periodMaxChars))}</text>
           ${detailsMarkup}
         `;
       })
