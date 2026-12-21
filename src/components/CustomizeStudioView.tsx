@@ -1318,7 +1318,7 @@ export default function CustomizeStudioView() {
               className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
                 viewMode === 'edit'
                   ? 'bg-[#6366F1] text-white'
-                  : 'text-[#57606A] dark:text-[#8B949E]'
+                  : 'text-[#656D76] dark:text-[#8B949E]'
               }`}
             >
               Edit Canvas
@@ -1330,7 +1330,7 @@ export default function CustomizeStudioView() {
                 className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
                   viewMode === 'compare-design'
                     ? 'bg-sky-600 text-white'
-                    : 'text-[#57606A] dark:text-[#8B949E]'
+                    : 'text-[#656D76] dark:text-[#8B949E]'
                 }`}
               >
                 Premade vs. Custom
@@ -1342,8 +1342,8 @@ export default function CustomizeStudioView() {
                 onClick={() => setViewMode('compare-cv')}
                 className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
                   viewMode === 'compare-cv'
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-[#57606A] dark:text-[#8B949E]'
+                    ? 'bg-[#059669] text-white'
+                    : 'text-[#656D76] dark:text-[#8B949E]'
                 }`}
               >
                 GH vs. GH+CV
@@ -1357,8 +1357,8 @@ export default function CustomizeStudioView() {
             aria-pressed={sandboxImgPreview}
             className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition ${
               sandboxImgPreview
-                ? 'bg-emerald-600 text-white border-emerald-600'
-                : 'border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] text-[#1F2328] dark:text-[#E6EDF3] hover:border-emerald-500/60'
+                ? 'bg-[#059669] text-white border-[#059669]'
+                : 'border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA] dark:bg-[#0D1117] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#059669]/60 dark:hover:border-[#00D492]/60'
             }`}
           >
             GitHub &lt;img&gt; Check
@@ -1374,7 +1374,7 @@ export default function CustomizeStudioView() {
                 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40'
                 : camoStatus.level === 'advisory'
                   ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40'
-                  : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                  : 'bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492] border-[#059669]/35 dark:border-[#00D492]/35'
             }`}
           >
             {camoStatus.label} · Inspect
@@ -1423,8 +1423,8 @@ export default function CustomizeStudioView() {
                 onClick={() => setActiveTab(tabId)}
                 className={`py-2.5 text-[11px] font-bold transition cursor-pointer border-b-2 ${
                   activeTab === tabId
-                    ? 'border-[#6366F1] text-[#6366F1] dark:text-[#A5B4FC] bg-white/50 dark:bg-white/[0.07]'
-                    : 'border-transparent text-[#57606A] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]'
+                    ? 'border-[#6366F1] text-[#6366F1] dark:text-[#818CF8] bg-white/50 dark:bg-white/[0.07]'
+                    : 'border-transparent text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]'
                 }`}
               >
                 {label}
@@ -1442,7 +1442,7 @@ export default function CustomizeStudioView() {
                   <div className="rounded-xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#6366F1]/40 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC]">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#818CF8]">
                           Selected Widget
                         </div>
                         <div className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
@@ -1460,7 +1460,7 @@ export default function CustomizeStudioView() {
 
                     {/* Variant Picker */}
                     <div className="space-y-1">
-                      <label className="block text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                      <label className="block text-[11px] font-semibold text-[#656D76] dark:text-[#8B949E]">
                         Visual Style Variant
                       </label>
                       <select
@@ -1484,7 +1484,7 @@ export default function CustomizeStudioView() {
                     {selectedSelection.widget.type !== 'hero' &&
                       selectedSelection.widget.type !== 'socials' && (
                         <div className="space-y-1">
-                          <label className="block text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                          <label className="block text-[11px] font-semibold text-[#656D76] dark:text-[#8B949E]">
                             Section Heading
                           </label>
                           <input
@@ -1502,7 +1502,7 @@ export default function CustomizeStudioView() {
                     {(selectedSelection.widget.type === 'hero' ||
                       selectedSelection.widget.type === 'media-banner') && (
                       <div className="space-y-1">
-                        <label className="block text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                        <label className="block text-[11px] font-semibold text-[#656D76] dark:text-[#8B949E]">
                           {selectedSelection.widget.type === 'hero'
                             ? 'Custom Hero Tagline (optional)'
                             : 'Custom Banner Quote / Caption'}
@@ -1524,7 +1524,7 @@ export default function CustomizeStudioView() {
 
                     {/* Alignment */}
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                      <span className="text-[11px] font-semibold text-[#656D76] dark:text-[#8B949E]">
                         Alignment
                       </span>
                       <div className="inline-flex rounded-lg border border-[#D0D7DE] dark:border-[#30363D] overflow-hidden">
@@ -1536,7 +1536,7 @@ export default function CustomizeStudioView() {
                             className={`px-2.5 py-1 text-[11px] font-semibold capitalize cursor-pointer ${
                               (selectedSelection.widget.align ?? activeDoc.alignment) === align
                                 ? 'bg-[#6366F1] text-white'
-                                : 'bg-white dark:bg-[#161B22] text-[#57606A] dark:text-[#8B949E]'
+                                : 'bg-white dark:bg-[#161B22] text-[#656D76] dark:text-[#8B949E]'
                             }`}
                           >
                             {align}
@@ -1551,7 +1551,7 @@ export default function CustomizeStudioView() {
                       selectedSelection.widget.type === 'journey') && (
                       <div className="space-y-1">
                         <div className="flex justify-between text-[11px]">
-                          <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                          <span className="font-semibold text-[#656D76] dark:text-[#8B949E]">
                             Max Items Shown
                           </span>
                           <span className="font-mono font-bold text-[#6366F1]">
@@ -1587,7 +1587,7 @@ export default function CustomizeStudioView() {
                         <button
                           type="button"
                           onClick={() => handlePairWithNextRow(selectedSelection.rowIndex)}
-                          className="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] hover:bg-[#6366F1]/20 cursor-pointer"
+                          className="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-[#6366F1]/12 text-[#6366F1] dark:text-[#818CF8] hover:bg-[#6366F1]/20 cursor-pointer"
                         >
                           ⫴ Pair Side-by-Side With Row {selectedSelection.rowIndex + 2}
                         </button>
@@ -1603,7 +1603,7 @@ export default function CustomizeStudioView() {
                 {/* Add Any of the 14 Widgets */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                       Add Section Widget (14)
                     </h2>
                     {canPairSelectedWithNew && (
@@ -1635,7 +1635,7 @@ export default function CustomizeStudioView() {
                                 type="button"
                                 onClick={() => handleAddWidget(type, true)}
                                 title="Pair beside the currently selected widget"
-                                className="px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] hover:bg-[#6366F1]/22 cursor-pointer"
+                                className="px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-[#6366F1]/12 text-[#6366F1] dark:text-[#818CF8] hover:bg-[#6366F1]/22 cursor-pointer"
                               >
                                 + Pair
                               </button>
@@ -1664,7 +1664,7 @@ export default function CustomizeStudioView() {
                 >
                   <summary className="cursor-pointer font-bold text-[#1F2328] dark:text-[#E6EDF3] flex items-center justify-between gap-2">
                     <span>Labs · Experimental</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC]">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6366F1] dark:text-[#818CF8]">
                       Screenshot to Layout
                     </span>
                   </summary>
@@ -1700,7 +1700,7 @@ export default function CustomizeStudioView() {
                           className={`px-3 py-1 text-[11px] font-semibold capitalize cursor-pointer ${
                             activeDoc.surfaceMode === mode
                               ? 'bg-[#6366F1] text-white'
-                              : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E]'
+                              : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E]'
                           }`}
                         >
                           {mode}
@@ -1732,7 +1732,7 @@ export default function CustomizeStudioView() {
                 {/* Single Color vs Gradient Mode + Custom HEX Inputs */}
                 <div className="space-y-3 rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                       Accent Style
                     </span>
                     <div className="inline-flex rounded-lg border border-[#D0D7DE] dark:border-[#30363D] overflow-hidden">
@@ -1760,7 +1760,7 @@ export default function CustomizeStudioView() {
                             className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                               isSelected
                                 ? 'bg-[#6366F1] text-white'
-                                : 'bg-white dark:bg-[#161B22] text-[#57606A] dark:text-[#8B949E]'
+                                : 'bg-white dark:bg-[#161B22] text-[#656D76] dark:text-[#8B949E]'
                             }`}
                           >
                             {label}
@@ -1898,7 +1898,7 @@ export default function CustomizeStudioView() {
                   {(activeDoc.palette.accentMode ?? 'gradient') === 'gradient' && (
                     <div className="space-y-1">
                       <div className="flex justify-between text-[10.5px]">
-                        <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                        <span className="font-semibold text-[#656D76] dark:text-[#8B949E]">
                           Gradient Angle
                         </span>
                         <span className="font-mono font-bold text-[#6366F1]">
@@ -1930,7 +1930,7 @@ export default function CustomizeStudioView() {
                 {/* Curated Gradient OR Single Color Swatches */}
                 {(activeDoc.palette.accentMode ?? 'gradient') === 'gradient' ? (
                   <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                       Gradient Presets ({GRADIENT_THEME_PRESETS.length})
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -1967,7 +1967,7 @@ export default function CustomizeStudioView() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                       Single Color Presets ({SINGLE_COLOR_PRESETS.length})
                     </div>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -2003,7 +2003,7 @@ export default function CustomizeStudioView() {
 
                 {/* Full Theme Surface Presets */}
                 <div className="space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Full Canvas Themes
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -2071,7 +2071,7 @@ export default function CustomizeStudioView() {
 
                 {/* Badge Color Mode */}
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Badge & Icon Color Mode
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -2083,7 +2083,7 @@ export default function CustomizeStudioView() {
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border ${
                           activeDoc.badgeColorMode === m.id
                             ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
                         }`}
                       >
                         {m.label}
@@ -2095,7 +2095,7 @@ export default function CustomizeStudioView() {
                 {/* 18 Curated Fonts + Spacing Controls */}
                 <div className="space-y-3 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                       Typography ({FONT_PRESETS.length} Fonts) & Spacing
                     </span>
                     <button
@@ -2114,7 +2114,7 @@ export default function CustomizeStudioView() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                    <label className="block text-[11px] font-semibold text-[#656D76] dark:text-[#8B949E]">
                       Font Family
                     </label>
                     <select
@@ -2184,7 +2184,7 @@ export default function CustomizeStudioView() {
                   ).map(([key, label, min, max, step, fmt]) => (
                     <div key={key} className="space-y-1">
                       <div className="flex justify-between text-[11px]">
-                        <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                        <span className="font-semibold text-[#656D76] dark:text-[#8B949E]">
                           {label}
                         </span>
                         <span className="font-mono font-bold text-[#6366F1]">
@@ -2239,7 +2239,7 @@ export default function CustomizeStudioView() {
                 </label>
 
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Motion Speed
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -2251,7 +2251,7 @@ export default function CustomizeStudioView() {
                         className={`py-1.5 rounded-lg text-[11px] font-semibold capitalize cursor-pointer border ${
                           activeDoc.animation.speed === spd
                             ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
                         }`}
                       >
                         {spd}
@@ -2262,13 +2262,13 @@ export default function CustomizeStudioView() {
 
                 {/* Motion Border Width & Corner Radius Sliders */}
                 <div className="rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-3">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Motion Border Geometry
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px]">
-                      <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                      <span className="font-semibold text-[#656D76] dark:text-[#8B949E]">
                         Border Stroke Width
                       </span>
                       <span className="font-mono font-bold text-[#6366F1]">
@@ -2291,7 +2291,7 @@ export default function CustomizeStudioView() {
 
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px]">
-                      <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                      <span className="font-semibold text-[#656D76] dark:text-[#8B949E]">
                         Motion Border Radius
                       </span>
                       <span className="font-mono font-bold text-[#6366F1]">
@@ -2319,7 +2319,7 @@ export default function CustomizeStudioView() {
 
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px]">
-                      <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                      <span className="font-semibold text-[#656D76] dark:text-[#8B949E]">
                         Border Opacity
                       </span>
                       <span className="font-mono font-bold text-[#6366F1]">
@@ -2342,7 +2342,7 @@ export default function CustomizeStudioView() {
 
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px]">
-                      <span className="font-semibold text-[#57606A] dark:text-[#8B949E]">
+                      <span className="font-semibold text-[#656D76] dark:text-[#8B949E]">
                         Glow Intensity
                       </span>
                       <span className="font-mono font-bold text-[#6366F1]">
@@ -2365,7 +2365,7 @@ export default function CustomizeStudioView() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Card Architectural Chrome ({CARD_CHROME_OPTIONS.length})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -2377,7 +2377,7 @@ export default function CustomizeStudioView() {
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border text-left ${
                           (activeDoc.cardChrome ?? 'default') === ch.id
                             ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
                         }`}
                       >
                         {ch.label}
@@ -2387,7 +2387,7 @@ export default function CustomizeStudioView() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Card Border Animation ({BORDER_EFFECTS.length})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -2399,7 +2399,7 @@ export default function CustomizeStudioView() {
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border text-left ${
                           activeDoc.animation.borderEffect === fx.id
                             ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
                         }`}
                       >
                         {fx.label}
@@ -2409,7 +2409,7 @@ export default function CustomizeStudioView() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Headline Text Motion ({TEXT_EFFECTS.length})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -2421,7 +2421,7 @@ export default function CustomizeStudioView() {
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border text-left ${
                           activeDoc.animation.textEffect === fx.id
                             ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
                         }`}
                       >
                         {fx.label}
@@ -2431,7 +2431,7 @@ export default function CustomizeStudioView() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Background Atmosphere ({BG_EFFECTS.length})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -2443,7 +2443,7 @@ export default function CustomizeStudioView() {
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border text-left ${
                           activeDoc.animation.backgroundEffect === fx.id
                             ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                            : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
                         }`}
                       >
                         {fx.label}
@@ -2477,7 +2477,7 @@ export default function CustomizeStudioView() {
               <div className="space-y-5">
                 {/* GitHub Sync */}
                 <form onSubmit={handleGitHubSync} className="space-y-2">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     GitHub Username
                   </label>
                   <div className="flex gap-2">
@@ -2499,7 +2499,7 @@ export default function CustomizeStudioView() {
                   </div>
                   {ghMsg && (
                     ghMsg.type === 'ok' ? (
-                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                      <p className="text-[11px] text-[#059669] dark:text-[#00D492]">
                         {ghMsg.text}
                       </p>
                     ) : (
@@ -2526,7 +2526,7 @@ export default function CustomizeStudioView() {
                 {/* CV Upload & Granular Merge Toggles */}
                 <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                       CV / Resume Data
                     </span>
                     <input
@@ -2578,7 +2578,7 @@ export default function CustomizeStudioView() {
                     <p
                       className={`text-[11px] ${
                         cvMsg.type === 'ok'
-                          ? 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-[#059669] dark:text-[#00D492]'
                           : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >
@@ -2588,7 +2588,7 @@ export default function CustomizeStudioView() {
 
                   {cvSummary.hasCv && (
                     <div className="space-y-2 rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]">
-                      <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      <div className="text-[11px] font-semibold text-[#059669] dark:text-[#00D492]">
                         Active CV: {studio.cvFilename || 'Resume'}
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -2601,7 +2601,7 @@ export default function CustomizeStudioView() {
                               type="checkbox"
                               checked={studio.cvToggles[key]}
                               onChange={() => toggleCvField(key)}
-                              className="accent-emerald-600"
+                              className="accent-[#059669] dark:accent-[#00D492]"
                             />
                             <span>{label}</span>
                           </label>
@@ -2613,7 +2613,7 @@ export default function CustomizeStudioView() {
 
                 {/* Quick Manual Profile Overrides */}
                 <div className="space-y-2 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Quick Text Overrides
                   </div>
                   {(
@@ -2667,7 +2667,7 @@ export default function CustomizeStudioView() {
                                 className={`flex-1 px-2 py-1 rounded-md text-[10px] font-semibold border transition cursor-pointer ${
                                   active
                                     ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                                    : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/60'
+                                    : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/60'
                                 }`}
                               >
                                 {text}
@@ -2694,7 +2694,7 @@ export default function CustomizeStudioView() {
 
                 {/* Auto-Refresh GitHub Action */}
                 <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Auto-Refresh GitHub Action
                   </div>
                   <label className="flex items-start justify-between gap-3 rounded-xl p-2.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] cursor-pointer">
@@ -2753,7 +2753,7 @@ export default function CustomizeStudioView() {
                             className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border ${
                               active
                                 ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                                : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                                : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
                             }`}
                           >
                             {label}
@@ -2766,7 +2766,7 @@ export default function CustomizeStudioView() {
 
                 {/* Saved Drafts & Portable JSON */}
                 <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                     Drafts & Portable Config
                   </div>
                   <div className="flex gap-2">
@@ -2821,7 +2821,7 @@ export default function CustomizeStudioView() {
                   </button>
 
                   {configMsg && (
-                    <p className="text-[11px] font-medium text-[#6366F1] dark:text-[#A5B4FC]">
+                    <p className="text-[11px] font-medium text-[#6366F1] dark:text-[#818CF8]">
                       {configMsg}
                     </p>
                   )}
@@ -2874,7 +2874,7 @@ export default function CustomizeStudioView() {
           {placementNotice && (
             <div
               role="status"
-              className="flex items-center justify-between gap-2 rounded-xl border border-[#6366F1]/40 bg-[#6366F1]/10 px-4 py-2.5 text-xs text-[#4338CA] dark:text-[#C7D2FE]"
+              className="flex items-center justify-between gap-2 rounded-xl border border-[#6366F1]/40 bg-[#6366F1]/10 px-4 py-2.5 text-xs text-[#6366F1] dark:text-[#818CF8]"
             >
               <span>{placementNotice}</span>
               <button
@@ -2893,7 +2893,7 @@ export default function CustomizeStudioView() {
             data-health-panel={healthReport.status}
             className={`rounded-xl border px-4 py-2.5 text-xs space-y-1.5 ${
               healthReport.status === 'healthy'
-                ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+                ? 'border-[#059669]/35 dark:border-[#00D492]/35 bg-[#059669]/10 dark:bg-[#00D492]/10 text-[#059669] dark:text-[#00D492]'
                 : healthReport.status === 'issues'
                   ? 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-200'
                   : 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200'
@@ -2950,7 +2950,7 @@ export default function CustomizeStudioView() {
                 />
               </div>
               <div className="space-y-1.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC] px-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#818CF8] px-1">
                   Your Customized Design
                 </div>
                 <LayoutCanvasPreview
@@ -2977,7 +2977,7 @@ export default function CustomizeStudioView() {
                 />
               </div>
               <div className="space-y-1.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 px-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#059669] dark:text-[#00D492] px-1">
                   GitHub + CV Combined
                 </div>
                 <LayoutCanvasPreview

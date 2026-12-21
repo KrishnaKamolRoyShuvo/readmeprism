@@ -171,7 +171,7 @@ export function MediaStudioPanel({
             <button
               type="button"
               onClick={() => onAssignHeroMedia(undefined)}
-              className="px-3 py-2 rounded-xl text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] text-[#57606A] dark:text-[#8B949E] hover:border-[#6366F1]/50 cursor-pointer"
+              className="px-3 py-2 rounded-xl text-[11px] font-semibold border border-[#D0D7DE] dark:border-[#30363D] text-[#656D76] dark:text-[#8B949E] hover:border-[#6366F1]/50 cursor-pointer"
             >
               Restore SVG Hero
             </button>
@@ -181,7 +181,7 @@ export function MediaStudioPanel({
           <p
             className={`text-[11px] font-medium ${
               mediaMsg.type === 'ok'
-                ? 'text-emerald-700 dark:text-emerald-400'
+                ? 'text-[#059669] dark:text-[#00D492]'
                 : 'text-rose-600 dark:text-rose-400'
             }`}
           >
@@ -198,7 +198,7 @@ export function MediaStudioPanel({
         <div className="space-y-4">
           {/* Vault Asset Picker List */}
           <div className="space-y-1.5">
-            <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+            <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
               Uploaded Assets ({vaultRecords.length})
             </div>
             <div className="space-y-1.5 max-h-[168px] overflow-y-auto pr-0.5">
@@ -259,13 +259,13 @@ export function MediaStudioPanel({
           {selectedRecord && (
             <div className="rounded-xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-3.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                   Crop, Frame &amp; Place
                 </span>
                 <button
                   type="button"
                   onClick={() => updateCrop(DEFAULT_CROP)}
-                  className="text-[10.5px] font-semibold text-[#6366F1] dark:text-[#A5B4FC] hover:underline cursor-pointer"
+                  className="text-[10.5px] font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline cursor-pointer"
                 >
                   Reset Crop
                 </button>
@@ -285,7 +285,7 @@ export function MediaStudioPanel({
               {/* Zoom & Pan Sliders */}
               <div className="space-y-2.5">
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[10.5px] text-[#57606A] dark:text-[#8B949E]">
+                  <div className="flex justify-between text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
                     <span>Zoom</span>
                     <span className="font-mono">{activeCrop.zoom.toFixed(2)}×</span>
                   </div>
@@ -303,7 +303,7 @@ export function MediaStudioPanel({
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[10.5px] text-[#57606A] dark:text-[#8B949E]">
+                    <div className="flex justify-between text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
                       <span>Pan X</span>
                       <span className="font-mono">{activeCrop.panX}%</span>
                     </div>
@@ -319,7 +319,7 @@ export function MediaStudioPanel({
                     />
                   </div>
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[10.5px] text-[#57606A] dark:text-[#8B949E]">
+                    <div className="flex justify-between text-[10.5px] text-[#656D76] dark:text-[#8B949E]">
                       <span>Pan Y</span>
                       <span className="font-mono">{activeCrop.panY}%</span>
                     </div>
@@ -339,7 +339,7 @@ export function MediaStudioPanel({
 
               {/* Aspect Ratio Presets */}
               <div className="space-y-1.5">
-                <span className="block text-[10.5px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                <span className="block text-[10.5px] font-semibold text-[#656D76] dark:text-[#8B949E]">
                   Aspect Ratio
                 </span>
                 <div className="grid grid-cols-5 gap-1">
@@ -351,7 +351,7 @@ export function MediaStudioPanel({
                       className={`py-1 rounded-lg text-[10.5px] font-semibold border transition cursor-pointer ${
                         activeCrop.aspect === opt.id
                           ? 'bg-[#6366F1] border-[#6366F1] text-white'
-                          : 'border-[#D0D7DE] dark:border-[#30363D] text-[#57606A] dark:text-[#8B949E] hover:border-[#6366F1]/50'
+                          : 'border-[#D0D7DE] dark:border-[#30363D] text-[#656D76] dark:text-[#8B949E] hover:border-[#6366F1]/50'
                       }`}
                     >
                       {opt.label}
@@ -362,7 +362,7 @@ export function MediaStudioPanel({
 
               {/* Frame Style Presets */}
               <div className="space-y-1.5">
-                <span className="block text-[10.5px] font-semibold text-[#57606A] dark:text-[#8B949E]">
+                <span className="block text-[10.5px] font-semibold text-[#656D76] dark:text-[#8B949E]">
                   Frame Style
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -376,7 +376,7 @@ export function MediaStudioPanel({
                       className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold border transition cursor-pointer ${
                         activeFrame === opt.id
                           ? 'bg-[#6366F1] border-[#6366F1] text-white'
-                          : 'border-[#D0D7DE] dark:border-[#30363D] text-[#57606A] dark:text-[#8B949E] hover:border-[#6366F1]/50'
+                          : 'border-[#D0D7DE] dark:border-[#30363D] text-[#656D76] dark:text-[#8B949E] hover:border-[#6366F1]/50'
                       }`}
                     >
                       {opt.label}
@@ -389,7 +389,7 @@ export function MediaStudioPanel({
               <div className="space-y-1">
                 <label
                   htmlFor="media-alt-input"
-                  className="block text-[10.5px] font-semibold text-[#57606A] dark:text-[#8B949E]"
+                  className="block text-[10.5px] font-semibold text-[#656D76] dark:text-[#8B949E]"
                 >
                   Caption / Alt Text
                 </label>
@@ -407,7 +407,7 @@ export function MediaStudioPanel({
 
               {/* Placement Controls */}
               <div className="pt-2 border-t border-[#D0D7DE] dark:border-[#30363D] space-y-2.5">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                   Hero Portrait / GIF Slot
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -446,7 +446,7 @@ export function MediaStudioPanel({
                   <div className="space-y-1.5 pt-1">
                     <label
                       htmlFor="pair-section-select"
-                      className="block text-[10.5px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]"
+                      className="block text-[10.5px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]"
                     >
                       Pair Beside Section
                     </label>
