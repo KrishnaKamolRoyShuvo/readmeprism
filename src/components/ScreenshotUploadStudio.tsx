@@ -98,7 +98,7 @@ export default function ScreenshotUploadStudio() {
   return (
     <div
       id="screenshot-uploader"
-      className="max-w-3xl mx-auto rounded-3xl liquid-glass p-6 sm:p-8 space-y-6 text-left"
+      className="w-full max-w-3xl mx-auto rounded-3xl liquid-glass rp-panel-pad space-y-6 text-left"
     >
       {/* Drop Zone */}
       <div
@@ -108,7 +108,7 @@ export default function ScreenshotUploadStudio() {
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
-        className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition ${
+        className={`rounded-2xl border-2 border-dashed rp-panel-pad text-center transition ${
           dragging
             ? 'border-[#6366F1] bg-[#6366F1]/10'
             : 'border-black/15 dark:border-white/15 bg-white/35 dark:bg-black/20'
