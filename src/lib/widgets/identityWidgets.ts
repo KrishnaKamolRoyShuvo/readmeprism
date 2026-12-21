@@ -1334,11 +1334,12 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
       .map((r, i) => {
         const y = 62 + i * 31;
         if (statusVariant === 'terminal-htop') {
-          const barW = Math.max(60, Math.round((width - padX * 2) * 0.34));
+          const barW = Math.max(52, Math.round((width - padX * 2) * 0.24));
           const barX = width - padX - barW;
+          const valMax = Math.max(20, Math.floor((barX - padX - 60) / 6.2));
           return `
         <text x="${padX}" y="${y}" fill="${r.c}" font-family="${fonts.mono}" font-size="11" font-weight="700">${r.k.padEnd(6, ' ')}</text>
-        <text x="${padX + 54}" y="${y}" fill="${palette.text}" font-family="${fonts.mono}" font-size="11">${escapeXml(truncateText(r.v, Math.max(12, Math.floor((barX - padX - 64) / 6.8))))}</text>
+        <text x="${padX + 52}" y="${y}" fill="${palette.text}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(r.v, valMax))}</text>
         <rect x="${barX}" y="${y - 9}" width="${barW}" height="9" rx="3" fill="${palette.canvasBg}" stroke="${palette.border}"/>
         <rect x="${barX + 1}" y="${y - 8}" width="${Math.round((barW - 2) * r.pct)}" height="7" rx="2" fill="${r.c}"/>`;
         }
@@ -1428,8 +1429,9 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
   }
 
   // Compact / Half / Narrow card — evenly distributes all 4 tiles across the equalized row height
-  const height = Math.max(220, Math.round(ctx.targetHeight ?? 220));
-  const maxChars = Math.max(20, Math.floor((width - padX * 2 - 22) / 7.0));
+  const narrowPadX = 24;
+  const height = Math.max(248, Math.round(ctx.targetHeight ?? 248));
+  const maxChars = Math.max(22, Math.floor((width - narrowPadX * 2 - 32) / 6.8));
   const rows = [
     { k: 'STATUS', v: status, color: palette.accent },
     { k: 'FOCUS', v: focus, color: palette.primary },
@@ -1437,31 +1439,31 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     { k: distinctBaseKey, v: distinctBaseLabel, color: palette.muted },
   ];
 
-  const listTop = 60;
-  const listBottom = height - 14;
-  const slotGap = 7;
+  const listTop = 62;
+  const listBottom = height - 20;
+  const slotGap = 9;
   const tileH = Math.max(
-    30,
+    34,
     Math.floor((listBottom - listTop - slotGap * (rows.length - 1)) / rows.length)
   );
 
   const rowsSvg = rows
     .map((r, idx) => {
       const y = listTop + idx * (tileH + slotGap);
-      const labelY = y + Math.round(tileH * 0.38);
-      const valueY = y + Math.round(tileH * 0.8);
+      const labelY = y + Math.round(tileH * 0.37);
+      const valueY = y + Math.round(tileH * 0.77);
       return `
-  <rect x="${padX}" y="${y}" width="${width - padX * 2}" height="${tileH}" rx="8" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
-  <text x="${padX + 12}" y="${labelY}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="9.5" font-weight="700" letter-spacing="0.8">${r.k}</text>
-  <text x="${padX + 12}" y="${valueY}" fill="${r.color}" font-family="${fonts.body}" font-size="${scaledFont(12, doc.typography)}" font-weight="600"${spacingAttrs}>${escapeXml(truncateText(r.v, maxChars))}</text>`;
+  <rect x="${narrowPadX}" y="${y}" width="${width - narrowPadX * 2}" height="${tileH}" rx="8" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
+  <text x="${narrowPadX + 16}" y="${labelY}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="9.5" font-weight="700" letter-spacing="0.8">${r.k}</text>
+  <text x="${narrowPadX + 16}" y="${valueY}" fill="${r.color}" font-family="${fonts.body}" font-size="${scaledFont(12, doc.typography)}" font-weight="600"${spacingAttrs}>${escapeXml(truncateText(r.v, maxChars))}</text>`;
     })
     .join('');
 
   const body = `
-  <circle class="${uid}-ring" cx="${padX + 7}" cy="32" r="4.5" fill="${palette.accent}"/>
-  <circle cx="${padX + 7}" cy="32" r="4" fill="${palette.accent}"/>
-  <text x="${padX + 22}" y="37" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14.5, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
-  <line x1="${padX}" y1="50" x2="${width - padX}" y2="50" stroke="${palette.border}"/>
+  <circle class="${uid}-ring" cx="${narrowPadX + 7}" cy="32" r="4.5" fill="${palette.accent}"/>
+  <circle cx="${narrowPadX + 7}" cy="32" r="4" fill="${palette.accent}"/>
+  <text x="${narrowPadX + 22}" y="37" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14.5, doc.typography)}" font-weight="700">${escapeXml(heading)}</text>
+  <line x1="${narrowPadX}" y1="50" x2="${width - narrowPadX}" y2="50" stroke="${palette.border}"/>
   ${rowsSvg}`;
 
   return {
@@ -1634,10 +1636,11 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
   /* --- Variant: marquee-ticker (Scrolling high-contrast ribbon ticker) --- */
   if (variant === 'marquee-ticker') {
     const height = 74;
-    const itemsLine = (profile.skills.slice(0, 6).join('  ✦  ') || 'TypeScript  ✦  React  ✦  Node.js') + `  ✦  ${truncateText(message, 40)}`;
+    const cx = Math.round(width / 2);
+    const itemsLine = (profile.skills.slice(0, 6).join('  ✦  ') || 'TypeScript  ✦  React  ✦  Node.js') + `  ✦  ${truncateText(message, 36)}`;
     const body = `
     <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.primary}"/>
-    <text x="24" y="43" fill="${pickReadableInk(palette.primary)}" font-family="${fonts.mono}" font-size="14" font-weight="800" letter-spacing="1.2">${escapeXml(itemsLine)}${doc.animation.enabled ? `<animate attributeName="x" values="24;-220;24" dur="14s" repeatCount="indefinite"/>` : ''}</text>`;
+    <text x="${cx}" y="42" text-anchor="middle" fill="${pickReadableInk(palette.primary)}" font-family="${fonts.mono}" font-size="13.5" font-weight="800" letter-spacing="1.0">${escapeXml(itemsLine)}${doc.animation.enabled ? `<animate attributeName="x" values="${cx - 48};${cx + 48};${cx - 48}" dur="12s" repeatCount="indefinite"/>` : ''}</text>`;
     return {
       kind: 'svg',
       altText: 'Skills & Message Ticker',

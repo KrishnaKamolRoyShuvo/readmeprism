@@ -63,8 +63,9 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
     const cols = width >= 660 ? 5 : 3;
     const tileRows = cols === 5 ? 1 : 2;
     const gap = 12;
+    const cardH = tileRows === 2 ? Math.max(height, 232) : height;
     const tileW = (width - padX * 2 - gap * (cols - 1)) / cols;
-    const tileH = tileRows === 1 ? height - 86 : Math.floor((height - 96) / 2);
+    const tileH = tileRows === 1 ? cardH - 86 : Math.floor((cardH - 84 - gap) / 2);
     const tileColors = [palette.primary, palette.accent, '#10B981', '#F59E0B', '#A855F7'];
 
     const tiles = rows.slice(0, 5).map((r, idx) => {
@@ -80,7 +81,7 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
             <animate attributeName="stroke-opacity" values="0.28;0.75;0.28" dur="${(3 + idx * 0.4).toFixed(1)}s" repeatCount="indefinite" />
           </rect>
           <rect x="${(x + 12).toFixed(1)}" y="${y + 1}" width="${Math.max(24, tileW - 24).toFixed(1)}" height="3" rx="1.5" fill="${colAccent}" />
-          <text x="${(x + 14).toFixed(1)}" y="${y + 24}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(10, doc.typography)}" font-weight="700" letter-spacing="0.08em">${escapeXml(r.short)}</text>
+          <text x="${(x + 14).toFixed(1)}" y="${y + 22}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(10, doc.typography)}" font-weight="700" letter-spacing="0.08em">${escapeXml(r.short)}</text>
           <text x="${(x + 14).toFixed(1)}" y="${y + (tileRows === 1 ? 66 : 50)}" fill="${palette.text}" font-family="${fonts.display}" font-size="${valSize}" font-weight="800"${sp}>${escapeXml(truncateText(r.val, 14))}</text>
           <circle cx="${(x + tileW - 14).toFixed(1)}" cy="${y + 20}" r="3.5" fill="${colAccent}">
             <animate attributeName="opacity" values="0.35;1;0.35" dur="${(2.2 + idx * 0.35).toFixed(1)}s" repeatCount="indefinite" />
@@ -99,7 +100,7 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
       svg: wrapAnimatedSvgCard({
         uid,
         width,
-        height,
+        height: cardH,
         targetHeight: ctx.targetHeight,
         ariaLabel: `${title} breathing tiles`,
         palette,
@@ -115,12 +116,13 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
 
   if (variant === 'rpg-bars') {
     const padX = 24;
+    const rpgH = Math.max(height, 224);
     const barW = Math.max(80, width - padX * 2 - 180);
     const levelNum = Math.max(1, Math.round(fillRatio * 99));
     const statLabels = ['CONTRIBS', 'COMMITS', 'PR / ISS', 'REPOS', 'STARS'];
 
     const barsSvg = rows.map((r, i) => {
-      const y = 72 + i * 32;
+      const y = 68 + i * 30;
       const fillW = Math.max(14, Math.round(barW * Math.max(0.14, r.ratio)));
       const barCol = i % 2 === 0 ? palette.primary : palette.accent;
       return `
@@ -146,7 +148,7 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
       svg: wrapAnimatedSvgCard({
         uid,
         width,
-        height,
+        height: rpgH,
         targetHeight: ctx.targetHeight,
         ariaLabel: `${title} RPG attribute bars`,
         palette,

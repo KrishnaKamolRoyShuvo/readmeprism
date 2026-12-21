@@ -615,8 +615,8 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         return `
           <text x="${padX}" y="${y + 4}" fill="${palette.primary}" font-family="${fonts.display}" font-size="20" font-weight="800" opacity="0.85">${num}</text>
           <text x="${padX + 40}" y="${y - 2}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(p.name, 30))}</text>
-          <text x="${padX + 40}" y="${y + 16}" fill="${palette.muted}" font-family="${fonts.body}" font-size="11.5">${escapeXml(truncateText(p.description || 'Engineering case study', Math.floor((width - 200) / 6.5)))}</text>
-          <text x="${width - padX}" y="${y + 2}" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(truncateText(String(badge), 16))}</text>
+          <text x="${padX + 40}" y="${y + 16}" fill="${palette.muted}" font-family="${fonts.body}" font-size="11.5">${escapeXml(truncateText(p.description || 'Engineering case study', Math.max(24, Math.floor((width - 255) / 6.5))))}</text>
+          <text x="${width - padX}" y="${y + 2}" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(truncateText(String(badge), 28))}</text>
           ${idx < projects.length - 1 ? `<line x1="${padX}" y1="${y + 28}" x2="${width - padX}" y2="${y + 28}" stroke="${palette.border}" />` : ''}
         `;
       })
@@ -920,7 +920,7 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
 
   /* --- Variant: resume-ledger (Two-column typographic period + role ledger) --- */
   if (variant === 'resume-ledger') {
-    const splitX = padX + 108;
+    const splitX = padX + 158;
     const rowsLedger = laidOut
       .map((m) => {
         const detailsMarkup = m.detailLines
@@ -930,8 +930,8 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
           )
           .join('');
         return `
-          <text x="${padX}" y="${m.y}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700">${escapeXml(truncateText(m.period, 15))}</text>
-          <text x="${splitX + 18}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(m.titleLine, 36))}</text>
+          <text x="${padX}" y="${m.y}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(truncateText(m.period, 24))}</text>
+          <text x="${splitX + 18}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(m.titleLine, 40))}</text>
           ${detailsMarkup}
         `;
       })
