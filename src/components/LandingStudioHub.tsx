@@ -163,19 +163,19 @@ export default function LandingStudioHub() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-20 sm:space-y-28">
+    <div className="rp-page-stack w-full">
       {/* ==================== STAGE 1: CLEAN MINIMAL HERO ==================== */}
-      <section id="builder" className="text-center pt-6 sm:pt-12 pb-2 scroll-mt-28">
+      <section id="builder" className="text-center pt-4 sm:pt-8 scroll-mt-28">
         <div className="liquid-glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-[#00D492]">
           <span>Free · Local-First · No Sign-Up · Self-Hosted SVGs</span>
         </div>
 
-        <h1 className="mt-7 sm:mt-9 max-w-2xl mx-auto text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] leading-[1.12]">
+        <h1 className="mt-6 max-w-2xl mx-auto text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] leading-[1.12]">
           Make your GitHub profile <span className="text-[#776BBD]">README</span> in minutes.
         </h1>
 
         {/* Clean Liquid Glass Entry Dock */}
-        <div className="mt-12 sm:mt-16 max-w-2xl mx-auto rounded-3xl liquid-glass p-5 sm:p-6 space-y-4 text-left">
+        <div className="mt-10 sm:mt-12 max-w-2xl mx-auto rounded-3xl liquid-glass rp-panel-pad space-y-4 text-left">
           <form onSubmit={handleGitHubSubmit} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <input
@@ -296,7 +296,7 @@ export default function LandingStudioHub() {
       </section>
 
       {/* ==================== STAGE 2: 3D COVERFLOW CAROUSEL ==================== */}
-      <section className="space-y-8">
+      <section className="space-y-6 sm:space-y-8">
         <div className="text-center space-y-2">
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3]">
             Explore Designs
@@ -314,7 +314,7 @@ export default function LandingStudioHub() {
           onCustomize={(tpl) => openTemplateRoute(tpl, 'customize')}
         />
 
-        <div className="text-center pt-3">
+        <div className="text-center pt-2">
           <a
             href={studioUrl('templates')}
             className="liquid-glass-pill inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition"
@@ -326,8 +326,8 @@ export default function LandingStudioHub() {
       </section>
 
       {/* ==================== STAGE 3: FOUR PLAIN HIGHLIGHTS ==================== */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-        <article className="liquid-glass glow-card rounded-2xl p-6 sm:p-7 space-y-3 flex flex-col">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rp-grid-gap">
+        <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
           <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Self-Hosted SVGs
@@ -337,7 +337,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="liquid-glass glow-card rounded-2xl p-6 sm:p-7 space-y-3 flex flex-col">
+        <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
           <FileText className="w-5 h-5 text-[#6366F1] dark:text-[#A5B4FC]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Local CV Merge
@@ -347,7 +347,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="liquid-glass glow-card rounded-2xl p-6 sm:p-7 space-y-3 flex flex-col">
+        <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
           <ScanLine className="w-5 h-5 text-sky-600 dark:text-sky-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Screenshot to README
@@ -364,7 +364,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="liquid-glass glow-card rounded-2xl p-6 sm:p-7 space-y-3 flex flex-col">
+        <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
           <RefreshCw className="w-5 h-5 text-amber-600 dark:text-amber-400" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Auto-Refresh Action

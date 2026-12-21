@@ -92,13 +92,14 @@ const homeSchemas = [
 ---
 
 <Layout jsonLd={homeSchemas}>
-  <LandingStudioHub client:load />
+  <div class="rp-page-stack">
+    <LandingStudioHub client:load />
 
-  <!-- SEO FAQ Accordion -->
-  <section
-    aria-labelledby="faq-heading"
-    class="max-w-7xl mx-auto mt-20 sm:mt-28 space-y-10"
-  >
+    <!-- SEO FAQ Accordion -->
+    <section
+      aria-labelledby="faq-heading"
+      class="space-y-8"
+    >
     <div class="text-center space-y-2">
       <span class="text-[11px] font-bold uppercase tracking-wider text-[#6366F1] dark:text-[#A5B4FC]">
         FAQ
@@ -111,9 +112,9 @@ const homeSchemas = [
       </h2>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-2 rp-grid-gap items-start">
       {faqs.map((item) => (
-        <details class="group rounded-2xl liquid-glass px-6 py-5">
+        <details class="group rounded-2xl liquid-glass rp-card-pad">
           <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-bold text-sm text-[#1F2328] dark:text-[#E6EDF3]">
             <span>{item.q}</span>
             <span class="text-[#6366F1] font-mono text-base transition-transform group-open:rotate-45 shrink-0">
@@ -148,4 +149,5 @@ const homeSchemas = [
       </a>
     </div>
   </section>
+  </div>
 </Layout>
