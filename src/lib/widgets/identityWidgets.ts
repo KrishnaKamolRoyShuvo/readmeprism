@@ -793,31 +793,45 @@ export function renderSocialsWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
 
   if (widget.variant === 'glow-dock') {
     const dockItems = items.slice(0, 4);
-    const padX = 18;
+    const padX = 20;
     const gap = 12;
-    const pillW = Math.floor((ctx.width - padX * 2 - gap * (dockItems.length - 1)) / Math.max(1, dockItems.length));
-    const height = 74;
+    const isNarrowDock = ctx.width < 560;
+    const cols = isNarrowDock ? Math.min(2, dockItems.length) : Math.max(1, dockItems.length);
+    const rows = Math.ceil(dockItems.length / cols);
+    const pillH = isNarrowDock ? 42 : 44;
+    const maxPillW = Math.floor((ctx.width - padX * 2 - gap * (cols - 1)) / cols);
+    const pillW = isNarrowDock ? maxPillW : Math.min(182, maxPillW);
+    const totalRowW = cols * pillW + (cols - 1) * gap;
+    const startX = Math.round((ctx.width - totalRowW) / 2);
+    const height = isNarrowDock ? 18 + rows * pillH + (rows - 1) * gap + 18 : 74;
+    const startY = Math.round((height - (rows * pillH + (rows - 1) * gap)) / 2);
     const dockColors = [palette.primary, palette.accent, '#FB7185', '#34D399'];
+    const fontFam =
+      doc.typography.fontId === 'developer-mono'
+        ? "'JetBrains Mono', monospace"
+        : 'Inter, Segoe UI, sans-serif';
     const pillsSvg = dockItems
       .map((item, idx) => {
-        const x = padX + idx * (pillW + gap);
+        const col = idx % cols;
+        const rw = Math.floor(idx / cols);
+        const x = startX + col * (pillW + gap);
+        const y = startY + rw * (pillH + gap);
         const c = dockColors[idx % dockColors.length];
+        const label = truncateText(item.label, Math.max(8, Math.floor((pillW - 36) / 7.4)));
+        const estContentW = 14 + label.length * 7.4;
+        const dotX = Math.round(x + Math.max(16, (pillW - estContentW) / 2 + 4));
+        const textX = dotX + 12;
+        const cy = y + Math.round(pillH / 2);
         return `
-      <rect x="${x}" y="15" width="${pillW}" height="44" rx="22" fill="${palette.canvasBg}" stroke="${c}" stroke-opacity="0.72" stroke-width="1.4"/>
-      <circle cx="${x + 22}" cy="37" r="6" fill="${c}" fill-opacity="0.88"/>
-      <text x="${x + 36}" y="42" fill="${palette.text}" font-family="${ctx.doc.typography.fontId === 'developer-mono' ? "'JetBrains Mono', monospace" : 'Inter, Segoe UI, sans-serif'}" font-size="13" font-weight="700">${escapeXml(truncateText(item.label, Math.max(8, Math.floor((pillW - 44) / 8))))}</text>`;
+      <rect x="${x}" y="${y}" width="${pillW}" height="${pillH}" rx="${Math.round(pillH / 2)}" fill="${palette.canvasBg}" stroke="${c}" stroke-opacity="0.72" stroke-width="1.4"/>
+      <circle cx="${dotX}" cy="${cy}" r="5" fill="${c}" fill-opacity="0.9"/>
+      <text x="${textX}" y="${cy + 4.5}" fill="${palette.text}" font-family="${fontFam}" font-size="12.5" font-weight="700">${escapeXml(label)}</text>`;
       })
       .join('');
-    const footerMd = dockItems
-      .map((item) => {
-        const safe = sanitizeHref(item.href, { allowMailto: true });
-        return safe ? `<a href="${escapeXml(safe)}" target="_blank" rel="noopener noreferrer"><strong>${escapeXml(item.label)}</strong></a>` : escapeXml(item.label);
-      })
-      .join(' &nbsp;·&nbsp; ');
     return {
       kind: 'svg',
       altText: 'Social Action Dock',
-      footerMarkdown: `<p align="${alignAttr}">${footerMd}</p>`,
+      href: sanitizeHref(dockItems[0]?.href, { allowMailto: true }) || undefined,
       svg: wrapAnimatedSvgCard({
         uid: ctx.uid,
         width: ctx.width,
