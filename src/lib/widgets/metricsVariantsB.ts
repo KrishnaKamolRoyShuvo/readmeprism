@@ -140,6 +140,13 @@ export function renderContribGraphVariant(input: GraphVariantContext): WidgetRen
     const count = Math.min(20, pts.length);
     const slice = pts.slice(-count);
     const slotW = chartW / count;
+    const cycleDur = 8;
+    const candleCss = doc.animation.enabled
+      ? `@keyframes ${uid}-candle-in { 0% { opacity: 0; transform: scaleY(0.15); } 10%,78% { opacity: 1; transform: scaleY(1); } 90%,100% { opacity: 0.12; transform: scaleY(0.4); } } .${uid}-candle { transform-box: fill-box; transform-origin: center bottom; animation: ${uid}-candle-in ${cycleDur}s ease-out infinite; } @keyframes ${uid}-bid-pulse { 0%,100% { opacity: 0.45; } 50% { opacity: 1; } } .${uid}-bid-dot { animation: ${uid}-bid-pulse 1.4s ease-in-out infinite; }`
+      : '';
+    const lastVal = slice[slice.length - 1] ?? 0;
+    const lastCloseY = baseLine - (lastVal / peak) * chartH * 0.85;
+    const lastCx = padX + (slice.length - 1) * slotW + slotW / 2;
     const candles = slice.map((val, i) => {
       const prev = i > 0 ? slice[i - 1] : val;
       const isUp = val >= prev;
@@ -152,10 +159,12 @@ export function renderContribGraphVariant(input: GraphVariantContext): WidgetRen
       const wickBot = Math.min(baseLine, bodyTop + bodyH + 10);
       const cx = padX + i * slotW + slotW / 2;
       const bodyW = Math.min(12, Math.max(5, slotW * 0.52));
+      const delay = (i * 0.28).toFixed(2);
       return `
-        <line x1="${cx.toFixed(1)}" y1="${wickTop.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${wickBot.toFixed(1)}" stroke="${col}" stroke-width="1.6" />
-        <rect x="${(cx - bodyW / 2).toFixed(1)}" y="${bodyTop.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bodyH.toFixed(1)}" rx="1.5" fill="${col}" fill-opacity="0.9" />
-      `;
+        <g class="${uid}-candle" style="animation-delay:${delay}s">
+          <line x1="${cx.toFixed(1)}" y1="${wickTop.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${wickBot.toFixed(1)}" stroke="${col}" stroke-width="1.6" />
+          <rect x="${(cx - bodyW / 2).toFixed(1)}" y="${bodyTop.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bodyH.toFixed(1)}" rx="1.5" fill="${col}" fill-opacity="0.92" />
+        </g>`;
     }).join('');
 
     const body = `
@@ -164,6 +173,8 @@ export function renderContribGraphVariant(input: GraphVariantContext): WidgetRen
       <line x1="${padX}" y1="${topY + chartH * 0.5}" x2="${width - padX}" y2="${topY + chartH * 0.5}" stroke="${palette.border}" stroke-dasharray="4 4" />
       <line x1="${padX}" y1="${baseLine}" x2="${width - padX}" y2="${baseLine}" stroke="${palette.border}" />
       ${candles}
+      <line x1="${padX}" y1="${lastCloseY.toFixed(1)}" x2="${width - padX}" y2="${lastCloseY.toFixed(1)}" stroke="#10B981" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="3 3" />
+      <circle class="${uid}-bid-dot" cx="${lastCx.toFixed(1)}" cy="${lastCloseY.toFixed(1)}" r="3.5" fill="#10B981" />
     `;
     return {
       kind: 'svg',
@@ -178,6 +189,7 @@ export function renderContribGraphVariant(input: GraphVariantContext): WidgetRen
         animation: doc.animation,
         surfaceMode,
         chrome: doc.cardChrome,
+        extraStyles: candleCss,
         body,
       }),
       altText: `Commit Velocity Tape (${totalRecent})`,
