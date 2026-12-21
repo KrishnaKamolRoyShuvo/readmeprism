@@ -125,6 +125,7 @@ const WIDGET_VARIANTS: Record<WidgetType, Array<{ id: string; label: string }>> 
     { id: 'blueprint-schematic', label: 'CAD Blueprint Sheet' },
     { id: 'ascii-wordmark', label: 'ASCII Matrix Wordmark' },
     { id: 'vinyl-gatefold', label: 'Vinyl LP Gatefold' },
+    { id: 'ai-prompt-console', label: 'AI Prompt Console' },
   ],
   socials: [
     { id: 'shields-for-the-badge', label: 'For-The-Badge Shields' },

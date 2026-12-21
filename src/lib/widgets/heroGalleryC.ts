@@ -313,5 +313,92 @@ export function renderHeroGalleryC(
     };
   }
 
+  /* --- 19. ai-prompt-console (Claude / ChatGPT-inspired split chat + Artifact preview) --- */
+  if (variant === 'ai-prompt-console') {
+    const height = 240;
+    const slot = s.makeHeroSlot(height, 0);
+    const hasSidePanel = !s.hasHeroMedia && width >= 660;
+    const artX = Math.round(width * 0.68);
+    const artW = width - artX - 24;
+    const leftW = hasSidePanel ? artX - 48 : s.textAreaW;
+    const tx = s.hasHeroMedia && s.mediaPos === 'left' ? s.textAreaLeft : 28;
+    const promptLine = `Summarize ${s.firstName}'s engineering profile`;
+    const roleShort = truncateText(s.tagline, Math.max(28, Math.floor((leftW - 24) / 6.8)));
+    const metaShort = truncateText(s.metaLine || `@${s.handle}`, Math.max(30, Math.floor((leftW - 24) / 6.2)));
+    const skillsLine = profile.skills.slice(0, 4).join(' · ') || 'Full-Stack · TypeScript';
+    const contribCount = profile.contributions?.totalContributions ?? profile.publicRepos * 14;
+
+    const streamCss = doc.animation.enabled
+      ? `@keyframes ${uid}-ai-line { 0%,8% { opacity: 0; transform: translateY(4px); } 18%,86% { opacity: 1; transform: translateY(0); } 96%,100% { opacity: 0.15; transform: translateY(0); } }
+         .${uid}-ai-l1 { animation: ${uid}-ai-line 7.2s ease-out infinite; }
+         .${uid}-ai-l2 { animation: ${uid}-ai-line 7.2s ease-out infinite 0.6s; }
+         .${uid}-ai-l3 { animation: ${uid}-ai-line 7.2s ease-out infinite 1.2s; }
+         @keyframes ${uid}-ai-cur { 0%,48% { opacity: 1; } 50%,100% { opacity: 0; } }
+         .${uid}-ai-cur { animation: ${uid}-ai-cur 1s steps(1,end) infinite; }`
+      : '';
+
+    const artifactCard = hasSidePanel
+      ? `
+      <rect x="${artX}" y="22" width="${artW}" height="${height - 44}" rx="12" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.2"/>
+      <rect x="${artX + 12}" y="34" width="10" height="10" rx="5" fill="${palette.primary}"/>
+      <text x="${artX + 28}" y="43" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="10" font-weight="700">ARTIFACT · LIVE</text>
+      <line x1="${artX + 12}" y1="54" x2="${artX + artW - 12}" y2="54" stroke="${palette.border}"/>
+      <text x="${artX + 14}" y="76" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">REPOSITORIES</text>
+      <text x="${artX + 14}" y="98" fill="${palette.text}" font-family="${s.fonts.display}" font-size="22" font-weight="800">${profile.publicRepos}</text>
+      <text x="${artX + Math.round(artW * 0.52)}" y="76" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">CONTRIBUTIONS</text>
+      <text x="${artX + Math.round(artW * 0.52)}" y="98" fill="${palette.accent}" font-family="${s.fonts.display}" font-size="22" font-weight="800">${contribCount}</text>
+      <text x="${artX + 14}" y="128" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">TOKEN STREAM</text>
+      ${[0.86, 0.64, 0.92, 0.52]
+        .map((pct, i) => {
+          const by = 140 + i * 16;
+          const bw = Math.round((artW - 28) * pct);
+          const col = i % 2 === 0 ? palette.primary : palette.accent;
+          return `<rect x="${artX + 14}" y="${by}" width="${artW - 28}" height="7" rx="3.5" fill="${palette.cardBg}"/>
+      <rect x="${artX + 14}" y="${by}" width="${bw}" height="7" rx="3.5" fill="${col}" fill-opacity="0.85">${doc.animation.enabled ? `<animate attributeName="width" values="${Math.round(bw * 0.65)};${bw};${Math.round(bw * 0.78)};${bw}" dur="${(2.6 + i * 0.45).toFixed(2)}s" repeatCount="indefinite"/>` : ''}</rect>`;
+        })
+        .join('')}`
+      : '';
+
+    const promptW = Math.min(leftW - 6, Math.max(220, promptLine.length * 6.9 + 30));
+    const body = `
+    <rect x="${tx}" y="20" width="166" height="22" rx="11" fill="${palette.primary}" fill-opacity="0.16" stroke="${palette.primary}" stroke-opacity="0.45"/>
+    <circle cx="${tx + 12}" cy="31" r="3.5" fill="${palette.primary}">
+      ${doc.animation.enabled ? `<animate attributeName="opacity" values="0.4;1;0.4" dur="1.8s" repeatCount="indefinite"/>` : ''}
+    </circle>
+    <text x="${tx + 22}" y="34.5" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="800">PRISM-4.5 · @${escapeXml(truncateText(s.handle.toUpperCase(), 12))}</text>
+
+    <rect x="${tx}" y="54" width="${promptW}" height="30" rx="10" fill="${palette.canvasBg}" stroke="${palette.border}"/>
+    <text x="${tx + 14}" y="73" fill="${palette.muted}" font-family="${s.fonts.body}" font-size="12" font-weight="600">&ldquo;${escapeXml(promptLine)}&rdquo;</text>
+
+    <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="122" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(hasSidePanel ? 29 : 27, doc.typography), leftW, doc.typography.fontId, 13)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
+    <text class="${uid}-ai-l1" x="${tx}" y="152" fill="${palette.primary}" font-family="${s.fonts.body}" font-size="13.5" font-weight="700">${escapeXml(roleShort)}</text>
+    <text class="${uid}-ai-l2" x="${tx}" y="178" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(metaShort)}</text>
+    <text class="${uid}-ai-l3" x="${tx}" y="204" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="11" font-weight="700">✦ ${escapeXml(truncateText(skillsLine, Math.max(24, Math.floor(leftW / 6.6))))}</text>
+    <rect class="${uid}-ai-cur" x="${tx + 2}" y="213" width="7" height="12" rx="1.5" fill="${palette.primary}"/>
+    ${artifactCard}
+    ${slot.markup}`;
+
+    return {
+      kind: 'svg',
+      altText: `${s.displayName} AI Prompt Console Hero`,
+      usedMediaIds: s.usedHeroMediaIds,
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: `${s.displayName} — AI Prompt Console`,
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        extraDefs: slot.defs,
+        extraStyles: streamCss,
+        body,
+      }),
+    };
+  }
+
   return null;
 }
