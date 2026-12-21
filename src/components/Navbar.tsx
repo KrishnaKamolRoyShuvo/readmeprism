@@ -191,7 +191,7 @@ export default function Navbar({ base }: NavbarProps) {
             href="https://github.com/KrishnaKamolRoyShuvo/readmeprism"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold text-white dark:text-[#0D1117] bg-[#6366F1] dark:bg-[#818CF8] hover:opacity-90 transition-opacity shrink-0"
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold text-white bg-[#6366F1] hover:bg-[#4F46E5] transition-colors shrink-0"
           >
             <GitHubIcon className="w-3.5 h-3.5" />
             <span>GitHub</span>
