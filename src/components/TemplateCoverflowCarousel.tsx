@@ -616,7 +616,7 @@ export default function TemplateCoverflowCarousel({
 
                 {/* Bottom Overlay Copy + Actions */}
                 <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-left z-10 space-y-1">
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#7FD3FF]">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#818CF8]">
                     {categoryLabel}
                   </span>
                   <h3 className="text-lg sm:text-[21px] font-extrabold leading-[1.15] text-white">
