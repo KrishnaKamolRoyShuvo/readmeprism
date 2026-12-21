@@ -236,24 +236,25 @@ export function buildSvgEffectsBundle(options: {
   } else if (animation.backgroundEffect === 'liquid-glass') {
     defs.push(
       `<linearGradient id="${uid}-glass-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${surfaceMode === 'dark' ? '0.11' : '0.45'}"/>
-        <stop offset="45%" stop-color="${palette.primary}" stop-opacity="0.06"/>
-        <stop offset="100%" stop-color="${stopB}" stop-opacity="${surfaceMode === 'dark' ? '0.09' : '0.05'}"/>
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${surfaceMode === 'dark' ? '0.07' : '0.32'}"/>
+        <stop offset="50%" stop-color="${palette.primary}" stop-opacity="0.03"/>
+        <stop offset="100%" stop-color="${stopB}" stop-opacity="${surfaceMode === 'dark' ? '0.06' : '0.04'}"/>
       </linearGradient>`,
-      `<filter id="${uid}-caustic" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="2" seed="7" result="n"/>
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+      `<filter id="${uid}-caustic" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="24"/>
       </filter>`
     );
     if (enabled) {
       cssRules.push(
-        `@keyframes ${uid}-glint { 0%,100% { transform: translateX(-16px); opacity: 0.72; } 50% { transform: translateX(16px); opacity: 1; } }`,
-        `.${uid}-glass-glint { animation: ${uid}-glint ${sec(7.5, speed)} ease-in-out infinite; }`
+        `@keyframes ${uid}-glint { 0%,100% { transform: translate(0px, 0px); opacity: 0.72; } 50% { transform: translate(12px, -8px); opacity: 1; } }`,
+        `.${uid}-glass-glint { animation: ${uid}-glint ${sec(9.5, speed)} ease-in-out infinite; }`
       );
     }
+    const glowOp = surfaceMode === 'dark' ? '0.14' : '0.10';
     backgroundLayer = `
     <rect x="0" y="0" width="${width}" height="${height}" fill="url(#${uid}-glass-sheen)"/>
-    <ellipse class="${uid}-glass-glint" cx="${Math.round(width * 0.3)}" cy="${Math.round(height * 0.22)}" rx="${Math.round(width * 0.28)}" ry="${Math.round(height * 0.42)}" fill="${palette.primary}" opacity="${surfaceMode === 'dark' ? '0.08' : '0.06'}" filter="url(#${uid}-caustic)"/>`;
+    <circle class="${uid}-glass-glint" cx="${Math.round(width * 0.88)}" cy="${Math.round(height * 0.12)}" r="${Math.round(Math.min(width, height) * 0.38)}" fill="${palette.primary}" opacity="${glowOp}" filter="url(#${uid}-caustic)"/>
+    <circle cx="${Math.round(width * 0.1)}" cy="${Math.round(height * 0.94)}" r="${Math.round(Math.min(width, height) * 0.3)}" fill="${stopB}" opacity="${glowOp}" filter="url(#${uid}-caustic)"/>`;
   } else if (animation.backgroundEffect === 'gooey-metaball') {
     defs.push(
       `<filter id="${uid}-goo" color-interpolation-filters="sRGB">

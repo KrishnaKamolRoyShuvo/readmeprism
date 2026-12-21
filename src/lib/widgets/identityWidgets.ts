@@ -347,17 +347,22 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
 
   const baseTitleSize = scaledFont(width >= 700 ? (hasHeroMedia ? 30 : 34) : 24, doc.typography);
   const titleSize = fitDisplayFontSize(displayName, baseTitleSize, textAreaW, doc.typography.fontId, 13.5);
-  const roleSize = scaledFont(width >= 700 ? 15 : 13, doc.typography);
+  const rawTag = widget.customText?.trim() || role;
+  const baseRoleSize = scaledFont(width >= 700 ? 15 : 13, doc.typography);
+  const roleSize = Math.min(
+    baseRoleSize,
+    Math.max(11.5, Number((textAreaW / Math.max(1, rawTag.length * 0.56)).toFixed(1)))
+  );
   const metaSize = scaledFont(11.5, doc.typography);
   const handle = profile.username.trim() || 'developer';
 
   const maxTitleChars = Math.max(48, displayName.length);
-  const maxTagChars = Math.max(24, Math.floor(textAreaW / (roleSize * 0.56)));
-  const maxMetaChars = Math.max(26, Math.floor(textAreaW / 7.2));
+  const maxTagChars = Math.max(54, Math.floor(textAreaW / (roleSize * 0.48)));
+  const maxMetaChars = Math.max(60, Math.floor(textAreaW / 6.1));
 
   const metaItems = [profile.location.trim(), profile.focusArea.trim(), education].filter(Boolean);
   const metaLine = truncateText(metaItems.join('  ·  '), maxMetaChars);
-  const tagline = truncateText(widget.customText?.trim() || role, maxTagChars);
+  const tagline = truncateText(rawTag, maxTagChars);
 
   const heroShared: HeroSharedContext = {
     displayName,
@@ -392,26 +397,33 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
 
   /* --- Variant: terminal-window --- */
   if (variant === 'terminal-window') {
-    const height = 220;
-    const slot = makeHeroSlot(height, 36);
+    const hasOuterOsChrome =
+      doc.cardChrome === 'win95-bevel' || doc.cardChrome === 'macos-terminal';
+    const topBarH = hasOuterOsChrome ? 0 : 36;
+    const height = hasOuterOsChrome ? 186 : 220;
+    const yShift = hasOuterOsChrome ? 32 : 0;
+    const slot = makeHeroSlot(height, topBarH);
     const blinkStyle = doc.animation.enabled
       ? `@keyframes ${uid}-blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } } .${uid}-cur { animation: ${uid}-blink 1.1s steps(1,end) infinite; }`
       : '';
     const tx = hasHeroMedia && mediaPos === 'left' ? textAreaLeft : 30;
-    const body = `
+    const innerBar = hasOuterOsChrome
+      ? ''
+      : `
     <rect x="0" y="0" width="${width}" height="36" fill="${palette.canvasBg}"/>
     <line x1="0" y1="36" x2="${width}" y2="36" stroke="${palette.border}" stroke-width="1"/>
     <circle cx="22" cy="18" r="5.5" fill="#FF5F56"/>
     <circle cx="40" cy="18" r="5.5" fill="#FFBD2E"/>
     <circle cx="58" cy="18" r="5.5" fill="#27C93F"/>
-    <text x="${Math.round(width / 2)}" y="22" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">${escapeXml(handle)}@github: ~/readme</text>
+    <text x="${Math.round(width / 2)}" y="22" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">${escapeXml(handle)}@github: ~/readme</text>`;
+    const body = `${innerBar}
 
-    <text x="${tx}" y="72" fill="${palette.primary}" font-family="${fonts.mono}" font-size="13" font-weight="700">$ whoami --verbose</text>
-    <text data-display-text="true"${titleClassAttr} x="${tx}" y="112" fill="${palette.text}" font-family="${fonts.mono}" font-size="${fitDisplayFontSize(displayName, scaledFont(hasHeroMedia ? 25 : 28, doc.typography), textAreaW, doc.typography.fontId, 13)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
-    <text x="${tx}" y="144" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>&gt; ${escapeXml(tagline)}</text>
-    ${metaLine ? `<text x="${tx}" y="174" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
-    <text x="${tx}" y="198" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12">$</text>
-    <rect class="${uid}-cur" x="${tx + 14}" y="187" width="8" height="14" rx="1.5" fill="${palette.primary}"/>
+    <text x="${tx}" y="${72 - yShift}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="13" font-weight="700">$ whoami --verbose</text>
+    <text data-display-text="true"${titleClassAttr} x="${tx}" y="${112 - yShift}" fill="${palette.text}" font-family="${fonts.mono}" font-size="${fitDisplayFontSize(displayName, scaledFont(hasHeroMedia ? 25 : 28, doc.typography), textAreaW, doc.typography.fontId, 13)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
+    <text x="${tx}" y="${144 - yShift}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${Math.min(roleSize, 13.5)}" font-weight="600"${spacingAttrs}>&gt; ${escapeXml(tagline)}</text>
+    ${metaLine ? `<text x="${tx}" y="${174 - yShift}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${Math.min(metaSize, 11)}">${escapeXml(metaLine)}</text>` : ''}
+    <text x="${tx}" y="${198 - yShift}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="12">$</text>
+    <rect class="${uid}-cur" x="${tx + 14}" y="${187 - yShift}" width="8" height="14" rx="1.5" fill="${palette.primary}"/>
     ${slot.markup}`;
 
     return {
@@ -702,8 +714,8 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     const body = `
     <text x="34" y="48" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">@${escapeXml(handle)}</text>
     <text data-display-text="true"${titleClassAttr} x="34" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitDisplayFontSize(displayName, scaledFont(32, doc.typography), Math.max(240, rightX - 54), doc.typography.fontId, 13.5)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
-    <text x="34" y="130" fill="${palette.primary}" font-family="${fonts.body}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>${escapeXml(truncateText(tagline, 46))}</text>
-    ${metaLine ? `<text x="34" y="164" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(truncateText(metaLine, 52))}</text>` : ''}
+    <text x="34" y="130" fill="${palette.primary}" font-family="${fonts.body}" font-size="${Math.min(roleSize, Math.max(11.5, Number(((rightX - 54) / Math.max(1, tagline.length * 0.56)).toFixed(1))))}" font-weight="600"${spacingAttrs}>${escapeXml(truncateText(tagline, 64))}</text>
+    ${metaLine ? `<text x="34" y="164" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${Math.min(metaSize, 11)}">${escapeXml(truncateText(metaLine, 68))}</text>` : ''}
     <rect x="${rightX}" y="24" width="${rightW}" height="${height - 48}" rx="12" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
     <circle class="${uid}-live" cx="${rightX + 20}" cy="48" r="4.5" fill="${palette.accent}"/>
     <text x="${rightX + 32}" y="52" fill="${palette.text}" font-family="${fonts.mono}" font-size="11" font-weight="700">STATUS</text>
@@ -960,9 +972,9 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
       ${doc.animation.enabled ? `<animate attributeName="x" values="-140;${width}" dur="4.4s" repeatCount="indefinite"/>` : ''}
     </rect>
     <text data-display-text="true" x="${padX}" y="33" fill="${palette.text}" font-family="${fonts.display}" font-size="${headingSize}" font-weight="700">${escapeXml(heading)}</text>
-    <text x="${width - padX}" y="32" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">${escapeXml(truncateText(role, 28))}</text>
+    <text x="${width - padX}" y="32" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(role, 42))}</text>
     ${bioSvg}
-    <text x="${padX}" y="${chipsY}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700">${escapeXml(truncateText(facts.slice(0, 3).map((f) => `${f.k}: ${f.v}`).join('   ·   '), Math.max(24, Math.floor((width - padX * 2) / 6.6))))}</text>`;
+    <text x="${padX}" y="${chipsY}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10" font-weight="700">${escapeXml(truncateText(facts.slice(0, 2).map((f) => `${f.k}: ${f.v}`).join('   ·   '), Math.max(36, Math.floor((width - padX * 2) / 5.9))))}</text>`;
 
     return {
       kind: 'svg',

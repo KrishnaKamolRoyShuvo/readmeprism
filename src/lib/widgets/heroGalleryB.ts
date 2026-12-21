@@ -26,14 +26,19 @@ export function renderHeroGalleryB(
       <line x1="0" y1="0" x2="4" y2="0" stroke="${palette.primary}" stroke-opacity="0.16" stroke-width="1"/>
     </pattern>${slot.defs}`;
 
+    const crtTextW = Math.max(220, panelX - 46 - 36);
+    const crtRoleText = truncateText(s.tagline, 58);
+    const crtRoleSize = Math.min(12.5, Math.max(10.2, Number((crtTextW / Math.max(1, crtRoleText.length * 0.62)).toFixed(1))));
+    const crtMetaText = truncateText(s.metaLine || `@${s.handle}`, 64);
+    const crtMetaSize = Math.min(10.5, Math.max(9.2, Number((crtTextW / Math.max(1, crtMetaText.length * 0.6)).toFixed(1))));
     const body = `
     <rect x="16" y="16" width="${width - 32}" height="${height - 32}" rx="18" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="2.5"/>
     <rect x="30" y="30" width="${panelX - 46}" height="${height - 60}" rx="14" fill="#050B07" stroke="${palette.primary}" stroke-opacity="0.55" stroke-width="2"/>
     <rect x="30" y="30" width="${panelX - 46}" height="${height - 60}" rx="14" fill="url(#${uid}-tvscan)"/>
     <text x="48" y="60" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="800">CH-01 // WHOAMI · LIVE</text>
     <text data-display-text="true"${s.titleClassAttr} x="48" y="112" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, width - 190), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
-    <text x="48" y="146" fill="#DCFCE7" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="600">&gt; ${escapeXml(truncateText(s.tagline, 36))}</text>
-    <text x="48" y="176" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(truncateText(s.metaLine || `@${s.handle}`, 42))}</text>
+    <text x="48" y="146" fill="#DCFCE7" font-family="${s.fonts.mono}" font-size="${crtRoleSize}" font-weight="600">&gt; ${escapeXml(crtRoleText)}</text>
+    <text x="48" y="176" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="${crtMetaSize}">${escapeXml(crtMetaText)}</text>
     ${!s.hasHeroMedia ? `
       <circle cx="${panelX + 46}" cy="74" r="18" fill="${palette.cardBg}" stroke="${palette.border}" stroke-width="2"/>
       <line x1="${panelX + 46}" y1="74" x2="${panelX + 58}" y2="62" stroke="${palette.primary}" stroke-width="2.5" stroke-linecap="round"/>
