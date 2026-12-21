@@ -9,21 +9,21 @@ const PRIVACY_ROWS = [
   {
     scope: 'Stays on your device',
     icon: HardDrive,
-    accent: 'text-emerald-600 dark:text-emerald-400',
+    accent: 'text-[#059669] dark:text-[#00D492]',
     details:
       'Default PDF, DOCX, TXT, and MD resume parsing runs in local browser code. Uploaded photos and GIFs stay in your browser IndexedDB vault.',
   },
   {
     scope: 'Sent only if you opt in',
     icon: ShieldCheck,
-    accent: 'text-[#6366F1] dark:text-[#A5B4FC]',
+    accent: 'text-[#6366F1] dark:text-[#818CF8]',
     details:
       'Resume text is sent only if you enable "Optional: refine CV extraction with AI". Layout screenshots are sent only if you run "Clone from Screenshot" in Studio Labs. Both go over HTTPS for processing only and are never stored.',
   },
   {
     scope: 'Stored in your browser',
     icon: Lock,
-    accent: 'text-[#57606A] dark:text-[#8B949E]',
+    accent: 'text-[#656D76] dark:text-[#8B949E]',
     details:
       'Your workspace, drafts, and template settings stay in localStorage until you click "Clear Session Data". There are no user accounts, cookies, or tracking databases.',
   },
@@ -38,7 +38,7 @@ export function PrivacyPanel({ compact = false, id }: PrivacyPanelProps) {
       >
         <summary className="cursor-pointer font-semibold text-[#1F2328] dark:text-[#E6EDF3] flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#059669] dark:text-[#00D492]" />
             <span>How your data is handled</span>
           </span>
           <span className="text-[10px] text-[#656D76] dark:text-[#8B949E]">Privacy</span>
@@ -65,7 +65,7 @@ export function PrivacyPanel({ compact = false, id }: PrivacyPanelProps) {
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div className="space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#059669] dark:text-[#00D492]">
             Privacy Summary
           </span>
           <h2
