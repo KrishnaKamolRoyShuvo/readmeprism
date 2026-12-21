@@ -343,7 +343,7 @@ const SPECS: CompactTemplateSpec[] = [
         w('ccp-status', 'status', 'quest-tracker', { title: 'Status' }),
         w('ccp-stats', 'stats', 'rpg-bars', { title: 'GitHub Stats' }),
       ]),
-      row('ccp-r3', 'full', [w('ccp-heat', 'contrib-heatmap', 'snake-trail', { title: 'Contribution Calendar' })]),
+      row('ccp-r3', 'full', [w('ccp-heat', 'contrib-heatmap', 'pet-garden', { title: 'Pet Commit Garden' })]),
       row('ccp-r4', 'full', [w('ccp-socials', 'socials', 'shields-flat-square')]),
     ],
   },

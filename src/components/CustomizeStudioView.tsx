@@ -180,6 +180,7 @@ const WIDGET_VARIANTS: Record<WidgetType, Array<{ id: string; label: string }>> 
     { id: 'isometric-skyline', label: 'Isometric City Skyline' },
     { id: 'snake-trail', label: 'Contribution Snake Matrix' },
     { id: 'space-invaders', label: 'Arcade Commit Invaders' },
+    { id: 'pet-garden', label: 'Pet Habitat Commit Garden' },
   ],
   'lang-radar': [
     { id: 'polygon-glow', label: 'Glowing Spider Polygon' },

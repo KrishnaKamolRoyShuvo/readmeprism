@@ -497,6 +497,134 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
     };
   }
 
+  if (variant === 'pet-garden') {
+    const cardH = Math.max(height, 228);
+    const groundY = cardH - 54;
+    const gardenWeeks = cells.slice(-14);
+    const slotW = (width - 72) / Math.max(1, gardenWeeks.length);
+    const sunX = width - 68;
+    const sunY = 74;
+    const starsSvg = [
+      { x: 64, y: 66, d: '2.4s' },
+      { x: 148, y: 58, d: '3.1s' },
+      { x: 242, y: 72, d: '2.8s' },
+      { x: 356, y: 62, d: '3.6s' },
+      { x: 472, y: 70, d: '2.5s' },
+      { x: 590, y: 60, d: '3.3s' },
+      { x: 696, y: 76, d: '2.9s' },
+    ]
+      .filter((st) => st.x < width - 110)
+      .map(
+        (st) =>
+          `<rect x="${st.x}" y="${st.y}" width="3" height="3" fill="${palette.accent}" opacity="0.5">${doc.animation.enabled ? `<animate attributeName="opacity" values="0.2;0.95;0.2" dur="${st.d}" repeatCount="indefinite"/>` : ''}</rect>`
+      )
+      .join('');
+
+    const plantsSvg = gardenWeeks
+      .map((week, idx) => {
+        const sum = week.reduce((acc, v) => acc + v, 0);
+        const px = Math.round(36 + idx * slotW + slotW / 2);
+        const stemH = Math.max(10, Math.min(64, 10 + sum * 4.2));
+        const topY = groundY - stemH;
+        const blossomCol = sum >= 8 ? '#F472B6' : sum >= 4 ? '#FBBF24' : palette.primary;
+        if (sum >= 9) {
+          return `
+        <g>
+          <rect x="${px - 3}" y="${topY + 18}" width="6" height="${stemH - 18}" fill="#78350F" />
+          <rect x="${px - 14}" y="${topY}" width="28" height="20" rx="4" fill="#16A34A" />
+          <rect x="${px - 9}" y="${topY - 8}" width="18" height="12" rx="3" fill="#22C55E" />
+          <rect x="${px - 4}" y="${topY + 4}" width="4" height="4" fill="${blossomCol}" />
+          <rect x="${px + 5}" y="${topY + 10}" width="4" height="4" fill="#FDE047" />
+        </g>`;
+        }
+        if (sum >= 3) {
+          return `
+        <g>
+          <rect x="${px - 1.5}" y="${topY + 8}" width="3" height="${stemH - 8}" fill="#22C55E" />
+          <rect x="${px - 7}" y="${groundY - 12}" width="6" height="4" rx="1" fill="#16A34A" />
+          <rect x="${px + 1}" y="${groundY - 16}" width="6" height="4" rx="1" fill="#16A34A" />
+          <rect x="${px - 5}" y="${topY}" width="10" height="10" rx="2" fill="${blossomCol}" />
+          <rect x="${px - 2}" y="${topY + 3}" width="4" height="4" fill="#FEF08A" />
+        </g>`;
+        }
+        return `
+        <g>
+          <rect x="${px - 1.5}" y="${topY}" width="3" height="${stemH}" fill="#4ADE80" />
+          <rect x="${px - 5}" y="${topY - 3}" width="5" height="4" rx="1" fill="#22C55E" />
+          <rect x="${px + 1}" y="${topY - 1}" width="5" height="4" rx="1" fill="#86EFAC" />
+        </g>`;
+      })
+      .join('');
+
+    const petStartX = 64;
+    const petEndX = Math.max(120, width - 124);
+    const petY = groundY - 30;
+    const petSprite = `
+      <g${!doc.animation.enabled ? ` transform="translate(${Math.round((petStartX + petEndX) / 2)} ${petY})"` : ''}>
+        ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="${petStartX} ${petY}; ${petEndX} ${petY - 4}; ${petStartX} ${petY}" dur="9.5s" repeatCount="indefinite" />` : ''}
+        <rect x="4" y="4" width="32" height="24" rx="8" fill="${palette.primary}" stroke="#062216" stroke-width="1.8" />
+        <rect x="8" y="-2" width="7" height="8" rx="2" fill="${palette.accent}" />
+        <rect x="25" y="-2" width="7" height="8" rx="2" fill="${palette.accent}" />
+        <rect x="12" y="12" width="4" height="5" rx="1" fill="#062216" />
+        <rect x="24" y="12" width="4" height="5" rx="1" fill="#062216" />
+        <path d="M 16 20 Q 20 24 24 20" fill="none" stroke="#062216" stroke-width="1.8" stroke-linecap="round" />
+        <rect x="10" y="27" width="6" height="5" rx="1.5" fill="${palette.primary}" />
+        <rect x="24" y="27" width="6" height="5" rx="1.5" fill="${palette.primary}" />
+      </g>`;
+
+    const heartsSvg = doc.animation.enabled
+      ? [
+          { x: Math.round(width * 0.28), y: groundY - 44, g: '♥', col: '#F472B6', d: '3.6s', b: '0s' },
+          { x: Math.round(width * 0.54), y: groundY - 52, g: '✦', col: '#FDE047', d: '4.1s', b: '1.2s' },
+          { x: Math.round(width * 0.74), y: groundY - 42, g: '♥', col: '#FB7185', d: '3.9s', b: '2.1s' },
+        ]
+          .map(
+            (h) => `
+      <text x="${h.x}" y="${h.y}" text-anchor="middle" fill="${h.col}" font-size="13" opacity="0">${h.g}
+        <animate attributeName="y" values="${h.y};${h.y - 34}" dur="${h.d}" begin="${h.b}" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.25;1" dur="${h.d}" begin="${h.b}" repeatCount="indefinite" />
+      </text>`
+          )
+          .join('')
+      : '';
+
+    const moodLabel = totalContribs >= 300 ? 'THRIVING' : totalContribs >= 80 ? 'HAPPY' : 'CURIOUS';
+    const body = `
+      <text data-display-text="true" x="24" y="32" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Pet Commit Garden</text>
+      <rect x="${width - 134}" y="15" width="110" height="22" rx="11" fill="${palette.canvasBg}" stroke="${palette.primary}" stroke-opacity="0.55" />
+      <text x="${width - 79}" y="30" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10" font-weight="800">MOOD: ${moodLabel}</text>
+      ${starsSvg}
+      <circle cx="${sunX}" cy="${sunY}" r="16" fill="#FDE047" fill-opacity="0.22">
+        ${doc.animation.enabled ? `<animate attributeName="r" values="14;19;14" dur="4s" repeatCount="indefinite" />` : ''}
+      </circle>
+      <circle cx="${sunX}" cy="${sunY}" r="9.5" fill="#FDE047" />
+      <rect x="18" y="${groundY}" width="${width - 36}" height="10" rx="3" fill="#22C55E" fill-opacity="0.72" />
+      <rect x="18" y="${groundY + 10}" width="${width - 36}" height="14" rx="3" fill="#14532D" fill-opacity="0.75" />
+      ${plantsSvg}
+      ${petSprite}
+      ${heartsSvg}
+      <text x="24" y="${cardH - 12}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">14-WEEK TERRARIUM · WATERED BY COMMITS</text>
+      <text x="${width - 24}" y="${cardH - 12}" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5" font-weight="800">PET XP: ${totalContribs}</text>
+    `;
+    return {
+      kind: 'svg',
+      svg: wrapAnimatedSvgCard({
+        uid,
+        width,
+        height: cardH,
+        targetHeight: ctx.targetHeight,
+        ariaLabel: 'Pet Habitat Tamagotchi commit garden',
+        palette,
+        typography: doc.typography,
+        animation: doc.animation,
+        surfaceMode,
+        chrome: doc.cardChrome,
+        body,
+      }),
+      altText: `Pet Commit Garden (${totalContribs} XP)`,
+    };
+  }
+
   return null;
 }
 
