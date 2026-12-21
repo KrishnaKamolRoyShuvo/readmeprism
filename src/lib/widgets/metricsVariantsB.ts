@@ -241,21 +241,32 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
   const weeks = cells.slice(-26);
 
   if (variant === 'isometric-skyline') {
-    const padX = 28;
-    const colW = (width - padX * 2) / Math.max(1, weeks.length);
-    const baseLine = height - 28;
+    const padX = 26;
+    const depthX = 5;
+    const depthY = 5;
+    const availW = width - padX * 2 - depthX;
+    const colW = availW / Math.max(1, weeks.length);
+    const baseLine = height - 26;
+    const maxBldH = height - 92;
+    const isoCss = doc.animation.enabled
+      ? `@keyframes ${uid}-iso-breathe { 0%,100% { transform: scaleY(0.82); } 50% { transform: scaleY(1.08); } } .${uid}-iso-col { transform-box: fill-box; transform-origin: center bottom; animation: ${uid}-iso-breathe 3.6s ease-in-out infinite; }`
+      : '';
     const buildings = weeks.map((week, wi) => {
       const sum = week.reduce((acc, v) => acc + v, 0);
-      const bH = Math.max(12, Math.min(height - 92, 12 + sum * 5));
-      const bw = Math.max(8, colW - 4);
+      const bH = Math.max(16, Math.min(maxBldH, 16 + sum * 5.2));
+      const bw = Math.max(7, colW - depthX - 2.5);
       const x = padX + wi * colW;
       const y = baseLine - bH;
-      const col = sum > 10 ? palette.primary : sum > 4 ? palette.accent : palette.canvasBg;
-      const topFill = sum > 10 ? palette.accent : palette.primary;
+      const frontCol = sum > 10 ? palette.primary : sum > 4 ? palette.accent : palette.canvasBg;
+      const topCol = sum > 10 ? palette.accent : palette.primary;
+      const delay = ((wi * 0.19) % 3.4).toFixed(2);
+      const frontOp = sum > 0 ? '0.94' : '0.58';
       return `
-        <g>
-          <rect x="${x.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="${bH}" rx="2" fill="${col}" fill-opacity="${sum > 0 ? '0.85' : '0.45'}" stroke="${palette.border}" stroke-width="0.6" />
-          <polygon points="${x.toFixed(1)},${y} ${(x + 4).toFixed(1)},${y - 4} ${(x + bw + 4).toFixed(1)},${y - 4} ${(x + bw).toFixed(1)},${y}" fill="${topFill}" fill-opacity="0.7" />
+        <g class="${uid}-iso-col" style="animation-delay:${delay}s">
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bH.toFixed(1)}" rx="1" fill="${frontCol}" fill-opacity="${frontOp}" stroke="${palette.border}" stroke-width="0.5" />
+          <polygon points="${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw + depthX).toFixed(1)},${(y - depthY).toFixed(1)} ${(x + bw + depthX).toFixed(1)},${(baseLine - depthY).toFixed(1)} ${(x + bw).toFixed(1)},${baseLine.toFixed(1)}" fill="${frontCol}" fill-opacity="0.58" />
+          <polygon points="${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw + depthX).toFixed(1)},${(y - depthY).toFixed(1)} ${(x + bw + depthX).toFixed(1)},${(baseLine - depthY).toFixed(1)} ${(x + bw).toFixed(1)},${baseLine.toFixed(1)}" fill="#000000" fill-opacity="0.28" />
+          <polygon points="${x.toFixed(1)},${y.toFixed(1)} ${(x + depthX).toFixed(1)},${(y - depthY).toFixed(1)} ${(x + bw + depthX).toFixed(1)},${(y - depthY).toFixed(1)} ${(x + bw).toFixed(1)},${y.toFixed(1)}" fill="${topCol}" fill-opacity="0.95" />
         </g>`;
     }).join('');
 
@@ -278,6 +289,7 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
         animation: doc.animation,
         surfaceMode,
         chrome: doc.cardChrome,
+        extraStyles: isoCss,
         body,
       }),
       altText: `Contribution Skyline (${totalContribs} commits)`,
