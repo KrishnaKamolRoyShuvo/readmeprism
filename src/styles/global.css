@@ -22,7 +22,8 @@
   --rp-text: #1F2328;
   --rp-muted: #656D76;
   --rp-accent: #6366F1;
-  --rp-secondary: #10B981;
+  --rp-accent-hover: #4F46E5;
+  --rp-secondary: #059669;
   /* Semantic 8px spacing scale */
   --rp-space-section: 4rem;      /* 64px mobile -> 80px sm+ */
   --rp-space-workspace: 1.5rem;  /* 24px mobile -> 32px sm+ */
@@ -60,7 +61,8 @@ html.dark {
   --rp-text: #E6EDF3;
   --rp-muted: #8B949E;
   --rp-accent: #818CF8;
-  --rp-secondary: #34D399;
+  --rp-accent-hover: #6366F1;
+  --rp-secondary: #00D492;
 }
 
 html {
@@ -268,6 +270,14 @@ html.rp-theme-switching *::after {
     flex-wrap: wrap;
     flex-wrap: balance;
     gap: 0.5rem;
+  }
+
+  .rp-accent-text {
+    color: var(--rp-accent);
+  }
+
+  .rp-mint-text {
+    color: var(--rp-secondary);
   }
 
   .glow-card {
