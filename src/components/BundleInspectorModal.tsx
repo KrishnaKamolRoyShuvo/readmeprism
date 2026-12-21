@@ -22,11 +22,11 @@ export interface BundleInspectorModalProps {
 const KIND_BADGES: Record<BundleFileEntry['kind'], { label: string; cls: string }> = {
   markdown: {
     label: 'MD',
-    cls: 'bg-[#6366F1]/15 text-[#4F46E5] dark:text-[#A5B4FC]',
+    cls: 'bg-[#6366F1]/15 text-[#6366F1] dark:text-[#818CF8]',
   },
   svg: {
     label: 'SVG',
-    cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+    cls: 'bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492]',
   },
   media: {
     label: 'MEDIA',
@@ -38,7 +38,7 @@ const KIND_BADGES: Record<BundleFileEntry['kind'], { label: string; cls: string 
   },
   guide: {
     label: 'GUIDE',
-    cls: 'bg-neutral-500/15 text-[#57606A] dark:text-[#8B949E]',
+    cls: 'bg-neutral-500/15 text-[#656D76] dark:text-[#8B949E]',
   },
   workflow: {
     label: 'YML',
@@ -109,7 +109,7 @@ export function BundleInspectorModal({
                     ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40'
                     : inspection.overallCamo === 'advisory'
                       ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40'
-                      : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                      : 'bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492] border-[#059669]/35 dark:border-[#00D492]/35'
                 }`}
               >
                 {inspection.overallCamo === 'risk'
@@ -124,7 +124,7 @@ export function BundleInspectorModal({
                 </span>
               )}
               {inspection.hasAutoRefresh && inspection.autoRefreshSchedule && (
-                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] border border-[#6366F1]/30">
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#6366F1]/12 text-[#6366F1] dark:text-[#818CF8] border border-[#6366F1]/30">
                   Auto-Refresh · {AUTO_REFRESH_LABELS[inspection.autoRefreshSchedule]}
                 </span>
               )}
@@ -137,7 +137,7 @@ export function BundleInspectorModal({
             type="button"
             onClick={onClose}
             aria-label="Close bundle inspector"
-            className="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#57606A] dark:text-[#8B949E] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#656D76] dark:text-[#8B949E] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
           >
             ✕
           </button>
@@ -146,7 +146,7 @@ export function BundleInspectorModal({
         {/* Integrity Checks Strip */}
         <div className="px-5 py-3 bg-[#F6F8FA] dark:bg-[#0D1117] border-b border-[#D0D7DE] dark:border-[#30363D] space-y-1.5">
           {validation.ok ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-[#059669] dark:text-[#00D492]">
               <span>✓ {validation.checkedSvgCount} pure-SVG files valid</span>
               <span>✓ {validation.referencedAssetCount} ./assets/ links verified</span>
               <span>✓ Zero visible watermarks</span>
@@ -197,7 +197,7 @@ export function BundleInspectorModal({
                         ? 'bg-rose-500'
                         : file.camoStatus === 'advisory'
                           ? 'bg-amber-500'
-                          : 'bg-emerald-500'
+                          : 'bg-[#059669] dark:bg-[#00D492]'
                     }`}
                   />
                 </div>
@@ -208,7 +208,7 @@ export function BundleInspectorModal({
 
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-[#D0D7DE] dark:border-[#30363D] bg-[#F6F8FA]/80 dark:bg-[#0D1117]/80">
-          <div className="text-xs text-[#57606A] dark:text-[#8B949E]">
+          <div className="text-xs text-[#656D76] dark:text-[#8B949E]">
             Total bundle:{' '}
             <strong className="font-mono text-[#1F2328] dark:text-[#E6EDF3]">
               {inspection.totalSizeLabel}

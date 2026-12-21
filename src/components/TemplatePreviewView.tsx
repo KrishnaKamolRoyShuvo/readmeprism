@@ -365,7 +365,7 @@ export default function TemplatePreviewView() {
                 ← All Templates
               </a>
               <span className="text-[#8B949E]">/</span>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC]">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#6366F1]/12 text-[#6366F1] dark:text-[#818CF8]">
                 {templateDef.name}
               </span>
               {!hasImported && (
@@ -374,7 +374,7 @@ export default function TemplatePreviewView() {
                 </span>
               )}
               {hasCv && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492]">
                   CV Data Added
                 </span>
               )}
@@ -426,12 +426,12 @@ export default function TemplatePreviewView() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="preview-gh-input"
-                className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]"
+                className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]"
               >
                 1. GitHub Data {hasGitHub ? '· Connected' : '· Recommended'}
               </label>
               {hasGitHub && (
-                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="text-[11px] font-semibold text-[#059669] dark:text-[#00D492]">
                   @{studio.githubPatch?.username}
                 </span>
               )}
@@ -443,7 +443,7 @@ export default function TemplatePreviewView() {
                 value={ghInput}
                 onChange={(e) => setGhInput(e.target.value)}
                 placeholder="Enter GitHub username or profile URL"
-                className="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#94A3B8] focus:outline-none focus:border-[#6366F1]"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
               />
               <button
                 type="submit"
@@ -455,7 +455,7 @@ export default function TemplatePreviewView() {
             </div>
             {ghMessage && (
               ghMessage.type === 'ok' ? (
-                <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                <p className="text-[11px] font-medium text-[#059669] dark:text-[#00D492]">
                   {ghMessage.text}
                 </p>
               ) : (
@@ -482,7 +482,7 @@ export default function TemplatePreviewView() {
           {/* Optional CV Enrichment */}
           <div className="lg:col-span-6 rounded-2xl p-3.5 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                 2. Enrich With CV / Resume · Optional
               </span>
               {hasCv && (
@@ -527,7 +527,7 @@ export default function TemplatePreviewView() {
                 {cvSummary.badges.map((badge) => (
                   <span
                     key={badge}
-                    className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                    className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492]"
                   >
                     {badge}
                   </span>
@@ -556,7 +556,7 @@ export default function TemplatePreviewView() {
                 role={cvMessage.type === 'err' ? 'alert' : undefined}
                 className={`text-[11px] font-medium ${
                   cvMessage.type === 'ok'
-                    ? 'text-emerald-700 dark:text-emerald-400'
+                    ? 'text-[#059669] dark:text-[#00D492]'
                     : 'text-rose-600 dark:text-rose-400'
                 }`}
               >
@@ -580,7 +580,7 @@ export default function TemplatePreviewView() {
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                 compareMode === 'single'
                   ? 'bg-[#6366F1] text-white'
-                  : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D]'
+                  : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D]'
               }`}
             >
               Single Preview
@@ -592,8 +592,8 @@ export default function TemplatePreviewView() {
                 onClick={() => setCompareMode('compare-cv')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   compareMode === 'compare-cv'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                    ? 'bg-[#059669] text-white'
+                    : 'bg-[#059669]/10 dark:bg-[#00D492]/10 text-[#059669] dark:text-[#00D492] border border-[#059669]/30 dark:border-[#00D492]/30'
                 }`}
               >
                 Compare: GitHub Only vs. GitHub + CV
@@ -632,7 +632,7 @@ export default function TemplatePreviewView() {
                       ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40'
                       : camo.level === 'advisory'
                         ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40'
-                        : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                        : 'bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492] border-[#059669]/35 dark:border-[#00D492]/35'
                   }`}
                 >
                   {camo.label} · Inspect
@@ -645,8 +645,8 @@ export default function TemplatePreviewView() {
               aria-pressed={sandboxImgPreview}
               className={`px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition ${
                 sandboxImgPreview
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'border-[#D0D7DE] dark:border-[#30363D] hover:border-emerald-500/60'
+                  ? 'bg-[#059669] text-white border-[#059669]'
+                  : 'border-[#D0D7DE] dark:border-[#30363D] hover:border-[#059669]/60 dark:hover:border-[#00D492]/60'
               }`}
             >
               GitHub &lt;img&gt; Check
@@ -668,7 +668,7 @@ export default function TemplatePreviewView() {
               title="Include scheduled GitHub Actions workflow in ZIP export"
               className={`px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition ${
                 (studio.autoRefresh?.enabled ?? DEFAULT_AUTO_REFRESH.enabled)
-                  ? 'bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] border-[#6366F1]/40'
+                  ? 'bg-[#6366F1]/12 text-[#6366F1] dark:text-[#818CF8] border-[#6366F1]/40'
                   : 'border-[#D0D7DE] dark:border-[#30363D] text-[#656D76] dark:text-[#8B949E]'
               }`}
             >
@@ -699,7 +699,7 @@ export default function TemplatePreviewView() {
         className="rounded-2xl liquid-glass rp-bar-pad flex flex-col lg:flex-row lg:items-center justify-between gap-3"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E] mr-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E] mr-1">
             Quick Picks
           </span>
           {curatedPicks.map((tpl) => {
@@ -727,7 +727,7 @@ export default function TemplatePreviewView() {
             data-health-status={healthReport.status}
             className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
               healthReport.status === 'healthy'
-                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                ? 'bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492] border-[#059669]/35 dark:border-[#00D492]/35'
                 : healthReport.status === 'issues'
                   ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/35'
                   : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/35'
@@ -806,10 +806,10 @@ export default function TemplatePreviewView() {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#059669] dark:text-[#00D492]">
                 GitHub + CV Enhanced
               </span>
-              <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
+              <span className="text-[11px] text-[#059669] dark:text-[#00D492]">
                 {combinedProfile.skills.length} skills · {combinedProfile.journey.length} milestones
               </span>
             </div>
