@@ -146,7 +146,7 @@ export default function CvUploadStudio() {
           onChange={handleFileChange}
           className="hidden"
         />
-        <Upload className="w-7 h-7 mx-auto text-[#6366F1] dark:text-[#A5B4FC] mb-2.5" />
+        <Upload className="w-7 h-7 mx-auto text-[#6366F1] dark:text-[#818CF8] mb-2.5" />
         <p className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
           {loading
             ? 'Reading your resume...'
@@ -203,7 +203,7 @@ export default function CvUploadStudio() {
           role={feedback.type === 'err' ? 'alert' : undefined}
           className={`rounded-xl border px-3.5 py-2.5 text-xs ${
             feedback.type === 'ok'
-              ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+              ? 'border-[#059669]/35 dark:border-[#00D492]/35 bg-[#059669]/10 dark:bg-[#00D492]/10 text-[#059669] dark:text-[#00D492]'
               : 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300'
           }`}
         >
@@ -217,7 +217,7 @@ export default function CvUploadStudio() {
         <div className="space-y-4 pt-3 border-t border-[#D0D7DE] dark:border-[#30363D]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-1">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                 Extracted Identity
               </div>
               <div className="font-bold text-[#1F2328] dark:text-[#E6EDF3]">
@@ -234,12 +234,12 @@ export default function CvUploadStudio() {
             </div>
 
             <div className="rounded-xl p-3 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] space-y-1">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
                 Sections Detected
               </div>
               <div className="flex flex-wrap gap-2 text-[#1F2328] dark:text-[#E6EDF3] font-semibold pt-0.5">
                 <span className="inline-flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#059669] dark:text-[#00D492]" />
                   {cvSkills.length} skills
                 </span>
                 <span>· {studio.cvPatch.projects?.length ?? 0} projects</span>
@@ -258,7 +258,7 @@ export default function CvUploadStudio() {
               {cvSkills.slice(0, 16).map((skill) => (
                 <span
                   key={skill}
-                  className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#6366F1]/10 text-[#4F46E5] dark:text-[#A5B4FC]"
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#6366F1]/12 dark:bg-[#818CF8]/15 text-[#6366F1] dark:text-[#818CF8]"
                 >
                   {skill}
                 </span>
@@ -272,7 +272,7 @@ export default function CvUploadStudio() {
           )}
 
           <div className="space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#57606A] dark:text-[#8B949E]">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
               Choose which CV fields to merge
             </div>
             <div className="flex flex-wrap gap-2">
@@ -286,8 +286,8 @@ export default function CvUploadStudio() {
                     onClick={() => handleToggleMerge(key)}
                     className={`px-3 py-1.5 rounded-lg text-[11.5px] font-semibold border transition cursor-pointer ${
                       enabled
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#57606A] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
+                        ? 'bg-[#059669] text-white border-[#059669]'
+                        : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border-[#D0D7DE] dark:border-[#30363D]'
                     }`}
                   >
                     {label}
