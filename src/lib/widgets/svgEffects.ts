@@ -377,48 +377,67 @@ export function buildSvgEffectsBundle(options: {
 
   /* --- Animated Border Effects --- */
   if (animation.borderEffect === 'electric-arc') {
-    const durA = sec(5.2, speed);
-    const durB = sec(6.7, speed);
-    const arcInset = Math.max(7.5, inset + 5);
+    const durA = sec(6.0, speed);
+    const arcInset = Math.max(10, inset + 8);
     const arcW = Math.max(10, Number((width - arcInset * 2).toFixed(1)));
     const arcH = Math.max(10, Number((height - arcInset * 2).toFixed(1)));
     const arcRx = Math.max(0, effRadius - 2);
-    const dispScale = enabled ? Math.min(10, Math.round(arcInset * 1.15)) : 5;
-    const glowBlur = Number((2.4 * Math.max(0.35, glowIntensity)).toFixed(1));
-    const regX = -160;
-    const regY = -160;
-    const regW = width + 320;
-    const regH = height + 320;
+    const dispScale = enabled ? 20 : 8;
+    const regX = -60;
+    const regY = -60;
+    const regW = width + 120;
+    const regH = height + 120;
+    const gScale = Math.max(0.35, glowIntensity);
+    const coreW = Math.max(2, Number(strokeW.toFixed(1)));
 
     defs.push(
       `<filter id="${uid}-electric" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="${regX}" y="${regY}" width="${regW}" height="${regH}">
-        <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="3" result="noiseA" seed="1" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
-        <feOffset in="noiseA" dx="0" dy="0" result="offA">
-          ${enabled ? `<animate attributeName="dy" values="-90;90;-90" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" dur="${durA}" repeatCount="indefinite"/>` : ''}
+        <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="8" result="noise1" seed="1" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
+        <feOffset in="noise1" dx="0" dy="0" result="offsetNoise1">
+          ${enabled ? `<animate attributeName="dy" values="420;0" dur="${durA}" repeatCount="indefinite" calcMode="linear"/>` : ''}
         </feOffset>
-        <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="3" result="noiseB" seed="4" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
-        <feOffset in="noiseB" dx="0" dy="0" result="offB">
-          ${enabled ? `<animate attributeName="dx" values="90;-90;90" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" dur="${durB}" repeatCount="indefinite"/>` : ''}
+        <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="8" result="noise2" seed="1" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
+        <feOffset in="noise2" dx="0" dy="0" result="offsetNoise2">
+          ${enabled ? `<animate attributeName="dy" values="0;-420" dur="${durA}" repeatCount="indefinite" calcMode="linear"/>` : ''}
         </feOffset>
-        <feComposite in="offA" in2="offB" operator="arithmetic" k1="0" k2="0.5" k3="0.5" k4="0" result="arcNoise"/>
-        <feDisplacementMap in="SourceGraphic" in2="arcNoise" scale="${dispScale}" xChannelSelector="R" yChannelSelector="B"/>
+        <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="8" result="noise3" seed="2" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
+        <feOffset in="noise3" dx="0" dy="0" result="offsetNoise3">
+          ${enabled ? `<animate attributeName="dx" values="360;0" dur="${durA}" repeatCount="indefinite" calcMode="linear"/>` : ''}
+        </feOffset>
+        <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="8" result="noise4" seed="2" x="${regX}" y="${regY}" width="${regW}" height="${regH}"/>
+        <feOffset in="noise4" dx="0" dy="0" result="offsetNoise4">
+          ${enabled ? `<animate attributeName="dx" values="0;-360" dur="${durA}" repeatCount="indefinite" calcMode="linear"/>` : ''}
+        </feOffset>
+        <feComposite in="offsetNoise1" in2="offsetNoise2" result="part1"/>
+        <feComposite in="offsetNoise3" in2="offsetNoise4" result="part2"/>
+        <feBlend in="part1" in2="part2" mode="color-dodge" result="combinedNoise"/>
+        <feDisplacementMap in="SourceGraphic" in2="combinedNoise" scale="${dispScale}" xChannelSelector="R" yChannelSelector="B"/>
       </filter>`,
-      `<filter id="${uid}-glow-soft" x="-15%" y="-15%" width="130%" height="130%">
-        <feGaussianBlur stdDeviation="${glowBlur}"/>
+      `<filter id="${uid}-glow-1" x="-15%" y="-15%" width="130%" height="130%">
+        <feGaussianBlur stdDeviation="${Number((1 * gScale).toFixed(1))}"/>
+      </filter>`,
+      `<filter id="${uid}-glow-2" x="-15%" y="-15%" width="130%" height="130%">
+        <feGaussianBlur stdDeviation="${Number((4 * gScale).toFixed(1))}"/>
+      </filter>`,
+      `<filter id="${uid}-glow-halo" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="${Number((10 * gScale).toFixed(1))}"/>
       </filter>`,
       `<linearGradient id="${uid}-spec" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${(0.24 * borderOpacity).toFixed(2)}"/>
-        <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0"/>
-        <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0"/>
-        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="${(0.2 * borderOpacity).toFixed(2)}"/>
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${(0.32 * borderOpacity).toFixed(2)}"/>
+        <stop offset="30%" stop-color="#FFFFFF" stop-opacity="0"/>
+        <stop offset="70%" stop-color="#FFFFFF" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="${(0.28 * borderOpacity).toFixed(2)}"/>
       </linearGradient>`
     );
 
-    const bloomOpacity = Math.min(0.9, 0.45 * borderOpacity * Math.max(0.35, glowIntensity)).toFixed(2);
+    const haloOp = Math.min(0.65, 0.35 * borderOpacity * gScale).toFixed(2);
     borderLayer = `
-  ${glowIntensity > 0.05 ? `<rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="${palette.primary}" stroke-opacity="${bloomOpacity}" stroke-width="${Number((strokeW + 1.8).toFixed(1))}" filter="url(#${uid}-glow-soft)"/>` : ''}
-  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="url(#${uid}-grad)" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${strokeW}" filter="url(#${uid}-electric)"/>
-  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="#FFFFFF" stroke-opacity="${(0.32 * borderOpacity).toFixed(2)}" stroke-width="${Math.max(0.8, Number((strokeW * 0.42).toFixed(1)))}" filter="url(#${uid}-electric)"/>
+  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="${palette.primary}" stroke-opacity="${(0.35 * borderOpacity).toFixed(2)}" stroke-width="1.5"/>
+  ${glowIntensity > 0.05 ? `<rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="${palette.primary}" stroke-opacity="${haloOp}" stroke-width="${Number((coreW + 3).toFixed(1))}" filter="url(#${uid}-glow-halo)"/>` : ''}
+  ${glowIntensity > 0.05 ? `<rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="${stopB}" stroke-opacity="${Math.min(0.85, 0.6 * borderOpacity).toFixed(2)}" stroke-width="${coreW}" filter="url(#${uid}-glow-2)"/>` : ''}
+  ${glowIntensity > 0.05 ? `<rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="${palette.primary}" stroke-opacity="${Math.min(0.9, 0.65 * borderOpacity).toFixed(2)}" stroke-width="${coreW}" filter="url(#${uid}-glow-1)"/>` : ''}
+  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="url(#${uid}-grad)" stroke-opacity="${borderOpacity.toFixed(2)}" stroke-width="${coreW}" filter="url(#${uid}-electric)"/>
+  <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="#FFFFFF" stroke-opacity="${(0.52 * borderOpacity).toFixed(2)}" stroke-width="0.9" filter="url(#${uid}-electric)"/>
   <rect x="${arcInset}" y="${arcInset}" width="${arcW}" height="${arcH}" rx="${arcRx}" fill="none" stroke="url(#${uid}-spec)" stroke-width="1"/>`;
   } else if (animation.borderEffect === 'conic-laser') {
     const diag = Math.ceil(Math.hypot(width, height)) + 40;
