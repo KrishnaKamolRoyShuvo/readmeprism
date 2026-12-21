@@ -327,14 +327,62 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
       }).join('')
     ).join('');
 
-    const snakePath = `M ${startX + 4} ${startY + step * 2 + 4} L ${startX + cols * step - 8} ${startY + step * 2 + 4} L ${startX + cols * step - 8} ${startY + step * 5 + 4} L ${startX + 4} ${startY + step * 5 + 4} Z`;
+    const leftX = startX + cellSize / 2;
+    const rightX = startX + (cols - 1) * step + cellSize / 2;
+    const r0 = startY + step * 1 + cellSize / 2;
+    const r1 = startY + step * 2.5 + cellSize / 2;
+    const r2 = startY + step * 4 + cellSize / 2;
+    const r3 = startY + step * 5.5 + cellSize / 2;
+    const snakePath = `M ${leftX} ${r0} L ${rightX} ${r0} L ${rightX} ${r1} L ${leftX} ${r1} L ${leftX} ${r2} L ${rightX} ${r2} L ${rightX} ${r3} L ${leftX} ${r3} Z`;
+
+    const foodOrbs = [
+      { x: Math.round(leftX + (rightX - leftX) * 0.35), y: r0, b: '0s' },
+      { x: Math.round(leftX + (rightX - leftX) * 0.72), y: r1, b: '1.8s' },
+      { x: Math.round(leftX + (rightX - leftX) * 0.28), y: r2, b: '3.4s' },
+      { x: Math.round(leftX + (rightX - leftX) * 0.65), y: r3, b: '5.1s' },
+    ]
+      .map(
+        (f) => `
+      <circle cx="${f.x}" cy="${f.y}" r="4.2" fill="#FBBF24">
+        ${doc.animation.enabled ? `<animate attributeName="r" values="3.2;5.2;3.2" dur="1.6s" begin="${f.b}" repeatCount="indefinite" /><animate attributeName="opacity" values="0.65;1;0.65" dur="1.6s" begin="${f.b}" repeatCount="indefinite" />` : ''}
+      </circle>`
+      )
+      .join('');
+
+    const trailCss = doc.animation.enabled
+      ? `@keyframes ${uid}-snake-glow { to { stroke-dashoffset: -120; } } .${uid}-snake-trail { stroke-dasharray: 28 92; animation: ${uid}-snake-glow 3.2s linear infinite; }`
+      : '';
+
+    const segments = [
+      { r: 5.8, op: 1.0, col: '#10B981', begin: '0s', isHead: true },
+      { r: 5.1, op: 0.92, col: '#10B981', begin: '-0.14s', isHead: false },
+      { r: 4.5, op: 0.80, col: '#34D399', begin: '-0.28s', isHead: false },
+      { r: 3.9, op: 0.66, col: '#34D399', begin: '-0.42s', isHead: false },
+      { r: 3.3, op: 0.50, col: palette.accent, begin: '-0.56s', isHead: false },
+      { r: 2.6, op: 0.36, col: palette.accent, begin: '-0.70s', isHead: false },
+    ];
+    const snakeSvg = doc.animation.enabled
+      ? [...segments]
+          .reverse()
+          .map(
+            (seg) => `
+      <g>
+        <circle r="${seg.r}" fill="${seg.col}" fill-opacity="${seg.op}" />
+        ${seg.isHead ? `<circle cx="1.8" cy="-1.6" r="1" fill="#06130D" /><circle cx="1.8" cy="1.6" r="1" fill="#06130D" />` : ''}
+        <animateMotion dur="8.4s" begin="${seg.begin}" repeatCount="indefinite" rotate="auto" path="${snakePath}" />
+      </g>`
+          )
+          .join('')
+      : `<circle cx="${leftX}" cy="${r0}" r="5.5" fill="#10B981" />`;
+
     const body = `
       <text data-display-text="true" x="24" y="32" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Contribution Snake Matrix</text>
       <text x="${width - 24}" y="32" text-anchor="end" fill="#10B981" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">SNAKE ACTIVE</text>
       ${gridSvg}
-      <circle r="5" fill="#10B981">
-        <animateMotion dur="7s" repeatCount="indefinite" path="${snakePath}" />
-      </circle>
+      <path d="${snakePath}" fill="none" stroke="#10B981" stroke-opacity="0.16" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+      <path class="${uid}-snake-trail" d="${snakePath}" fill="none" stroke="#34D399" stroke-opacity="0.48" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+      ${foodOrbs}
+      ${snakeSvg}
     `;
     return {
       kind: 'svg',
@@ -349,6 +397,7 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
         animation: doc.animation,
         surfaceMode,
         chrome: doc.cardChrome,
+        extraStyles: trailCss,
         body,
       }),
       altText: 'Contribution Snake Matrix',
