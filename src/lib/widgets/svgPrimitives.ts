@@ -465,6 +465,52 @@ export function resolveSurfacePalette(
 }
 
 
+function resolveDefaultChromeTitle(
+  chrome: CardChromeStyle,
+  ariaLabel: string
+): string | undefined {
+  if (chrome !== 'macos-terminal' && chrome !== 'win95-bevel') return undefined;
+  const label = ariaLabel.toLowerCase();
+  const isWin = chrome === 'win95-bevel';
+  if (/currently building|status|availability|beacon/.test(label)) {
+    return isWin ? 'STATUS.INI' : 'status.env';
+  }
+  if (/rpg|stats|telemetry|kpi|signal bar/.test(label)) {
+    return isWin ? 'STATS.DAT' : 'stats.json';
+  }
+  if (/streak|odometer|charge/.test(label)) {
+    return isWin ? 'STREAK.LOG' : 'streak.log';
+  }
+  if (/oscilloscope|velocity|activity|candlestick|contribution graph|30-day/.test(label)) {
+    return isWin ? 'ACTIVITY.LOG' : 'activity.log';
+  }
+  if (/heatmap|snake|invader|skyline|garden|boss|dungeon|52-week/.test(label)) {
+    return isWin ? 'COMMITS.MAP' : 'commits.map';
+  }
+  if (/language|orbit|transit|radar|donut|top lang/.test(label)) {
+    return isWin ? 'LANGS.CFG' : 'languages.json';
+  }
+  if (/skill|tech stack|stack/.test(label)) {
+    return isWin ? 'STACK.SYS' : 'stack.json';
+  }
+  if (/project|featured|tracklist|case stud/.test(label)) {
+    return isWin ? 'PROJECTS.DIR' : 'projects.ts';
+  }
+  if (/career|journey|timeline|experience|ledger|git log/.test(label)) {
+    return isWin ? 'CAREER.LOG' : 'career.git';
+  }
+  if (/about|bio|passport|neofetch/.test(label)) {
+    return isWin ? 'ABOUT.TXT' : 'about.md';
+  }
+  if (/social|action dock|links/.test(label)) {
+    return isWin ? 'LINKS.LNK' : 'links.sh';
+  }
+  if (/ticker|banner|footer|quote/.test(label)) {
+    return isWin ? 'BANNER.BMP' : 'banner.svg';
+  }
+  return isWin ? 'PROFILE.EXE' : 'profile.sh';
+}
+
 export function wrapAnimatedSvgCard(options: {
   uid: string;
   width: number;
@@ -530,7 +576,7 @@ export function wrapAnimatedSvgCard(options: {
     height: finalHeight,
     radius,
     palette,
-    title: chromeTitle,
+    title: chromeTitle || resolveDefaultChromeTitle(chrome, ariaLabel),
   });
 
   const availableH = finalHeight - chromeBundle.contentOffsetY;
