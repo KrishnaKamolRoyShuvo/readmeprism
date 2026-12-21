@@ -362,24 +362,71 @@ export function renderContribHeatmapVariant(input: HeatmapVariantContext): Widge
     const step = cellSize + 3;
     const startX = Math.round((width - cols * step) / 2);
     const startY = 58;
+    const shipY = height - 28;
     const recent = cells.slice(-cols);
+    const shotCols = [
+      Math.min(cols - 1, Math.max(0, Math.round(cols * 0.2))),
+      Math.min(cols - 1, Math.max(0, Math.round(cols * 0.5))),
+      Math.min(cols - 1, Math.max(0, Math.round(cols * 0.8))),
+    ];
+    const shotMeta = shotCols.map((ci, sIdx) => {
+      const colData = recent[ci] || [];
+      let targetRi = rows - 1;
+      for (let ri = rows - 1; ri >= 0; ri--) {
+        if ((colData[ri] ?? 0) > 0) {
+          targetRi = ri;
+          break;
+        }
+      }
+      return {
+        ci,
+        ri: targetRi,
+        x: startX + ci * step + cellSize / 2,
+        y: startY + targetRi * step + cellSize / 2,
+        begin: (sIdx * 1.15).toFixed(2),
+      };
+    });
+
     const blocks = recent.map((week, ci) =>
       week.slice(0, rows).map((val, ri) => {
         const x = startX + ci * step;
         const y = startY + ri * step;
         const active = val > 0;
         const fill = !active ? palette.canvasBg : val >= 3 ? palette.accent : palette.primary;
-        return `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="1.5" fill="${fill}" fill-opacity="${active ? '0.92' : '0.5'}" />`;
+        return `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="1.5" fill="${fill}" fill-opacity="${active ? '0.92' : '0.45'}" />`;
       }).join('')
     ).join('');
 
+    const lasersSvg = doc.animation.enabled
+      ? shotMeta
+          .map(
+            (s) => `
+      <rect x="${(s.x - 1.5).toFixed(1)}" y="${shipY - 6}" width="3" height="12" rx="1.5" fill="${palette.accent}" opacity="0">
+        <animate attributeName="y" values="${shipY - 6};${s.y};${s.y}" keyTimes="0;0.7;1" dur="3.45s" begin="${s.begin}s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.68;0.78;1" dur="3.45s" begin="${s.begin}s" repeatCount="indefinite" />
+      </rect>
+      <circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="2" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity="0">
+        <animate attributeName="r" values="2;13;16" keyTimes="0;0.8;1" dur="3.45s" begin="${(Number(s.begin) + 2.35).toFixed(2)}s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.95;0.45;0" keyTimes="0;0.14;0.26" dur="3.45s" begin="${(Number(s.begin) + 2.35).toFixed(2)}s" repeatCount="indefinite" />
+      </circle>`
+          )
+          .join('')
+      : '';
+
+    const rightPatrol = startX + cols * step - 24;
+    const shipPath = `${startX} ${shipY}; ${rightPatrol} ${shipY}; ${startX} ${shipY}`;
     const body = `
       <text data-display-text="true" x="24" y="32" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Arcade Commit Invaders</text>
       <text x="${width - 24}" y="32" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">SCORE ${totalContribs}</text>
       ${blocks}
-      <g>
-        <polygon points="0,12 10,0 20,12" fill="${palette.primary}" />
-        <animateTransform attributeName="transform" type="translate" values="${startX} ${height - 26}; ${startX + cols * step - 24} ${height - 26}; ${startX} ${height - 26}" dur="5s" repeatCount="indefinite" />
+      ${lasersSvg}
+      <g${!doc.animation.enabled ? ` transform="translate(${Math.round((startX + rightPatrol) / 2)} ${shipY})"` : ''}>
+        <rect x="9" y="-2" width="4" height="6" rx="1" fill="#FFFFFF" />
+        <rect x="5" y="4" width="12" height="5" rx="1" fill="${palette.primary}" />
+        <rect x="0" y="9" width="22" height="6" rx="1.5" fill="${palette.primary}" />
+        <rect x="3" y="10" width="4" height="2" fill="${palette.accent}" />
+        <rect x="15" y="10" width="4" height="2" fill="${palette.accent}" />
+        ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="${shipPath}" dur="6s" repeatCount="indefinite" />` : ''}
       </g>
     `;
     return {
