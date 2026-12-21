@@ -490,31 +490,31 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
         aria-hidden="true"
       >
         <div className="absolute -top-36 right-[-8%] w-[460px] h-[460px] rounded-full bg-[#6366F1]/10 dark:bg-[#818CF8]/12 blur-[120px]" />
-        <div className="absolute -bottom-44 left-[-6%] w-[420px] h-[420px] rounded-full bg-[#10B981]/10 dark:bg-[#34D399]/10 blur-[120px]" />
+        <div className="absolute -bottom-44 left-[-6%] w-[420px] h-[420px] rounded-full bg-[#059669]/10 dark:bg-[#00D492]/10 blur-[120px]" />
         <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full" />
       </div>
 
       {/* High-Visibility Bottom Arcade Score Dock */}
       {gameActive && !dismissed && !showNudge && (
         <div className="fixed bottom-6 left-1/2 z-40 animate-hud-rise max-w-[94vw]">
-          <div className="p-[1.5px] rounded-2xl bg-gradient-to-r from-[#6366F1] via-[#818CF8] to-[#10B981] shadow-[0_14px_38px_rgba(99,102,241,0.34)]">
+          <div className="p-[1.5px] rounded-2xl bg-gradient-to-r from-[#6366F1] via-[#818CF8] to-[#00D492] shadow-[0_14px_38px_rgba(99,102,241,0.34)]">
             <div className="flex items-center gap-3.5 px-4 py-2.5 rounded-[14.5px] bg-[#1F2328] dark:bg-[#161B22] text-[#E6EDF3]">
               {/* Glowing icon badge */}
-              <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-[#6366F1]/20 border border-[#818CF8]/35 text-[#34D399] shrink-0">
+              <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-[#6366F1]/20 border border-[#818CF8]/35 text-[#00D492] shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
 
               {/* Rank + Milestone Progress */}
               <div className="min-w-[126px]">
                 <div className="flex items-center gap-1.5">
-                  <Flame className="w-3 h-3 text-[#34D399]" />
-                  <span className="font-mono text-[10px] font-bold tracking-wider text-[#34D399]">
+                  <Flame className="w-3 h-3 text-[#00D492]" />
+                  <span className="font-mono text-[10px] font-bold tracking-wider text-[#00D492]">
                     {rank.label}
                   </span>
                 </div>
                 <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#818CF8] to-[#34D399] transition-all duration-300"
+                    className="h-full rounded-full bg-gradient-to-r from-[#818CF8] to-[#00D492] transition-all duration-300"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
@@ -528,7 +528,7 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
                   </div>
                   <div
                     className={`font-mono text-xl font-extrabold text-white transition-transform duration-150 ${
-                      scorePop ? 'scale-125 text-[#34D399]' : 'scale-100'
+                      scorePop ? 'scale-125 text-[#00D492]' : 'scale-100'
                     }`}
                   >
                     {score}
@@ -560,7 +560,7 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
           }}
           className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#F6F8FA]/65 dark:bg-[#0D1117]/75 backdrop-blur-md transition-all duration-300"
         >
-          <div className="w-full max-w-md p-[1.5px] rounded-3xl bg-gradient-to-br from-[#6366F1] via-[#818CF8]/70 to-[#10B981] shadow-[0_24px_70px_rgba(13,17,23,0.45)]">
+          <div className="w-full max-w-md p-[1.5px] rounded-3xl bg-gradient-to-br from-[#6366F1] via-[#818CF8]/70 to-[#00D492] shadow-[0_24px_70px_rgba(13,17,23,0.45)]">
             <div className="rounded-[22.5px] bg-white dark:bg-[#161B22] px-6 py-7 sm:px-8 sm:py-8 text-center">
               {/* Frog Lottie Centerpiece (lazy-loaded only when modal opens) */}
               <div className="mx-auto mb-3 w-36 h-36 rounded-2xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] flex items-center justify-center overflow-hidden">
@@ -574,7 +574,7 @@ export default function InteractiveBackground({ base }: InteractiveBackgroundPro
                 </Suspense>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono text-[11px] font-bold tracking-wider bg-[#10B981]/12 dark:bg-[#34D399]/15 text-[#10B981] dark:text-[#34D399] mb-3">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono text-[11px] font-bold tracking-wider bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492] mb-3">
                 <Sparkles className="w-3 h-3" />
                 {nudgeCopy.badge}
               </span>

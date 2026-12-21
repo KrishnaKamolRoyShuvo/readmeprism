@@ -610,7 +610,7 @@ export default function LayoutCanvasPreview({
           </div>
           <div className="flex items-center gap-2 shrink-0 text-[10.5px]">
             {sandboxImgPreview && (
-              <span className="px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+              <span className="px-1.5 py-0.5 rounded font-semibold bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492]">
                 GitHub &lt;img&gt; Sandbox
               </span>
             )}
@@ -709,8 +709,8 @@ export default function LayoutCanvasPreview({
                   <div className="absolute -bottom-2 left-0 right-0 z-20 h-1 rounded-full bg-[#6366F1] shadow-[0_0_10px_#6366F1]" />
                 )}
                 {activeDrop === 'pair' && (
-                  <div className="pointer-events-none absolute inset-0 z-20 rounded-xl border-2 border-dashed border-emerald-500 bg-emerald-500/10 flex items-center justify-center">
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-lg">
+                  <div className="pointer-events-none absolute inset-0 z-20 rounded-xl border-2 border-dashed border-[#059669] dark:border-[#00D492] bg-[#059669]/10 dark:bg-[#00D492]/10 flex items-center justify-center">
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#059669] text-white shadow-lg">
                       Drop to pair 50 / 50
                     </span>
                   </div>

@@ -159,7 +159,7 @@ export function MediaCropPreview({
       </div>
 
       {isGif && frameStyle === 'none' && zoom === 1 && (
-        <p className="text-[10px] text-emerald-700 dark:text-emerald-400 text-center">
+        <p className="text-[10px] text-[#059669] dark:text-[#00D492] text-center">
           Unframed 1.0× GIF uses native full-width Camo passthrough in README exports.
         </p>
       )}
