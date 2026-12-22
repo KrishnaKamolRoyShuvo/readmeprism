@@ -80,7 +80,7 @@ export default function InteractiveBackground(_props: InteractiveBackgroundProps
               <LazyAntigravity
                 colors={ANTIGRAVITY_COLORS}
                 colorMode="flow"
-                count={1000}
+                count={2200}
                 magnetRadius={18}
                 ringRadius={16}
                 particleSize={1}
@@ -97,7 +97,7 @@ export default function InteractiveBackground(_props: InteractiveBackgroundProps
                 rotationSpeed={0}
                 pulseSpeed={3}
                 depthFactor={0.25}
-                ambient={0.12}
+                ambient={0.30}
                 lerpSpeed={0.05}
                 clickBurst={false}
                 interactive
