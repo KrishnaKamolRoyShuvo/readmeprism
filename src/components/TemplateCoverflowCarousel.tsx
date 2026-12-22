@@ -83,8 +83,48 @@ export function getWindowIndices(
   return slots;
 }
 
+const CURATED_LEAD_IDS = [
+  'creator-midnight-signature',
+  'bento-solar-editorial',
+  'terminal-nordic-tmux',
+  'editorial-front-page',
+  'data-stock-ticker',
+  'minimal-case-study',
+  'cyber-ai-prompt',
+  'artifact-vinyl-lp',
+] as const;
+
+/**
+ * Leads with a curated cross-category mix (including light daylight themes)
+ * and keeps all remaining templates right behind so every design is reachable.
+ */
+export function buildCuratedStarterDeck(
+  templates: readonly StudioTemplateDefinition[]
+): StudioTemplateDefinition[] {
+  const byId = new Map(templates.map((t) => [t.id, t]));
+  const seen = new Set<string>();
+  const lead: StudioTemplateDefinition[] = [];
+
+  for (const id of CURATED_LEAD_IDS) {
+    const match = byId.get(id);
+    if (match && !seen.has(match.id)) {
+      seen.add(match.id);
+      lead.push(match);
+    }
+  }
+
+  const tail = templates.filter((t) => !seen.has(t.id));
+  return [...lead, ...tail];
+}
+
+function lightenCarouselSvg(svg: string): string {
+  return svg
+    .replace(/<filter\b[\s\S]*?<\/filter>/gi, '')
+    .replace(/\sfilter="url\([^"]*\)"/gi, '');
+}
+
 function scopeInlineSvg(svg: string, scope: string): string {
-  let out = svg;
+  let out = lightenCarouselSvg(svg);
   const clipMatch = out.match(/id="([a-zA-Z0-9_-]+)-clip"/);
   if (clipMatch && clipMatch[1]) {
     const uid = clipMatch[1];
@@ -183,8 +223,10 @@ export default function TemplateCoverflowCarousel({
   const onActiveChangeRef = useRef(onActiveTemplateChange);
   onActiveChangeRef.current = onActiveTemplateChange;
 
-  // Deterministic SSR initial order; Fisher-Yates shuffled strictly after client mount
-  const [deck, setDeck] = useState<StudioTemplateDefinition[]>(() => templates);
+  // Curated cross-category starter order (stable SSR + client, zero hydration flash)
+  const [deck, setDeck] = useState<StudioTemplateDefinition[]>(() =>
+    buildCuratedStarterDeck(templates)
+  );
   const [windowCenter, setWindowCenter] = useState(0);
 
   const deckRef = useRef(deck);
@@ -210,19 +252,25 @@ export default function TemplateCoverflowCarousel({
     reducedMotion: false,
   });
 
-  // Shuffle all templates once on client mount (prevents React #418 hydration mismatch)
-  const hasShuffledRef = useRef(false);
+  // Sync deck when template catalog changes; shuffle only tail after the curated lead cards
+  const hasInitializedRef = useRef(false);
   useEffect(() => {
-    if (hasShuffledRef.current || templates.length === 0) return;
-    hasShuffledRef.current = true;
-    const shuffled = shuffleTemplates(templates);
+    if (templates.length === 0) return;
+    if (hasInitializedRef.current && deckRef.current.length === templates.length) return;
+    hasInitializedRef.current = true;
+    const curated = buildCuratedStarterDeck(templates);
+    const leadCount = Math.min(CURATED_LEAD_IDS.length, curated.length);
+    const nextDeck = [
+      ...curated.slice(0, leadCount),
+      ...shuffleTemplates(curated.slice(leadCount)),
+    ];
     const st = stateRef.current;
     st.p = 0;
     st.windowCenter = 0;
     st.lastReportedId = '';
-    setDeck(shuffled);
+    setDeck(nextDeck);
     setWindowCenter(0);
-    onActiveChangeRef.current?.(shuffled[0]);
+    onActiveChangeRef.current?.(nextDeck[0]);
   }, [templates]);
 
   // Keep visible window indices strictly capped at 5 cards
@@ -255,6 +303,30 @@ export default function TemplateCoverflowCarousel({
     [profile]
   );
 
+  const compileMiniCard = (tpl: StudioTemplateDefinition): CompiledCardData => {
+    const lightDoc = {
+      ...tpl.document,
+      rows: tpl.document.rows.slice(0, 3),
+      animation: { ...tpl.document.animation, enabled: false },
+    };
+    const bundle = compileLayoutDocument(profile, lightDoc);
+    const previewSvgs = bundle.renderedRows
+      .flatMap((row) =>
+        row.slots.map((s) => ({
+          id: `${row.row.id}-${s.widget.id}`,
+          svg: s.svg || '',
+        }))
+      )
+      .filter((item) => Boolean(item.svg))
+      .slice(0, 3);
+
+    const categoryLabel =
+      TEMPLATE_CATEGORY_META.find((c) => c.id === tpl.category)?.label ?? tpl.category;
+    const shortTagline = tpl.tagline.split(/Good for:/i)[0].trim();
+
+    return { tpl, previewSvgs, categoryLabel, shortTagline };
+  };
+
   const visibleCards = useMemo(() => {
     if (cacheRef.current.profileKey !== profileKey) {
       cacheRef.current = { profileKey, map: new Map() };
@@ -265,27 +337,27 @@ export default function TemplateCoverflowCarousel({
       const tpl = deck[slot.deckIndex];
       let cached = cache.get(tpl.id);
       if (!cached) {
-        const bundle = compileLayoutDocument(profile, tpl.document);
-        const previewSvgs = bundle.renderedRows
-          .flatMap((row) =>
-            row.slots.map((s) => ({
-              id: `${row.row.id}-${s.widget.id}`,
-              svg: s.svg || '',
-            }))
-          )
-          .filter((item) => Boolean(item.svg))
-          .slice(0, 4);
-
-        const categoryLabel =
-          TEMPLATE_CATEGORY_META.find((c) => c.id === tpl.category)?.label ?? tpl.category;
-        const shortTagline = tpl.tagline.split(/Good for:/i)[0].trim();
-
-        cached = { tpl, previewSvgs, categoryLabel, shortTagline };
+        cached = compileMiniCard(tpl);
         cache.set(tpl.id, cached);
       }
       return { ...slot, data: cached };
     });
   }, [visibleSlots, deck, profile, profileKey]);
+
+  const mobileCards = useMemo(() => {
+    if (cacheRef.current.profileKey !== profileKey) {
+      cacheRef.current = { profileKey, map: new Map() };
+    }
+    const cache = cacheRef.current.map;
+    return deck.slice(0, 6).map((tpl) => {
+      let cached = cache.get(tpl.id);
+      if (!cached) {
+        cached = compileMiniCard(tpl);
+        cache.set(tpl.id, cached);
+      }
+      return cached;
+    });
+  }, [deck, profile, profileKey]);
 
   const positionCardsRef = useRef<() => void>(() => {});
 
@@ -557,9 +629,73 @@ export default function TemplateCoverflowCarousel({
     <div className="relative w-full">
       <style>{COVERFLOW_CSS}</style>
 
+      {/* Mobile: clean horizontal snap-swipe grid (zero 3D overhead) */}
+      <div
+        className="sm:hidden flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-1 px-1"
+        aria-label="Featured README template designs"
+      >
+        {mobileCards.map(({ tpl, previewSvgs, categoryLabel, shortTagline }, idx) => {
+          const isDarkCanvas = tpl.document.surfaceMode === 'dark';
+          return (
+            <article
+              key={`mob-${tpl.id}`}
+              className="snap-center shrink-0 w-[86vw] max-w-[340px] h-[390px] rounded-2xl overflow-hidden relative liquid-glass"
+              style={{ backgroundColor: tpl.document.palette.canvasBg }}
+              data-cursor-surface={isDarkCanvas ? 'dark' : 'light'}
+            >
+              <div className="w-full h-full p-2.5 flex flex-col gap-2 overflow-hidden pointer-events-none">
+                {previewSvgs.map((item, sIdx) => (
+                  <div
+                    key={item.id}
+                    className="w-full rounded-lg overflow-hidden shrink-0 shadow-sm"
+                    dangerouslySetInnerHTML={{
+                      __html: scopeInlineSvg(
+                        item.svg,
+                        `cfm-${reactId}-${idx}-${sIdx}`
+                      ),
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="rp-cf-scrim" />
+              <div className="absolute inset-x-0 bottom-0 p-4 text-left z-10 space-y-1.5">
+                <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#818CF8]">
+                  {categoryLabel}
+                </span>
+                <h3 className="text-lg font-extrabold leading-[1.15] text-white">
+                  {tpl.name}
+                </h3>
+                <p className="text-xs leading-[1.4] text-white/85 line-clamp-2">
+                  {shortTagline}
+                </p>
+                <div className="pt-2 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onPreview(tpl)}
+                    className="min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-semibold bg-white text-[#0D1117] hover:bg-slate-100 transition cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Preview</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onCustomize(tpl)}
+                    className="min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white transition cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Sliders className="w-3.5 h-3.5" />
+                    <span>Customize</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Desktop: 3D coverflow stage (hover pauses, no pause button clutter) */}
       <section
         ref={stageRef}
-        className="rp-cf-stage"
+        className="hidden sm:block rp-cf-stage"
         aria-roledescription="carousel"
         aria-label="Featured README template designs"
       >
@@ -577,6 +713,7 @@ export default function TemplateCoverflowCarousel({
               }}
               data-coverflow-card={tpl.id}
               data-coverflow-active={isActive ? 'true' : 'false'}
+              aria-hidden={!isActive}
               className="rp-cf-card"
               onClick={() => {
                 const api = getApi();
@@ -595,7 +732,7 @@ export default function TemplateCoverflowCarousel({
                 style={{ backgroundColor: tpl.document.palette.canvasBg }}
                 data-cursor-surface={isDarkCanvas ? 'dark' : 'light'}
               >
-                {/* Live Compiled Template Preview */}
+                {/* Lightweight Compiled Template Preview */}
                 <div className="w-full h-full p-2.5 flex flex-col gap-2 overflow-hidden pointer-events-none">
                   {previewSvgs.map((item, sIdx) => (
                     <div
@@ -628,24 +765,26 @@ export default function TemplateCoverflowCarousel({
                   <div className="pt-2 flex items-center gap-2">
                     <button
                       type="button"
+                      tabIndex={isActive ? 0 : -1}
                       onClick={(e) => {
                         e.stopPropagation();
                         onPreview(tpl);
                       }}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white text-[#0D1117] hover:bg-slate-100 transition cursor-pointer inline-flex items-center gap-1"
+                      className="min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-semibold bg-white/95 text-[#0D1117] hover:bg-white shadow-sm transition cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      <Eye className="w-3 h-3" />
+                      <Eye className="w-3.5 h-3.5" />
                       <span>Preview</span>
                     </button>
                     <button
                       type="button"
+                      tabIndex={isActive ? 0 : -1}
                       onClick={(e) => {
                         e.stopPropagation();
                         onCustomize(tpl);
                       }}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white transition cursor-pointer inline-flex items-center gap-1"
+                      className="min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white shadow-sm transition cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      <Sliders className="w-3 h-3" />
+                      <Sliders className="w-3.5 h-3.5" />
                       <span>Customize</span>
                     </button>
                   </div>
