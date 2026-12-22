@@ -18,6 +18,8 @@ test('global.css defines Apple Liquid Glass optical tokens, refraction utilities
     '.rp-glass-switcher',
     '.rp-ambient-mesh',
     '.rp-gallery-card-cv',
+    'blur(4px)',
+    'blur(3.5px)',
   ]) {
     assert.ok(css.includes(token), `Expected global.css to define ${token}`);
   }
@@ -55,6 +57,8 @@ test('InteractiveBackground lazily swaps Night Antigravity and Day Vanta Clouds 
   assert.ok(bg.includes('MutationObserver'), 'Must observe dark theme toggles');
   assert.ok(bg.includes('isDark ?'), 'Must render strictly one WebGL layer at a time');
   assert.ok(bg.includes('rp-ambient-mesh'), 'Must keep static .rp-ambient-mesh base layer');
+  assert.ok(bg.includes('count={2200}'), 'Night Antigravity must render 2200 particles');
+  assert.ok(/ambient=\{0\.30?\}/.test(bg), 'Night Antigravity must set ambient={0.30}');
 
   const antigravity = read('src/components/background/Antigravity.jsx');
   assert.ok(antigravity.includes('prefers-reduced-motion: reduce'), 'Antigravity must honor reduced motion');
@@ -65,6 +69,9 @@ test('InteractiveBackground lazily swaps Night Antigravity and Day Vanta Clouds 
   assert.ok(vanta.includes('three.js/r134/three.min.js'), 'VantaClouds must load Three.js r134 on demand');
   assert.ok(vanta.includes('vanta.clouds.min.js'), 'VantaClouds must load vanta.clouds.min.js on demand');
   assert.ok(vanta.includes('skyColor: 0x473dde'), 'VantaClouds must set skyColor: 0x473dde');
+  assert.ok(vanta.includes('cloudShadowColor'), 'VantaClouds must configure sculpted cloudShadowColor');
+  assert.ok(vanta.includes('bg-white/20'), 'VantaClouds must use lighter 20% daylight veil');
+  assert.ok(vanta.includes('iMouse.y'), 'VantaClouds must drive scroll-blended camera pitch via iMouse.y');
   assert.ok(vanta.includes('destroy?.()'), 'VantaClouds must destroy effect on unmount');
 });
 
