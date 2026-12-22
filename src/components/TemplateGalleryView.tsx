@@ -30,10 +30,10 @@ export default function TemplateGalleryView() {
   const [densityFilter, setDensityFilter] = useState<'all' | 'compact' | 'balanced' | 'portfolio'>('all');
   const [surfaceFilter, setSurfaceFilter] = useState<'all' | 'dark' | 'light'>('all');
   const [query, setQuery] = useState('');
-  const [visibleCount, setVisibleCount] = useState(16);
+  const [visibleCount, setVisibleCount] = useState(12);
 
   useEffect(() => {
-    setVisibleCount(16);
+    setVisibleCount(12);
   }, [category, animationFilter, densityFilter, surfaceFilter, query]);
 
   const [ghInput, setGhInput] = useState('');
@@ -115,18 +115,18 @@ export default function TemplateGalleryView() {
   return (
     <div className="rp-workspace-stack">
       {/* Header & Personalization Banner */}
-      <section className="rounded-3xl liquid-glass rp-panel-pad space-y-6">
+      <section className="rounded-3xl liquid-glass liquid-glass-refract rp-panel-pad space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <span className="liquid-glass-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#059669] dark:text-[#00D492]">
-              {STUDIO_TEMPLATES.length} Animated Flagship Designs · 100% Free
+              {STUDIO_TEMPLATES.length} Free README Designs · Dark &amp; Light
             </span>
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3]">
               Choose Your GitHub README Design
             </h1>
             <p className="text-sm text-[#656D76] dark:text-[#8B949E]">
-              Every template uses a unique layout architecture and pure-SVG motion. Preview with
-              your real GitHub data, then export in one click or open the full Customization Studio.
+              Pick a style, preview it with your real GitHub data, and download a ready-to-upload
+              README folder or customize colors, sections, and media in the studio.
             </p>
           </div>
 
@@ -149,7 +149,10 @@ export default function TemplateGalleryView() {
                 type="text"
                 value={ghInput}
                 onChange={(e) => setGhInput(e.target.value)}
-                placeholder="GitHub username (e.g. torvalds)"
+                placeholder="GitHub username (e.g. octocat)"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 className="flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
               />
               <button
@@ -307,7 +310,7 @@ export default function TemplateGalleryView() {
           onOpenPreview={(tpl) => commitTemplateAndNavigate(tpl, 'preview')}
           onOpenCustomize={(tpl) => commitTemplateAndNavigate(tpl, 'customize')}
           onSeeMore={() =>
-            setVisibleCount((prev) => Math.min(filteredTemplates.length, prev + 10))
+            setVisibleCount((prev) => Math.min(filteredTemplates.length, prev + 12))
           }
           onShowAll={() => setVisibleCount(filteredTemplates.length)}
         />
