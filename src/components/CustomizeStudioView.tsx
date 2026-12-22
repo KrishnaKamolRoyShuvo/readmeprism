@@ -1252,7 +1252,7 @@ export default function CustomizeStudioView() {
   return (
     <div className="rp-workspace-stack">
       {/* Studio Top Bar */}
-      <header className="rounded-2xl liquid-glass rp-bar-pad flex flex-wrap items-center justify-between gap-3">
+      <header className="rounded-2xl liquid-glass liquid-glass-refract rp-bar-pad flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
           <a
             href={studioUrl('preview', { template: templateDef.id })}

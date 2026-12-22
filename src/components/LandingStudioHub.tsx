@@ -330,7 +330,7 @@ export default function LandingStudioHub() {
 
       {/* ==================== STAGE 3: FOUR PLAIN HIGHLIGHTS ==================== */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rp-grid-gap">
-        <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
+        <article className="liquid-glass liquid-glass-refract glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
           <ShieldCheck className="w-5 h-5 text-[#059669] dark:text-[#00D492]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Self-Hosted SVGs
@@ -340,7 +340,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
+        <article className="liquid-glass liquid-glass-refract glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
           <FileText className="w-5 h-5 text-[#6366F1] dark:text-[#818CF8]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Local CV Merge
@@ -350,7 +350,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
+        <article className="liquid-glass liquid-glass-refract glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
           <ScanLine className="w-5 h-5 text-[#059669] dark:text-[#00D492]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Screenshot to README
@@ -367,7 +367,7 @@ export default function LandingStudioHub() {
           </p>
         </article>
 
-        <article className="liquid-glass glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
+        <article className="liquid-glass liquid-glass-refract glow-card rounded-2xl rp-card-pad space-y-3 flex flex-col">
           <RefreshCw className="w-5 h-5 text-[#6366F1] dark:text-[#818CF8]" />
           <h3 className="text-sm font-bold text-[#1F2328] dark:text-[#E6EDF3]">
             Auto-Refresh Action

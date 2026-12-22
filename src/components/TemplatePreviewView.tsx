@@ -354,7 +354,7 @@ export default function TemplatePreviewView() {
   return (
     <div className="rp-workspace-stack">
       {/* Top Breadcrumb & Primary Action Header */}
-      <section className="rounded-3xl liquid-glass rp-panel-pad space-y-5">
+      <section className="rounded-3xl liquid-glass liquid-glass-refract rp-panel-pad space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -696,7 +696,7 @@ export default function TemplatePreviewView() {
       {/* Curated Design Picks + Explore More Designs CTA */}
       <section
         aria-label="Curated design picks"
-        className="rounded-2xl liquid-glass rp-bar-pad flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+        className="rounded-2xl liquid-glass liquid-glass-refract rp-bar-pad flex flex-col lg:flex-row lg:items-center justify-between gap-3"
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E] mr-1">

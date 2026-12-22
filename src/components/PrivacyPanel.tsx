@@ -61,7 +61,7 @@ export function PrivacyPanel({ compact = false, id }: PrivacyPanelProps) {
     <section
       id={id}
       aria-labelledby={id ? `${id}-heading` : undefined}
-      className="rounded-3xl liquid-glass rp-panel-pad space-y-5"
+      className="rounded-3xl liquid-glass liquid-glass-refract rp-panel-pad space-y-5"
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div className="space-y-1">
