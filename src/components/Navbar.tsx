@@ -20,7 +20,8 @@ export default function Navbar({ base }: NavbarProps) {
   const [isDark, setIsDark] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [customCursorOn, setCustomCursorOn] = useState(true);
+  const [customCursorOn, setCustomCursorOn] = useState(false);
+  const [switchAnim, setSwitchAnim] = useState<'' | 'a' | 'b'>('');
   const [currentPath, setCurrentPath] = useState('');
   const themeTimerRef = useRef<number | null>(null);
 
@@ -28,9 +29,9 @@ export default function Navbar({ base }: NavbarProps) {
     setIsDark(document.documentElement.classList.contains('dark'));
     setCurrentPath(window.location.pathname);
     try {
-      setCustomCursorOn(window.localStorage.getItem(CURSOR_PREF_KEY) !== 'off');
+      setCustomCursorOn(window.localStorage.getItem(CURSOR_PREF_KEY) === 'on');
     } catch {
-      setCustomCursorOn(true);
+      setCustomCursorOn(false);
     }
 
     const onScroll = () => setScrolled(window.scrollY > 14);
@@ -71,6 +72,7 @@ export default function Navbar({ base }: NavbarProps) {
     root.classList.add('rp-theme-switching');
     root.classList.toggle('dark', nextDark);
     setIsDark(nextDark);
+    setSwitchAnim((prev) => (prev === 'a' ? 'b' : 'a'));
     try {
       localStorage.setItem('rp-theme', nextDark ? 'dark' : 'light');
     } catch {
@@ -104,8 +106,8 @@ export default function Navbar({ base }: NavbarProps) {
         data-keep-blur="true"
         className={`max-w-7xl mx-auto h-15 px-5 sm:px-6 rounded-2xl flex items-center justify-between transition-all duration-300 ${
           scrolled
-            ? 'liquid-glass-elevated shadow-xl'
-            : 'liquid-glass'
+            ? 'liquid-glass-elevated liquid-glass-refract shadow-xl'
+            : 'liquid-glass liquid-glass-refract'
         }`}
       >
         {/* Animated Brand Logo */}
@@ -146,44 +148,42 @@ export default function Navbar({ base }: NavbarProps) {
             aria-pressed={customCursorOn}
             aria-label={customCursorOn ? 'Disable custom animated cursor' : 'Enable custom animated cursor'}
             title={customCursorOn ? 'Custom cursor: On' : 'Custom cursor: Off'}
-            className={`hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 ${
+            className={`hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-full liquid-glass-pill cursor-pointer shrink-0 ${
               customCursorOn
-                ? 'bg-[#F6F8FA] dark:bg-[#0D1117] border-[#D0D7DE] dark:border-[#30363D] text-[#6366F1] dark:text-[#818CF8]'
-                : 'bg-transparent border-[#D0D7DE]/70 dark:border-[#30363D]/70 text-[#8B949E]'
+                ? 'text-[#6366F1] dark:text-[#818CF8]'
+                : 'text-[#656D76] dark:text-[#8B949E]'
             }`}
           >
             <MousePointer2 className="w-4 h-4" />
           </button>
-          {/* Fixed-width sliding Day / Night pill: zero layout shift */}
+          {/* Apple Liquid Glass sliding Day / Night pill switcher */}
           <button
             type="button"
             onClick={toggleTheme}
             role="switch"
             aria-checked={isDark}
             aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
-            className="relative w-[92px] h-9 rounded-xl bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1] dark:hover:border-[#818CF8] p-1 transition-colors duration-300 shrink-0"
+            className="rp-glass-switcher liquid-glass-pill-refract cursor-pointer shrink-0"
           >
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute top-1 left-1 w-[40px] h-[26px] rounded-lg bg-[#6366F1] dark:bg-[#818CF8] shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isDark ? 'translate-x-[42px]' : 'translate-x-0'
-              }`}
+              data-dir={isDark ? 'dark' : 'light'}
+              data-anim={switchAnim || undefined}
+              className="rp-glass-switcher__thumb"
             />
-            <span className="pointer-events-none relative z-10 grid grid-cols-2 w-full h-full items-center">
-              <span
-                className={`flex items-center justify-center transition-colors duration-300 ${
-                  !isDark ? 'text-white' : 'text-[#8B949E]'
-                }`}
-              >
-                <Sun className="w-3.5 h-3.5" />
-              </span>
-              <span
-                className={`flex items-center justify-center transition-colors duration-300 ${
-                  isDark ? 'text-[#0D1117]' : 'text-[#656D76]'
-                }`}
-              >
-                <Moon className="w-3.5 h-3.5" />
-              </span>
+            <span
+              className={`relative z-10 flex items-center justify-center transition-colors duration-250 ${
+                !isDark ? 'text-[#6366F1]' : 'text-[#8B949E]'
+              }`}
+            >
+              <Sun className="w-4 h-4" />
+            </span>
+            <span
+              className={`relative z-10 flex items-center justify-center transition-colors duration-250 ${
+                isDark ? 'text-[#818CF8]' : 'text-[#656D76]'
+              }`}
+            >
+              <Moon className="w-4 h-4" />
             </span>
           </button>
 
