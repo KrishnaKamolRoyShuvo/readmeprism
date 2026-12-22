@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { StudioTemplateDefinition } from '../../lib/layoutTypes';
 import { compileLayoutDocument } from '../../lib/layoutCompiler';
 import type { resolveStudioProfile } from '../../lib/studioStore';
@@ -15,6 +15,45 @@ export interface BentoTemplateCardProps {
   onOpenCustomize: (template: StudioTemplateDefinition) => void;
 }
 
+function PreviewSkeleton({
+  canvasBg,
+  accentHex,
+  surfaceMode,
+}: {
+  canvasBg: string;
+  accentHex: string;
+  surfaceMode: 'dark' | 'light';
+}) {
+  const barBg =
+    surfaceMode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+  const subtleBg =
+    surfaceMode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)';
+  return (
+    <div
+      aria-hidden="true"
+      className="w-full h-full rounded-xl p-3 flex flex-col gap-2.5 border border-black/5 dark:border-white/10"
+      style={{ backgroundColor: canvasBg }}
+    >
+      <div
+        className="w-2/5 h-2.5 rounded-full opacity-75"
+        style={{ backgroundColor: accentHex }}
+      />
+      <div
+        className="w-3/4 h-5 rounded-md"
+        style={{ backgroundColor: barBg }}
+      />
+      <div
+        className="w-1/2 h-2.5 rounded-full"
+        style={{ backgroundColor: subtleBg }}
+      />
+      <div className="mt-1 grid grid-cols-2 gap-2 flex-1 min-h-[56px]">
+        <div className="rounded-lg" style={{ backgroundColor: subtleBg }} />
+        <div className="rounded-lg" style={{ backgroundColor: subtleBg }} />
+      </div>
+    </div>
+  );
+}
+
 export const BentoTemplateCard = memo(function BentoTemplateCard({
   template,
   profile,
@@ -23,9 +62,45 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
   onOpenPreview,
   onOpenCustomize,
 }: BentoTemplateCardProps) {
+  const cardRef = useRef<HTMLElement | null>(null);
+  // Strictly false during SSR so dist/templates/index.html stays ultra-light
+  const [inView, setInView] = useState(false);
+  const [isActive, setIsActive] = useState(false);
+
+  useEffect(() => {
+    const node = cardRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '220px 0px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const previewDoc = useMemo(
+    () => ({
+      ...template.document,
+      rows: template.document.rows.slice(0, 2),
+      animation: {
+        ...template.document.animation,
+        enabled: isActive && template.document.animation.enabled,
+      },
+    }),
+    [template.document, isActive]
+  );
+
   const compiled = useMemo(
-    () => compileLayoutDocument(profile, template.document),
-    [profile, template.document]
+    () => (inView ? compileLayoutDocument(profile, previewDoc) : null),
+    [inView, profile, previewDoc]
   );
 
   const accentHex = template.document.palette.primary;
@@ -42,11 +117,29 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
         ? 'Animated SVG'
         : 'Clean Hairline';
 
-  const cardShell = `glow-card group relative flex flex-col rounded-2xl liquid-glass overflow-hidden cursor-pointer transition-all duration-200 hover:border-[#6366F1]/55 hover:shadow-[0_18px_46px_-16px_rgba(99,102,241,0.42)] ${spanClass}`;
+  const cardShell = `rp-gallery-card-cv glow-card group relative flex flex-col rounded-2xl liquid-glass overflow-hidden cursor-pointer transition-all duration-200 hover:border-[#6366F1]/55 hover:shadow-[0_18px_46px_-16px_rgba(99,102,241,0.38)] ${spanClass}`;
+
+  const hoverHandlers = {
+    onMouseEnter: () => setIsActive(true),
+    onMouseLeave: () => setIsActive(false),
+    onFocus: () => setIsActive(true),
+    onBlur: () => setIsActive(false),
+  };
+
+  const renderPreview = () =>
+    compiled ? (
+      <LayoutCanvasPreview bundle={compiled} doc={previewDoc} compact />
+    ) : (
+      <PreviewSkeleton
+        canvasBg={template.document.palette.canvasBg}
+        accentHex={accentHex}
+        surfaceMode={template.document.surfaceMode}
+      />
+    );
 
   const floatingActions = (
     <div
-      className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-xl liquid-glass-elevated p-1 shadow-lg opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:focus-within:opacity-100 sm:focus-within:translate-y-0 transition-all duration-200"
+      className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-xl liquid-glass-elevated p-1 shadow-lg opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:focus-within:opacity-100 sm:focus-within:translate-y-0 transition-all duration-200"
       onClick={(e) => e.stopPropagation()}
     >
       <button
@@ -55,7 +148,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           e.stopPropagation();
           onOpenPreview(template);
         }}
-        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white transition cursor-pointer whitespace-nowrap"
+        className="min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white transition cursor-pointer whitespace-nowrap"
       >
         Preview
       </button>
@@ -65,7 +158,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           e.stopPropagation();
           onOpenCustomize(template);
         }}
-        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:bg-[#6366F1]/10 transition cursor-pointer whitespace-nowrap"
+        className="min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:bg-[#6366F1]/10 transition cursor-pointer whitespace-nowrap"
       >
         Customize
       </button>
@@ -76,8 +169,10 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
   if (variant === 'featured-split') {
     return (
       <article
+        ref={cardRef}
         role="button"
         tabIndex={0}
+        {...hoverHandlers}
         onClick={() => onOpenPreview(template)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -131,11 +226,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
             />
             <div className="relative w-full h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)]">
               <div className="origin-top scale-[0.98] transition-transform duration-300 group-hover:scale-[1.0]">
-                <LayoutCanvasPreview
-                  bundle={compiled}
-                  doc={template.document}
-                  compact
-                />
+                {renderPreview()}
               </div>
             </div>
           </div>
@@ -149,8 +240,10 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
   if (variant === 'compact-top-meta') {
     return (
       <article
+        ref={cardRef}
         role="button"
         tabIndex={0}
+        {...hoverHandlers}
         onClick={() => onOpenPreview(template)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -182,11 +275,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           />
           <div className="relative h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent_100%)]">
             <div className="origin-top scale-[0.98] transition-transform duration-300 group-hover:scale-[1.0]">
-              <LayoutCanvasPreview
-                bundle={compiled}
-                doc={template.document}
-                compact
-              />
+              {renderPreview()}
             </div>
           </div>
         </div>
@@ -198,8 +287,10 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
   /* --- Layout 3: Visual Top Tile (4-col bottom strip) --- */
   return (
     <article
+      ref={cardRef}
       role="button"
       tabIndex={0}
+      {...hoverHandlers}
       onClick={() => onOpenPreview(template)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -219,11 +310,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
         />
         <div className="relative h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_58%,transparent_100%)]">
           <div className="origin-top scale-[0.98] transition-transform duration-300 group-hover:scale-[1.0]">
-            <LayoutCanvasPreview
-              bundle={compiled}
-              doc={template.document}
-              compact
-            />
+            {renderPreview()}
           </div>
         </div>
       </div>
