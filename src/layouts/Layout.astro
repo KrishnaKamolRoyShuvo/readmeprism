@@ -172,7 +172,7 @@ const extraSchemas = Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [];
         </filter>
       </defs>
     </svg>
-    <InteractiveBackground base={base} />
+    <InteractiveBackground base={base} client:idle />
     <CustomCursor base={base} client:idle />
     <Navbar base={base} client:load />
 
