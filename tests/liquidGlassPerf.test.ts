@@ -41,14 +41,31 @@ test('Layout.astro mounts shared refraction filters, defers studio fonts, and re
   assert.ok(routeExpr.includes("'/preview'") && routeExpr.includes("'/customize'"));
   assert.ok(!routeExpr.includes("'/'"), 'Home route must not eagerly load all 18 studio fonts');
   assert.ok(!routeExpr.includes("'/templates'"), 'Templates route must not eagerly load all 18 studio fonts');
+  assert.ok(
+    layout.includes('<InteractiveBackground base={base} client:idle />'),
+    'Layout.astro must hydrate InteractiveBackground with client:idle'
+  );
 });
 
-test('InteractiveBackground is static CSS with zero canvas or requestAnimationFrame', () => {
+test('InteractiveBackground lazily swaps Night Antigravity and Day Vanta Clouds safely', () => {
   const bg = read('src/components/InteractiveBackground.tsx');
-  const codeOnly = bg.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
-  assert.ok(!codeOnly.includes('<canvas'), 'InteractiveBackground must not render a <canvas>');
-  assert.ok(!codeOnly.includes('requestAnimationFrame'), 'InteractiveBackground must not run requestAnimationFrame');
-  assert.ok(codeOnly.includes('rp-ambient-mesh'), 'InteractiveBackground must use .rp-ambient-mesh');
+  assert.ok(bg.includes("import('./background/Antigravity')"), 'Must lazy-load Antigravity');
+  assert.ok(bg.includes("import('./background/VantaClouds')"), 'Must lazy-load VantaClouds');
+  assert.ok(bg.includes('prefers-reduced-motion: reduce'), 'Must honor reduced motion');
+  assert.ok(bg.includes('MutationObserver'), 'Must observe dark theme toggles');
+  assert.ok(bg.includes('isDark ?'), 'Must render strictly one WebGL layer at a time');
+  assert.ok(bg.includes('rp-ambient-mesh'), 'Must keep static .rp-ambient-mesh base layer');
+
+  const antigravity = read('src/components/background/Antigravity.jsx');
+  assert.ok(antigravity.includes('prefers-reduced-motion: reduce'), 'Antigravity must honor reduced motion');
+  assert.ok(antigravity.includes('visibilitychange'), 'Antigravity must pause when tab is hidden');
+  assert.ok(antigravity.includes('WEBGL_lose_context'), 'Antigravity must release WebGL context on unmount');
+
+  const vanta = read('src/components/background/VantaClouds.tsx');
+  assert.ok(vanta.includes('three.js/r134/three.min.js'), 'VantaClouds must load Three.js r134 on demand');
+  assert.ok(vanta.includes('vanta.clouds.min.js'), 'VantaClouds must load vanta.clouds.min.js on demand');
+  assert.ok(vanta.includes('skyColor: 0x473dde'), 'VantaClouds must set skyColor: 0x473dde');
+  assert.ok(vanta.includes('destroy?.()'), 'VantaClouds must destroy effect on unmount');
 });
 
 test('CustomCursor lazy-loads DotLottie and defaults to opt-in', () => {
