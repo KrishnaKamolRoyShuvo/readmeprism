@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { DotLottie } from '@lottiefiles/dotlottie-react';
+
+const LazyDotLottie = lazy(() =>
+  import('@lottiefiles/dotlottie-react').then((m) => ({ default: m.DotLottieReact }))
+);
 
 const CURSOR_PREF_KEY = 'readmeprism-custom-cursor';
 
@@ -119,6 +122,7 @@ export default function CustomCursor({ base }: CustomCursorProps) {
 
   // Cached hover-background detection (avoids recalculating while on the same element)
   const lastTargetRef = useRef<Element | null>(null);
+  const lastCheckPosRef = useRef({ x: -999, y: -999 });
   const overDarkRef = useRef(false);
 
   const [enabled, setEnabled] = useState(false);
@@ -166,9 +170,9 @@ export default function CustomCursor({ base }: CustomCursorProps) {
 
     const readPrefEnabled = (): boolean => {
       try {
-        return window.localStorage.getItem(CURSOR_PREF_KEY) !== 'off';
+        return window.localStorage.getItem(CURSOR_PREF_KEY) === 'on';
       } catch {
-        return true;
+        return false;
       }
     };
 
@@ -242,9 +246,17 @@ export default function CustomCursor({ base }: CustomCursorProps) {
       );
       setOnInput(isTextField);
 
-      // Skip expensive getComputedStyle traversal in Night Mode
-      if (!isDarkRef.current && target !== lastTargetRef.current) {
+      // Skip expensive getComputedStyle traversal in Night Mode or tiny pointer jitters
+      if (
+        !isDarkRef.current &&
+        target !== lastTargetRef.current &&
+        Math.hypot(
+          e.clientX - lastCheckPosRef.current.x,
+          e.clientY - lastCheckPosRef.current.y
+        ) > 6
+      ) {
         lastTargetRef.current = target;
+        lastCheckPosRef.current = { x: e.clientX, y: e.clientY };
         overDarkRef.current = isOverDarkBackground(target);
       }
     };
@@ -580,85 +592,87 @@ export default function CustomCursor({ base }: CustomCursorProps) {
             }}
           />
 
-          {/* Black Walk (Light backgrounds) */}
-          <div
-            ref={walkWrapRef}
-            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[53px] h-[53px]"
-            style={{ visibility: 'visible' }}
-          >
+          <Suspense fallback={null}>
+            {/* Black Walk (Light backgrounds) */}
             <div
-              className="w-full h-full transition-transform duration-150"
-              style={{ transform: flipWalk ? 'scaleX(-1)' : 'scaleX(1)' }}
+              ref={walkWrapRef}
+              className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[53px] h-[53px]"
+              style={{ visibility: 'visible' }}
             >
-              <DotLottieReact
-                src={`${base}lottie/horse-walk.lottie`}
-                loop
-                autoplay
-                className="w-full h-full"
-                dotLottieRefCallback={attachWalkInstance}
-              />
+              <div
+                className="w-full h-full transition-transform duration-150"
+                style={{ transform: flipWalk ? 'scaleX(-1)' : 'scaleX(1)' }}
+              >
+                <LazyDotLottie
+                  src={`${base}lottie/horse-walk.lottie`}
+                  loop
+                  autoplay
+                  className="w-full h-full"
+                  dotLottieRefCallback={attachWalkInstance}
+                />
+              </div>
             </div>
-          </div>
 
-          {/* Black Run (Light backgrounds) */}
-          <div
-            ref={runWrapRef}
-            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[76px] h-[76px]"
-            style={{ visibility: 'hidden' }}
-          >
+            {/* Black Run (Light backgrounds) */}
             <div
-              className="w-full h-full transition-transform duration-150"
-              style={{ transform: flipRun ? 'scaleX(-1)' : 'scaleX(1)' }}
+              ref={runWrapRef}
+              className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[76px] h-[76px]"
+              style={{ visibility: 'hidden' }}
             >
-              <DotLottieReact
-                src={`${base}lottie/horse-run.lottie`}
-                loop
-                autoplay
-                className="w-full h-full"
-                dotLottieRefCallback={attachRunInstance}
-              />
+              <div
+                className="w-full h-full transition-transform duration-150"
+                style={{ transform: flipRun ? 'scaleX(-1)' : 'scaleX(1)' }}
+              >
+                <LazyDotLottie
+                  src={`${base}lottie/horse-run.lottie`}
+                  loop
+                  autoplay
+                  className="w-full h-full"
+                  dotLottieRefCallback={attachRunInstance}
+                />
+              </div>
             </div>
-          </div>
 
-          {/* White Walk (Dark backgrounds) */}
-          <div
-            ref={walkWhiteWrapRef}
-            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[53px] h-[53px]"
-            style={{ visibility: 'hidden' }}
-          >
+            {/* White Walk (Dark backgrounds) */}
             <div
-              className="w-full h-full transition-transform duration-150"
-              style={{ transform: flipWalk ? 'scaleX(-1)' : 'scaleX(1)' }}
+              ref={walkWhiteWrapRef}
+              className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[53px] h-[53px]"
+              style={{ visibility: 'hidden' }}
             >
-              <DotLottieReact
-                src={`${base}lottie/horse-walk-white.lottie`}
-                loop
-                autoplay
-                className="w-full h-full"
-                dotLottieRefCallback={attachWalkWhiteInstance}
-              />
+              <div
+                className="w-full h-full transition-transform duration-150"
+                style={{ transform: flipWalk ? 'scaleX(-1)' : 'scaleX(1)' }}
+              >
+                <LazyDotLottie
+                  src={`${base}lottie/horse-walk-white.lottie`}
+                  loop
+                  autoplay
+                  className="w-full h-full"
+                  dotLottieRefCallback={attachWalkWhiteInstance}
+                />
+              </div>
             </div>
-          </div>
 
-          {/* White Run (Dark backgrounds) */}
-          <div
-            ref={runWhiteWrapRef}
-            className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[76px] h-[76px]"
-            style={{ visibility: 'hidden' }}
-          >
+            {/* White Run (Dark backgrounds) */}
             <div
-              className="w-full h-full transition-transform duration-150"
-              style={{ transform: flipRun ? 'scaleX(-1)' : 'scaleX(1)' }}
+              ref={runWhiteWrapRef}
+              className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[76px] h-[76px]"
+              style={{ visibility: 'hidden' }}
             >
-              <DotLottieReact
-                src={`${base}lottie/horse-run-white.lottie`}
-                loop
-                autoplay
-                className="w-full h-full"
-                dotLottieRefCallback={attachRunWhiteInstance}
-              />
+              <div
+                className="w-full h-full transition-transform duration-150"
+                style={{ transform: flipRun ? 'scaleX(-1)' : 'scaleX(1)' }}
+              >
+                <LazyDotLottie
+                  src={`${base}lottie/horse-run-white.lottie`}
+                  loop
+                  autoplay
+                  className="w-full h-full"
+                  dotLottieRefCallback={attachRunWhiteInstance}
+                />
+              </div>
             </div>
-          </div>
+          </Suspense>
         </div>
       )}
     </div>
