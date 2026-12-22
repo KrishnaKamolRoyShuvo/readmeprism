@@ -175,7 +175,7 @@ export default function LandingStudioHub() {
         </h1>
 
         {/* Clean Liquid Glass Entry Dock */}
-        <div className="mt-10 sm:mt-12 max-w-2xl mx-auto rounded-3xl liquid-glass rp-panel-pad space-y-4 text-left">
+        <div className="mt-10 sm:mt-12 max-w-2xl mx-auto rounded-3xl liquid-glass liquid-glass-refract rp-panel-pad space-y-4 text-left">
           <form onSubmit={handleGitHubSubmit} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <input
@@ -190,8 +190,11 @@ export default function LandingStudioHub() {
                   setGhInput(e.target.value);
                   setShowSuggestions(true);
                 }}
-                placeholder="GitHub username (e.g. torvalds)"
+                placeholder="GitHub username (e.g. octocat)"
                 aria-label="GitHub username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 className="w-full px-4 py-3.5 rounded-2xl text-sm liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
               />
 
@@ -276,7 +279,7 @@ export default function LandingStudioHub() {
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300"
             >
               <div>
-                {ghFeedback.title && <span className="font-bold mr-1.5">{ghFeedback.title}:</span>}
+                {ghFeedback.title && <span className="font-bold mr-1.5">{ghFeedback.title}:{' '}</span>}
                 <span>{ghFeedback.text}</span>
               </div>
               {ghFeedback.canRetry && (
