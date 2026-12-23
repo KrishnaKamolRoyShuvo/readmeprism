@@ -112,3 +112,24 @@ test('buildCuratedStarterDeck preserves all 39 templates with diverse lead categ
   const hasLightInFirstFour = deck.slice(0, 4).some((t) => t.document.surfaceMode === 'light');
   assert.ok(hasLightInFirstFour, 'Expected at least 1 light-mode template in the first 4 carousel cards');
 });
+
+test('BentoTemplateCard lazy-loads full adaptive-height previews and places 4-col header above preview', () => {
+  const card = read('src/components/bento/BentoTemplateCard.tsx');
+  assert.ok(card.includes('useState(false)'), 'inView must start false for lightweight SSR HTML');
+  assert.ok(card.includes('IntersectionObserver'), 'Must lazy-mount previews with IntersectionObserver');
+  assert.ok(
+    card.includes('isActive && template.document.animation.enabled'),
+    'Idle Bento cards must disable SVG animations until hovered or focused'
+  );
+  assert.ok(!card.includes('rows.slice('), 'BentoTemplateCard must not slice template.document.rows');
+
+  const layout3Start = card.indexOf('/* --- Layout 3: Visual Top Tile');
+  assert.ok(layout3Start >= 0, 'Expected Layout 3 Visual Top Tile block');
+  const layout3 = card.slice(layout3Start);
+  const badgeIdx = layout3.indexOf('<BentoIconBadge');
+  const titleIdx = layout3.indexOf('<h3', badgeIdx);
+  const taglineIdx = layout3.indexOf('{template.tagline}', titleIdx);
+  const previewIdx = layout3.indexOf('{renderPreview()}', taglineIdx);
+  assert.ok(badgeIdx >= 0 && titleIdx > badgeIdx && taglineIdx > titleIdx && previewIdx > taglineIdx,
+    'Layout 3 must render icon badge, title, and tagline above the preview stage');
+});

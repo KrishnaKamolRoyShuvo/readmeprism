@@ -283,7 +283,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
     );
   }
 
-  /* --- Layout 3: Visual Top Tile (4-col bottom strip) --- */
+  /* --- Layout 3: Visual Top Tile (4-col bottom strip — unified top-meta + lower preview) --- */
   return (
     <article
       ref={cardRef}
@@ -300,27 +300,30 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
       aria-label={`Preview ${template.name}`}
       className={`${cardShell} md:h-[316px]`}
     >
-      <div className="relative h-[182px] w-full overflow-hidden px-4 pt-4">
+      <div className="px-5 pt-4 pb-2.5 text-center flex flex-col items-center gap-1.5 z-10">
+        <BentoIconBadge accentHex={accentHex} size="sm">
+          <BentoCategoryGlyph category={template.category} />
+        </BentoIconBadge>
+        <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] truncate w-full mt-0.5">
+          {template.name}
+        </h3>
+        <p className="text-[11.5px] leading-snug text-[#656D76] dark:text-[#8B949E] line-clamp-2">
+          {template.tagline}
+        </p>
+      </div>
+
+      <div className="relative h-[185px] md:h-auto md:flex-1 overflow-hidden px-4 pt-1">
         <div
           className="pointer-events-none absolute inset-0 opacity-80"
           style={{
             background: `radial-gradient(circle at 50% 42%, ${accentHex}24, transparent 72%)`,
           }}
         />
-        <div className="relative h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_58%,transparent_100%)]">
+        <div className="relative h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_68%,transparent_100%)]">
           <div className="origin-top scale-[0.98] transition-transform duration-300 group-hover:scale-[1.0]">
             {renderPreview()}
           </div>
         </div>
-      </div>
-
-      <div className="flex flex-1 flex-col justify-end p-5 sm:p-6 pt-2 z-10 space-y-1">
-        <h3 className="text-[14.5px] font-semibold tracking-tight text-[#1F2328] dark:text-[#E6EDF3] truncate">
-          {template.name}
-        </h3>
-        <p className="text-[12px] leading-snug text-[#656D76] dark:text-[#8B949E] line-clamp-2">
-          {template.tagline}
-        </p>
       </div>
       {floatingActions}
     </article>
