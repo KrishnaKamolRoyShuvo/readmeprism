@@ -130,8 +130,8 @@ export default function Navbar({ base }: NavbarProps) {
                 aria-current={isCurrent ? 'page' : undefined}
                 className={`px-2.5 py-1.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors ${
                   isCurrent
-                    ? 'text-[#1F2328] dark:text-[#E6EDF3] bg-black/6 dark:bg-white/10'
-                    : 'text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] hover:bg-[#F6F8FA] dark:hover:bg-[#0D1117]/70'
+                    ? 'text-[#0D1117] font-semibold dark:text-[#E6EDF3] bg-white/45 dark:bg-white/10'
+                    : 'text-[#1F2328]/85 dark:text-[#8B949E] hover:text-[#0D1117] dark:hover:text-[#E6EDF3] hover:bg-white/40 dark:hover:bg-[#0D1117]/70'
                 }`}
               >
                 {item.label}
@@ -151,7 +151,7 @@ export default function Navbar({ base }: NavbarProps) {
             className={`hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-full liquid-glass-pill cursor-pointer shrink-0 ${
               customCursorOn
                 ? 'text-[#6366F1] dark:text-[#818CF8]'
-                : 'text-[#656D76] dark:text-[#8B949E]'
+                : 'text-[#1F2328]/80 dark:text-[#8B949E]'
             }`}
           >
             <MousePointer2 className="w-4 h-4" />
@@ -180,7 +180,7 @@ export default function Navbar({ base }: NavbarProps) {
             </span>
             <span
               className={`relative z-10 flex items-center justify-center transition-colors duration-250 ${
-                isDark ? 'text-[#818CF8]' : 'text-[#656D76]'
+                isDark ? 'text-[#818CF8]' : 'text-[#1F2328]/75'
               }`}
             >
               <Moon className="w-4 h-4" />
@@ -203,7 +203,7 @@ export default function Navbar({ base }: NavbarProps) {
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="lg:hidden p-1.5 rounded-lg text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3]"
+            className="lg:hidden p-1.5 rounded-lg text-[#1F2328] dark:text-[#8B949E] hover:text-[#0D1117] dark:hover:text-[#E6EDF3]"
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
