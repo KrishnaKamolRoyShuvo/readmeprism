@@ -57,11 +57,17 @@ test('InteractiveBackground lazily swaps Night Antigravity and Day Vanta Clouds 
   assert.ok(bg.includes('MutationObserver'), 'Must observe dark theme toggles');
   assert.ok(bg.includes('isDark ?'), 'Must render strictly one WebGL layer at a time');
   assert.ok(bg.includes('rp-ambient-mesh'), 'Must keep static .rp-ambient-mesh base layer');
-  assert.ok(bg.includes('count={1600}'), 'Night Antigravity must render 1600 particles');
-  assert.ok(/ambient=\{0\.20?\}/.test(bg), 'Night Antigravity must set ambient={0.20}');
-  assert.ok(bg.includes('opacity={0.72}'), 'Night Antigravity must set vibrant opacity={0.72}');
+  assert.ok(bg.includes('count={1600}'), 'Night Antigravity must render 1600 base particles');
+  assert.ok(bg.includes('edgeCount={1000}'), 'Night Antigravity must add 1000 perimeter edge particles');
+  assert.ok(bg.includes('ambient={0.22}'), 'Night Antigravity must set ambient={0.22}');
+  assert.ok(bg.includes('opacity={0.88}'), 'Night Antigravity must set vibrant opacity={0.88}');
+  for (const hex of ['#2979FF', '#00E5A3', '#FFD600', '#FF3D5A', '#9D4EDD']) {
+    assert.ok(bg.includes(hex), `Night Antigravity palette must include ${hex}`);
+  }
 
   const antigravity = read('src/components/background/Antigravity.jsx');
+  assert.ok(antigravity.includes('edgeCount = 0'), 'Antigravity must accept edgeCount prop');
+  assert.ok(antigravity.includes('if (r < 0.46) continue;'), 'Antigravity must exclude center ellipse from edgeCount particles');
   assert.ok(antigravity.includes('prefers-reduced-motion: reduce'), 'Antigravity must honor reduced motion');
   assert.ok(antigravity.includes('visibilitychange'), 'Antigravity must pause when tab is hidden');
   assert.ok(antigravity.includes('WEBGL_lose_context'), 'Antigravity must release WebGL context on unmount');
