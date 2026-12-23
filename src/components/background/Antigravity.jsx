@@ -369,6 +369,7 @@ const retire = (gl, parallel, linking) => {
 
 const Antigravity = ({
   count = 1000,
+  edgeCount = 0,
   magnetRadius = 18,
   ringRadius = 16,
   waveSpeed = 0.4,
@@ -407,6 +408,7 @@ const Antigravity = ({
 
   const settings = {
     count: clamp(Math.round(count), 1, 20000),
+    edgeCount: clamp(Math.round(edgeCount), 0, 10000),
     magnet: Math.max(0, magnetRadius),
     ring: Math.max(0, ringRadius),
     waveSpeed,
@@ -489,6 +491,7 @@ const Antigravity = ({
     const ripples = new Float32Array(RIPPLE_COUNT * 3).fill(-2);
     let nextRipple = 0;
     let total = 0;
+    let builtKey = '';
     let spin = 0;
     let waveTime = 0;
     let paletteKey = '';
@@ -520,9 +523,10 @@ const Antigravity = ({
     };
 
     // Stagger the rows once. All subsequent displacement happens in the vertex shader.
-    const buildField = count => {
+    const buildField = (count, edgeCount = 0) => {
       const rand = random(1337);
-      const seeds = new Float32Array(count * 4);
+      const totalCount = count + edgeCount;
+      const seeds = new Float32Array(totalCount * 4);
       const columns = Math.max(1, Math.round(Math.sqrt(count * 1.45)));
       const rows = Math.ceil(count / columns);
       for (let i = 0; i < count; i++) {
@@ -533,9 +537,44 @@ const Antigravity = ({
         seeds[i * 4 + 2] = rand();
         seeds[i * 4 + 3] = rand();
       }
+      if (edgeCount > 0) {
+        const edgeRand = random(7331);
+        const maxAttempts = edgeCount * 24;
+        let placed = 0;
+        let attempts = 0;
+        while (placed < edgeCount && attempts < maxAttempts) {
+          attempts++;
+          const u = (edgeRand() * 2 - 1) * 0.44;
+          const v = (edgeRand() * 2 - 1) * 0.45;
+          const r = Math.hypot(u / 0.44, v / 0.45);
+          if (r < 0.46) continue;
+          const t = clamp((r - 0.46) / 0.26, 0, 1);
+          const acceptProb = t * t * (3 - 2 * t);
+          if (edgeRand() > acceptProb) continue;
+          const idx = count + placed;
+          seeds[idx * 4] = 0.5 + u;
+          seeds[idx * 4 + 1] = 0.5 + v;
+          seeds[idx * 4 + 2] = 0.35 + edgeRand() * 0.65;
+          seeds[idx * 4 + 3] = edgeRand();
+          placed++;
+        }
+        while (placed < edgeCount) {
+          const angle = edgeRand() * Math.PI * 2;
+          const rad = 0.72 + edgeRand() * 0.28;
+          const u = clamp(Math.cos(angle) * rad, -1, 1) * 0.44;
+          const v = clamp(Math.sin(angle) * rad, -1, 1) * 0.45;
+          const idx = count + placed;
+          seeds[idx * 4] = 0.5 + u;
+          seeds[idx * 4 + 1] = 0.5 + v;
+          seeds[idx * 4 + 2] = 0.35 + edgeRand() * 0.65;
+          seeds[idx * 4 + 3] = edgeRand();
+          placed++;
+        }
+      }
       gl.bindBuffer(gl.ARRAY_BUFFER, seedBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
-      total = count;
+      total = totalCount;
+      builtKey = `${count}:${edgeCount}`;
     };
 
     let resizePending = false;
@@ -560,7 +599,8 @@ const Antigravity = ({
       size.width = cssWidth;
       size.height = cssHeight;
       size.ratio = width / cssWidth;
-      if (total !== s.count) buildField(s.count);
+      const nextKey = `${s.count}:${s.edgeCount}`;
+      if (builtKey !== nextKey) buildField(s.count, s.edgeCount);
     };
 
     const resize = () => {

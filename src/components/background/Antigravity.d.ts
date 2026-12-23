@@ -5,6 +5,7 @@ export interface AntigravityProps {
   color?: string;
   colorMode?: 'conic' | 'radial' | 'random' | 'flow';
   count?: number;
+  edgeCount?: number;
   magnetRadius?: number;
   ringRadius?: number;
   particleSize?: number;
