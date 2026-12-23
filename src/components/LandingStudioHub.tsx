@@ -175,8 +175,8 @@ export default function LandingStudioHub() {
         </h1>
 
         {/* Clean Liquid Glass Entry Dock */}
-        <div className="mt-10 sm:mt-12 max-w-2xl mx-auto rounded-3xl liquid-glass liquid-glass-refract rp-panel-pad space-y-4 text-left">
-          <form onSubmit={handleGitHubSubmit} className="flex flex-col sm:flex-row gap-3">
+        <div className="mt-10 sm:mt-11 mb-6 sm:mb-10 max-w-2xl mx-auto rounded-2xl liquid-glass liquid-glass-refract p-3 sm:p-3.5 space-y-3 text-left">
+          <form onSubmit={handleGitHubSubmit} className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
             <div className="relative flex-1">
               <input
                 type="text"
@@ -195,7 +195,7 @@ export default function LandingStudioHub() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                className="w-full px-4 py-3.5 rounded-2xl text-sm liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
+                className="w-full px-4 py-2.5 sm:py-3 rounded-xl text-sm liquid-glass-input text-[#1F2328] dark:text-[#E6EDF3] placeholder:text-[#656D76] dark:placeholder:text-[#8B949E] focus:outline-none focus:border-[#6366F1]"
               />
 
               {showSuggestions && (suggestions.length > 0 || searchErrorKind) && (
@@ -237,7 +237,7 @@ export default function LandingStudioHub() {
             <button
               type="submit"
               disabled={ghLoading}
-              className="px-5 py-3.5 rounded-2xl text-sm font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 transition cursor-pointer shrink-0 inline-flex items-center justify-center gap-2 shadow-md shadow-[#6366F1]/25"
+              className="px-5 py-2.5 sm:py-3 rounded-xl text-sm font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 transition cursor-pointer shrink-0 inline-flex items-center justify-center gap-2 shadow-md shadow-[#6366F1]/25"
             >
               <span>{ghLoading ? 'Loading...' : 'Load GitHub'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -304,7 +304,7 @@ export default function LandingStudioHub() {
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2328] dark:text-[#E6EDF3]">
             Explore Designs
           </h2>
-          <p className="text-xs sm:text-sm text-[#656D76] dark:text-[#8B949E]">
+          <p className="text-xs sm:text-sm font-medium text-[#1F2328]/85 dark:text-[#8B949E]">
             Browse shuffled designs — click or drag any card, or load your GitHub above to preview with real stats.
           </p>
         </div>
