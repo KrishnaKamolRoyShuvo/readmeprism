@@ -89,7 +89,6 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
   const previewDoc = useMemo(
     () => ({
       ...template.document,
-      rows: template.document.rows.slice(0, 2),
       animation: {
         ...template.document.animation,
         enabled: isActive && template.document.animation.enabled,
@@ -224,7 +223,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
                 background: `radial-gradient(circle at 56% 48%, ${accentHex}24, transparent 70%)`,
               }}
             />
-            <div className="relative w-full h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_62%,transparent_100%)]">
+            <div className="relative w-full h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent_100%)]">
               <div className="origin-top scale-[0.98] transition-transform duration-300 group-hover:scale-[1.0]">
                 {renderPreview()}
               </div>
@@ -273,7 +272,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
               background: `radial-gradient(circle at 50% 42%, ${accentHex}22, transparent 72%)`,
             }}
           />
-          <div className="relative h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent_100%)]">
+          <div className="relative h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_68%,transparent_100%)]">
             <div className="origin-top scale-[0.98] transition-transform duration-300 group-hover:scale-[1.0]">
               {renderPreview()}
             </div>
