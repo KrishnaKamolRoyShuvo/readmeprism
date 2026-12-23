@@ -57,8 +57,9 @@ test('InteractiveBackground lazily swaps Night Antigravity and Day Vanta Clouds 
   assert.ok(bg.includes('MutationObserver'), 'Must observe dark theme toggles');
   assert.ok(bg.includes('isDark ?'), 'Must render strictly one WebGL layer at a time');
   assert.ok(bg.includes('rp-ambient-mesh'), 'Must keep static .rp-ambient-mesh base layer');
-  assert.ok(bg.includes('count={2200}'), 'Night Antigravity must render 2200 particles');
-  assert.ok(/ambient=\{0\.30?\}/.test(bg), 'Night Antigravity must set ambient={0.30}');
+  assert.ok(bg.includes('count={1600}'), 'Night Antigravity must render 1600 particles');
+  assert.ok(/ambient=\{0\.20?\}/.test(bg), 'Night Antigravity must set ambient={0.20}');
+  assert.ok(bg.includes('opacity={0.55}'), 'Night Antigravity must set muted opacity={0.55}');
 
   const antigravity = read('src/components/background/Antigravity.jsx');
   assert.ok(antigravity.includes('prefers-reduced-motion: reduce'), 'Antigravity must honor reduced motion');
@@ -69,10 +70,13 @@ test('InteractiveBackground lazily swaps Night Antigravity and Day Vanta Clouds 
   assert.ok(vanta.includes('three.js/r134/three.min.js'), 'VantaClouds must load Three.js r134 on demand');
   assert.ok(vanta.includes('vanta.clouds.min.js'), 'VantaClouds must load vanta.clouds.min.js on demand');
   assert.ok(vanta.includes('skyColor: 0x473dde'), 'VantaClouds must set skyColor: 0x473dde');
-  assert.ok(vanta.includes('cloudShadowColor'), 'VantaClouds must configure sculpted cloudShadowColor');
-  assert.ok(vanta.includes('bg-white/20'), 'VantaClouds must use lighter 20% daylight veil');
+  assert.ok(!vanta.includes('cloudShadowColor'), 'VantaClouds must keep Vanta default clouds without cloudShadowColor override');
+  assert.ok(vanta.includes('bg-white/38'), 'VantaClouds must use clean 38% daylight veil');
   assert.ok(vanta.includes('iMouse.y'), 'VantaClouds must drive scroll-blended camera pitch via iMouse.y');
   assert.ok(vanta.includes('destroy?.()'), 'VantaClouds must destroy effect on unmount');
+
+  const navbar = read('src/components/Navbar.tsx');
+  assert.ok(navbar.includes('text-[#1F2328]/85'), 'Navbar must use dark Day Mode link contrast over bright sky');
 });
 
 test('CustomCursor lazy-loads DotLottie and defaults to opt-in', () => {
