@@ -59,7 +59,7 @@ test('InteractiveBackground lazily swaps Night Antigravity and Day Vanta Clouds 
   assert.ok(bg.includes('rp-ambient-mesh'), 'Must keep static .rp-ambient-mesh base layer');
   assert.ok(bg.includes('count={1600}'), 'Night Antigravity must render 1600 particles');
   assert.ok(/ambient=\{0\.20?\}/.test(bg), 'Night Antigravity must set ambient={0.20}');
-  assert.ok(bg.includes('opacity={0.55}'), 'Night Antigravity must set muted opacity={0.55}');
+  assert.ok(bg.includes('opacity={0.72}'), 'Night Antigravity must set vibrant opacity={0.72}');
 
   const antigravity = read('src/components/background/Antigravity.jsx');
   assert.ok(antigravity.includes('prefers-reduced-motion: reduce'), 'Antigravity must honor reduced motion');

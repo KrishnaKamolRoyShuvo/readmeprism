@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 const LazyAntigravity = lazy(() => import('./background/Antigravity'));
 const LazyVantaClouds = lazy(() => import('./background/VantaClouds'));
 
-const ANTIGRAVITY_COLORS = ['#4B6CB7', '#B85454', '#C4A847'];
+const ANTIGRAVITY_COLORS = ['#3B76F6', '#EE5253', '#F5C82E'];
 
 interface InteractiveBackgroundProps {
   base: string;
@@ -103,7 +103,7 @@ export default function InteractiveBackground(_props: InteractiveBackgroundProps
                 interactive
                 intro
                 lightMode={false}
-                opacity={0.55}
+                opacity={0.72}
                 maxDevicePixelRatio={1.5}
               />
             </div>
