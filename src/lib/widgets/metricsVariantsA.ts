@@ -1,10 +1,11 @@
 import type { ProfileData } from '../types';
 import {
   buildTextSpacingAttrs,
+  compactPhraseNoEllipsis,
   escapeXml,
+  fitInlineFontSize,
   getFontStack,
   scaledFont,
-  truncateText,
   wrapAnimatedSvgCard,
   type WidgetRenderContext,
   type WidgetRenderOutput,
@@ -74,7 +75,7 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
       const x = padX + col * (tileW + gap);
       const y = 58 + rowIdx * (tileH + gap);
       const colAccent = tileColors[idx % tileColors.length];
-      const valSize = scaledFont(width >= 660 ? 22 : 18, doc.typography);
+      const valSize = fitInlineFontSize(r.val, Math.max(44, tileW - 24), scaledFont(width >= 660 ? 22 : 18, doc.typography), 9.5, 0.62);
       return `
         <g>
           <rect x="${x.toFixed(1)}" y="${y}" width="${tileW.toFixed(1)}" height="${tileH}" rx="12" fill="${palette.canvasBg}" stroke="${colAccent}" stroke-opacity="0.35" stroke-width="1">
@@ -82,15 +83,17 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
           </rect>
           <rect x="${(x + 12).toFixed(1)}" y="${y + 1}" width="${Math.max(24, tileW - 24).toFixed(1)}" height="3" rx="1.5" fill="${colAccent}" />
           <text x="${(x + 14).toFixed(1)}" y="${y + 22}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(10, doc.typography)}" font-weight="700" letter-spacing="0.08em">${escapeXml(r.short)}</text>
-          <text x="${(x + 14).toFixed(1)}" y="${y + (tileRows === 1 ? 66 : 50)}" fill="${palette.text}" font-family="${fonts.display}" font-size="${valSize}" font-weight="800"${sp}>${escapeXml(truncateText(r.val, 14))}</text>
+          <text x="${(x + 14).toFixed(1)}" y="${y + (tileRows === 1 ? 66 : 50)}" fill="${palette.text}" font-family="${fonts.display}" font-size="${valSize}" font-weight="800"${sp}>${escapeXml(r.val)}</text>
           <circle cx="${(x + tileW - 14).toFixed(1)}" cy="${y + 20}" r="3.5" fill="${colAccent}">
             <animate attributeName="opacity" values="0.35;1;0.35" dur="${(2.2 + idx * 0.35).toFixed(1)}s" repeatCount="indefinite" />
           </circle>
         </g>`;
     }).join('');
 
+    const tileTitle = compactPhraseNoEllipsis(title, 36);
+    const tileTitleSize = fitInlineFontSize(tileTitle, Math.max(120, width - 134), scaledFont(16, doc.typography), 11, 0.58);
     const body = `
-      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(16, doc.typography)}" font-weight="800"${sp}>${escapeXml(truncateText(title, 36))}</text>
+      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${tileTitleSize}" font-weight="800"${sp}>${escapeXml(tileTitle)}</text>
       <rect x="${width - 96}" y="16" width="72" height="24" rx="12" fill="${palette.primary}" fill-opacity="0.16" stroke="${palette.primary}" stroke-opacity="0.5" />
       <text x="${width - 60}" y="32" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">RANK ${escapeXml(grade)}</text>
       ${tiles}
@@ -131,14 +134,16 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
         <rect x="${padX + 94}" y="${y - 10}" width="${fillW}" height="12" rx="3" fill="${barCol}" fill-opacity="0.88">
           <animate attributeName="width" from="8" to="${fillW}" dur="0.9s" fill="freeze" />
         </rect>
-        <text x="${width - padX}" y="${y}" text-anchor="end" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(12, doc.typography)}" font-weight="800"${sp}>${escapeXml(truncateText(r.val, 14))}</text>
+        <text x="${width - padX}" y="${y}" text-anchor="end" fill="${palette.text}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(r.val, 72, scaledFont(12, doc.typography), 9.5, 0.62)}" font-weight="800"${sp}>${escapeXml(r.val)}</text>
       `;
     }).join('');
 
+    const rpgTitle = compactPhraseNoEllipsis(title, 26);
+    const rpgTitleSize = fitInlineFontSize(rpgTitle, Math.max(110, width - 224), scaledFont(15, doc.typography), 10.5, 0.58);
     const body = `
       <rect x="18" y="16" width="54" height="24" rx="6" fill="${palette.accent}" fill-opacity="0.2" stroke="${palette.accent}" />
       <text x="45" y="32" text-anchor="middle" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">LV.${levelNum}</text>
-      <text data-display-text="true" x="84" y="33" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>${escapeXml(truncateText(title, 26))}</text>
+      <text data-display-text="true" x="84" y="33" fill="${palette.text}" font-family="${fonts.display}" font-size="${rpgTitleSize}" font-weight="800"${sp}>${escapeXml(rpgTitle)}</text>
       <text x="${width - 24}" y="33" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="800">CLASS: ${escapeXml(grade)}-TIER</text>
       <line x1="24" y1="48" x2="${width - 24}" y2="48" stroke="${palette.border}" />
       ${barsSvg}
@@ -179,7 +184,7 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
           <animate attributeName="height" values="${Math.max(12, barH - 8)};${barH};${Math.max(12, barH - 8)}" dur="${(2.1 + i * 0.35).toFixed(1)}s" repeatCount="indefinite" />
           <animate attributeName="y" values="${yTop + 8};${yTop};${yTop + 8}" dur="${(2.1 + i * 0.35).toFixed(1)}s" repeatCount="indefinite" />
         </rect>
-        <text x="${cx.toFixed(1)}" y="${yTop - 8}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">${escapeXml(truncateText(r.val, 10))}</text>
+        <text x="${cx.toFixed(1)}" y="${yTop - 8}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(r.val, Math.max(42, slotW - 8), scaledFont(11, doc.typography), 9.5, 0.62)}" font-weight="800">${escapeXml(r.val)}</text>
         <text x="${cx.toFixed(1)}" y="${height - 18}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(9.5, doc.typography)}" font-weight="700" letter-spacing="0.06em">${escapeXml(r.short)}</text>
       `;
     }).join('');
@@ -189,8 +194,10 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
       return `<linearGradient id="${uid}-sig-${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="${c}" stop-opacity="0.35" /><stop offset="100%" stop-color="${c}" stop-opacity="1" /></linearGradient>`;
     }).join('');
 
+    const eqTitle = compactPhraseNoEllipsis(title, 30);
+    const eqTitleSize = fitInlineFontSize(eqTitle, Math.max(120, width - 160), scaledFont(15, doc.typography), 10.5, 0.58);
     const body = `
-      <text data-display-text="true" x="24" y="30" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>${escapeXml(truncateText(title, 30))}</text>
+      <text data-display-text="true" x="24" y="30" fill="${palette.text}" font-family="${fonts.display}" font-size="${eqTitleSize}" font-weight="800"${sp}>${escapeXml(eqTitle)}</text>
       <text x="${width - 24}" y="30" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">TELEMETRY · ${escapeXml(grade)}</text>
       ${eqCols}
     `;
@@ -237,8 +244,10 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
       `;
     }).join('');
 
+    const newsTitle = compactPhraseNoEllipsis(title, 34).toUpperCase();
+    const newsTitleSize = fitInlineFontSize(newsTitle, Math.max(120, width - 150), scaledFont(15, doc.typography), 10.5, 0.62);
     const body = `
-      <text data-display-text="true" x="24" y="30" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800" letter-spacing="0.04em">${escapeXml(truncateText(title.toUpperCase(), 34))}</text>
+      <text data-display-text="true" x="24" y="30" fill="${palette.text}" font-family="${fonts.display}" font-size="${newsTitleSize}" font-weight="800" letter-spacing="0.04em">${escapeXml(newsTitle)}</text>
       <text x="${width - 24}" y="30" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(10, doc.typography)}" font-weight="700">EDITION NO. ${profile.publicRepos}</text>
       <line x1="24" y1="42" x2="${width - 24}" y2="42" stroke="${palette.text}" stroke-opacity="0.35" stroke-width="1.5" />
       ${renderRow(topItems, 68)}

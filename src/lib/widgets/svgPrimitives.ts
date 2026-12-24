@@ -209,6 +209,166 @@ export function truncateText(input: string, maxChars: number): string {
   return `${trimmed || cut.trimEnd()}…`;
 }
 
+const TECH_SHORT_LABELS: Record<string, string> = {
+  'tailwind css': 'Tailwind',
+  'asp.net core': 'ASP.NET',
+  'github actions': 'GH Actions',
+  'styled components': 'Styled',
+  'google cloud': 'GCP',
+  'react native': 'RN',
+  'framer motion': 'Framer',
+  'hugging face': 'HF',
+  'tanstack query': 'TanStack',
+  'visual studio code': 'VS Code',
+  'postgresql': 'Postgres',
+  'typescript': 'TS',
+  'javascript': 'JS',
+  'python': 'Py',
+  'node.js': 'Node',
+  'kubernetes': 'K8s',
+  'mongodb': 'Mongo',
+  'graphql': 'GQL',
+  'next.js': 'Next',
+  'express.js': 'Express',
+  'kotlin': 'Kt',
+};
+
+const COMPACT_PHRASE_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/\bOpen to Full-Time Roles\s*&\s*Collaborations\b/i, 'Open to Full-Time Roles'],
+  [/\bOpen to Principal Engineering Roles\b/i, 'Open to Principal Roles'],
+  [/\bBSc in Computer Science(?:\s*&\s*Engineering)?\b/i, 'BSc CSE'],
+  [/\bBSc Software Engineering\b/i, 'BSc SE'],
+  [/\bMSc Distributed Systems\b/i, 'MSc Systems'],
+  [/\bBEng Computer Engineering\b/i, 'BEng CE'],
+  [/\bMEng Computing Science\b/i, 'MEng CS'],
+];
+
+/**
+ * Formats verbose technology names for compact tiles and chart labels without ellipsis.
+ */
+export function formatTechTileLabel(raw: string, maxChars: number): string {
+  const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+  const limit = Math.max(2, Math.floor(maxChars));
+  if (!clean) return '';
+  if (splitGraphemes(clean).length <= limit) return clean;
+
+  const mapped = TECH_SHORT_LABELS[clean.toLowerCase()];
+  if (mapped && splitGraphemes(mapped).length <= limit) return mapped;
+
+  // Try stripping trailing version/qualifier tokens cleanly without ellipsis
+  const words = clean.split(/\s+/);
+  if (words.length > 1) {
+    let acc = '';
+    for (const w of words) {
+      const next = acc ? `${acc} ${w}` : w;
+      if (splitGraphemes(next).length <= limit) acc = next;
+      else break;
+    }
+    if (acc) return acc;
+  }
+
+  return mapped ?? clean;
+}
+
+/**
+ * Shortens status, degree, role, or focus phrases cleanly at clause/word boundaries without ellipsis.
+ */
+export function compactPhraseNoEllipsis(raw: string, maxChars: number): string {
+  const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+  const limit = Math.max(2, Math.floor(maxChars));
+  if (!clean) return '';
+  if (splitGraphemes(clean).length <= limit) return clean;
+
+  // Strip trailing secondary clauses after common separators
+  let current = clean;
+  const separators = [' & ', ' · ', ', ', ' — ', ' | '];
+  for (const sep of separators) {
+    if (splitGraphemes(current).length <= limit) return current;
+    const idx = current.indexOf(sep);
+    if (idx > 0) {
+      const head = current.slice(0, idx).replace(/[\s·,.;:\-_/]+$/u, '').trim();
+      if (head && splitGraphemes(head).length <= limit) return head;
+      if (head && splitGraphemes(head).length < splitGraphemes(current).length) {
+        current = head;
+      }
+    }
+  }
+
+  // Apply common compact degree/status abbreviations if still over budget
+  for (const [pattern, replacement] of COMPACT_PHRASE_REPLACEMENTS) {
+    if (pattern.test(current)) {
+      const replaced = current.replace(pattern, replacement).replace(/\s+/g, ' ').trim();
+      if (splitGraphemes(replaced).length <= limit) return replaced;
+      current = replaced;
+    }
+  }
+
+  // Keep as many complete words as fit within limit
+  const words = current.split(/\s+/).filter(Boolean);
+  let acc = '';
+  for (const word of words) {
+    const candidate = acc ? `${acc} ${word}` : word;
+    if (splitGraphemes(candidate).length <= limit) {
+      acc = candidate;
+    } else {
+      break;
+    }
+  }
+  const result = (acc || words[0] || current).replace(/[\s·,.;:\-_/]+$/u, '').trim();
+  return result || clean;
+}
+
+/**
+ * Trims longer descriptions to the last complete sentence or clean word boundary without ellipsis.
+ */
+export function trimToCleanSentence(raw: string, maxChars: number): string {
+  const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+  const limit = Math.max(8, Math.floor(maxChars));
+  if (!clean) return '';
+  if (splitGraphemes(clean).length <= limit) return clean;
+
+  const slice = splitGraphemes(clean).slice(0, limit).join('');
+  const minSentenceLen = Math.floor(limit * 0.42);
+  let lastSentenceEnd = -1;
+  for (let i = slice.length - 1; i >= minSentenceLen; i -= 1) {
+    const ch = slice[i];
+    if (ch === '.' || ch === '!' || ch === '?') {
+      const next = slice[i + 1];
+      if (!next || next === ' ') {
+        lastSentenceEnd = i + 1;
+        break;
+      }
+    }
+  }
+  if (lastSentenceEnd >= minSentenceLen) {
+    return slice.slice(0, lastSentenceEnd).trim();
+  }
+
+  const lastSpace = slice.lastIndexOf(' ');
+  const wordCut = lastSpace >= minSentenceLen ? slice.slice(0, lastSpace) : slice;
+  return wordCut
+    .replace(/\s+(?:and|or|with|for|of|to|in|on|at|the|a|an|by)$/i, '')
+    .replace(/[\s·,.;:\-_/]+$/u, '')
+    .trim();
+}
+
+/**
+ * Clamps an inline SVG font size so the full label fits inside maxWidthPx without truncation.
+ */
+export function fitInlineFontSize(
+  text: string,
+  maxWidthPx: number,
+  preferredPx: number,
+  minPx: number,
+  charFactor = 0.58
+): number {
+  const count = Math.max(1, splitGraphemes(String(text || '')).length);
+  const nonLatinBoost = isNonLatinText(text) ? 1.15 : 1;
+  const maxFit = maxWidthPx / (count * charFactor * nonLatinBoost);
+  const clamped = Math.max(minPx, Math.min(preferredPx, maxFit));
+  return Number(clamped.toFixed(1));
+}
+
 export function stripHash(hex: string, fallback = '6366F1'): string {
   const clean = String(hex || '').trim().replace(/^#/, '');
   return /^[0-9a-fA-F]{6}$/.test(clean) ? clean.toUpperCase() : fallback;

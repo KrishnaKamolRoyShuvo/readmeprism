@@ -2,9 +2,10 @@ import { getBrandIconMeta } from '../brandIcons';
 import {
   buildTextSpacingAttrs,
   escapeXml,
+  fitInlineFontSize,
+  formatTechTileLabel,
   getFontStack,
   scaledFont,
-  truncateText,
   wrapAnimatedSvgCard,
   type WidgetRenderContext,
   type WidgetRenderOutput,
@@ -744,9 +745,11 @@ export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRend
     const legendX = cx + r + 34;
     const legend = list.map((l, idx) => {
       const y = 72 + idx * 30;
+      const legLabel = formatTechTileLabel(l.name, 12);
+      const legFont = fitInlineFontSize(legLabel, Math.max(68, width - legendX - 74), scaledFont(12, doc.typography), 9.2, 0.54);
       return `
         <circle cx="${legendX}" cy="${y - 4}" r="4.5" fill="${l.color}" />
-        <text x="${legendX + 14}" y="${y}" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(12, doc.typography)}" font-weight="700">${escapeXml(truncateText(l.name, 15))}</text>
+        <text x="${legendX + 14}" y="${y}" fill="${palette.text}" font-family="${fonts.body}" font-size="${legFont}" font-weight="700">${escapeXml(legLabel)}</text>
         <text x="${width - 24}" y="${y}" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="700">${l.percent.toFixed(1)}%</text>
       `;
     }).join('');
@@ -835,8 +838,10 @@ export function renderTopLangsVariant(input: TopLangsVariantContext): WidgetRend
       const y = 72 + idx * 32;
       const stopX = padX + 100 + Math.max(18, (l.percent / 100) * trackW);
       const byteTag = formatBytes(l.bytes);
+      const metroLabel = formatTechTileLabel(l.name, 12);
+      const metroFont = fitInlineFontSize(metroLabel, 90, scaledFont(11.5, doc.typography), 9.0, 0.54);
       return `
-        <text x="${padX}" y="${y + 4}" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="700">${escapeXml(truncateText(l.name, 12))}</text>
+        <text x="${padX}" y="${y + 4}" fill="${palette.text}" font-family="${fonts.body}" font-size="${metroFont}" font-weight="700">${escapeXml(metroLabel)}</text>
         <line x1="${padX + 100}" y1="${y}" x2="${stopX.toFixed(1)}" y2="${y}" stroke="${l.color}" stroke-width="4" stroke-linecap="round" />
         <circle cx="${padX + 100}" cy="${y}" r="4.5" fill="${palette.cardBg}" stroke="${l.color}" stroke-width="2" />
         <circle cx="${stopX.toFixed(1)}" cy="${y}" r="5" fill="${l.color}" />
@@ -900,12 +905,16 @@ export function renderLangRadarVariant(input: LangRadarVariantContext): WidgetRe
         <line x1="${cx}" y1="${cy}" x2="${n.x.toFixed(1)}" y2="${n.y.toFixed(1)}" stroke="${palette.accent}" stroke-opacity="0.25" stroke-dasharray="3 3" />`;
     }).join('');
 
-    const stars = nodes.map((n, i) => `
+    const stars = nodes.map((n, i) => {
+      const starLabel = formatTechTileLabel(n.l.name, 12);
+      const starFont = fitInlineFontSize(starLabel, 78, scaledFont(10.5, doc.typography), 8.6, 0.54);
+      return `
       <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="5" fill="${n.l.color}">
         <animate attributeName="opacity" values="0.6;1;0.6" dur="${(2 + i * 0.4).toFixed(1)}s" repeatCount="indefinite" />
       </circle>
-      <text x="${n.lx.toFixed(1)}" y="${n.ly.toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(10.5, doc.typography)}" font-weight="700">${escapeXml(truncateText(n.l.name, 11))}</text>
-    `).join('');
+      <text x="${n.lx.toFixed(1)}" y="${n.ly.toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${starFont}" font-weight="700">${escapeXml(starLabel)}</text>
+    `;
+    }).join('');
 
     const body = `
       <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14.5, doc.typography)}" font-weight="800"${sp}>Skill Constellation Map</text>
@@ -947,9 +956,11 @@ export function renderLangRadarVariant(input: LangRadarVariantContext): WidgetRe
       const y1 = cy + Math.sin(a1) * r;
       const lx = cx + Math.cos((a0 + a1) / 2) * (rMax + 20);
       const ly = cy + Math.sin((a0 + a1) / 2) * (rMax + 18);
+      const petalLabel = formatTechTileLabel(l.name, 12);
+      const petalFont = fitInlineFontSize(petalLabel, 72, scaledFont(10, doc.typography), 8.5, 0.54);
       return `
         <path d="M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${l.color}" fill-opacity="0.45" stroke="${l.color}" stroke-width="1.5" />
-        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(10, doc.typography)}" font-weight="700">${escapeXml(truncateText(l.name, 10))}</text>
+        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${petalFont}" font-weight="700">${escapeXml(petalLabel)}</text>
       `;
     }).join('');
 
