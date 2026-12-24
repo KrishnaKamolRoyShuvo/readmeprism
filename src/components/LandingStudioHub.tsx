@@ -17,16 +17,20 @@ import {
 import {
   STUDIO_TEMPLATES,
   cloneTemplateDocument,
+  getStudioTemplateById,
 } from '../lib/studioTemplates';
 import type { StudioTemplateDefinition } from '../lib/layoutTypes';
 import {
   fetchGitHubProfile,
   searchGitHubSuggestions,
+  validateGitHubUsernameInput,
   type GitHubUserSuggestion,
 } from '../lib/github';
 import { formatFriendlyError } from '../lib/errorMessages';
 import {
+  clearStudioSessionData,
   createEmptyStudioState,
+  hasLayoutCustomizations,
   hasUserImportedData,
   loadStudioState,
   resolveStudioProfile,
@@ -50,6 +54,7 @@ export default function LandingStudioHub() {
   const [searchErrorKind, setSearchErrorKind] = useState<'offline' | 'rate-limit' | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [ghLoading, setGhLoading] = useState(false);
+  const [ghStep, setGhStep] = useState<string | null>(null);
   const [ghFeedback, setGhFeedback] = useState<{
     type: 'ok' | 'err';
     title?: string;
@@ -58,12 +63,19 @@ export default function LandingStudioHub() {
   } | null>(null);
 
   const blurTimerRef = useRef<number | null>(null);
+  const stepTimersRef = useRef<number[]>([]);
+
+  const clearStepTimers = () => {
+    for (const tid of stepTimersRef.current) window.clearTimeout(tid);
+    stepTimersRef.current = [];
+  };
 
   useEffect(() => {
     return () => {
       if (blurTimerRef.current !== null) {
         window.clearTimeout(blurTimerRef.current);
       }
+      clearStepTimers();
     };
   }, []);
 
@@ -103,6 +115,12 @@ export default function LandingStudioHub() {
   }, [ghInput]);
 
   const isPersonalized = hasUserImportedData(studio);
+  const hasSavedDraft = isPersonalized || hasLayoutCustomizations(studio);
+  const savedTemplateId = studio.selectedTemplateId || activeTemplate.id;
+  const savedTemplateName = useMemo(
+    () => getStudioTemplateById(savedTemplateId).name,
+    [savedTemplateId]
+  );
   const profile = useMemo(
     () => resolveStudioProfile(studio, 'combined', true),
     [studio]
@@ -113,11 +131,28 @@ export default function LandingStudioHub() {
   );
 
   const runGitHubImport = async (rawUsername: string) => {
-    const target = rawUsername.trim();
-    if (!target) return;
+    const check = validateGitHubUsernameInput(rawUsername);
+    if (!check.ok) {
+      setShowSuggestions(false);
+      setGhFeedback({
+        type: 'err',
+        title: check.title,
+        text: check.message,
+        canRetry: false,
+      });
+      return;
+    }
+
+    const target = check.username;
     setShowSuggestions(false);
     setGhLoading(true);
     setGhFeedback(null);
+    clearStepTimers();
+    setGhStep('Reading your GitHub profile...');
+    stepTimersRef.current.push(
+      window.setTimeout(() => setGhStep('Counting languages & repositories...'), 900),
+      window.setTimeout(() => setGhStep('Building your live preview...'), 2200)
+    );
     try {
       const res = await fetchGitHubProfile(target);
       const selectedId = activeTemplate.id;
@@ -131,8 +166,12 @@ export default function LandingStudioHub() {
       }));
       setStudio(next);
       setGhInput(res.patch.username || target);
+      clearStepTimers();
+      setGhStep('Building your live preview...');
       window.location.href = studioUrl('preview', { template: selectedId });
     } catch (err) {
+      clearStepTimers();
+      setGhStep(null);
       const friendly = formatFriendlyError(err, 'github');
       setGhFeedback({
         type: 'err',
@@ -142,6 +181,14 @@ export default function LandingStudioHub() {
       });
       setGhLoading(false);
     }
+  };
+
+  const handleStartOver = () => {
+    clearStudioSessionData();
+    setStudio(createEmptyStudioState());
+    setGhInput('');
+    setGhFeedback(null);
+    setGhStep(null);
   };
 
   const handleGitHubSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
@@ -175,7 +222,7 @@ export default function LandingStudioHub() {
         </h1>
 
         {/* Clean Liquid Glass Entry Dock */}
-        <div className="mt-10 sm:mt-11 mb-6 sm:mb-10 max-w-2xl mx-auto rounded-2xl liquid-glass liquid-glass-refract p-3 sm:p-3.5 space-y-3 text-left">
+        <div className="mt-10 sm:mt-11 max-w-2xl mx-auto rounded-2xl liquid-glass liquid-glass-refract p-3 sm:p-3.5 space-y-3 text-left">
           <form onSubmit={handleGitHubSubmit} className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
             <div className="relative flex-1">
               <input
@@ -244,6 +291,17 @@ export default function LandingStudioHub() {
             </button>
           </form>
 
+          {ghLoading && ghStep && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-2 px-1 text-xs font-medium text-[#6366F1] dark:text-[#818CF8]"
+            >
+              <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+              <span>{ghStep}</span>
+            </div>
+          )}
+
           {isPersonalized && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-xs border-t border-[#D0D7DE]/60 dark:border-[#30363D]/60">
               <div className="flex flex-wrap items-center gap-2">
@@ -296,6 +354,51 @@ export default function LandingStudioHub() {
             </div>
           )}
         </div>
+
+        {/* Minimal Helper Actions Below Dock (keeps dock strictly 672×76 when idle) */}
+        <div className="mt-3 mb-6 sm:mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-[#656D76] dark:text-[#8B949E]">
+          <button
+            type="button"
+            onClick={() => openTemplateRoute(activeTemplate, 'preview')}
+            className="font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:text-[#6366F1] dark:hover:text-[#818CF8] transition cursor-pointer"
+          >
+            Try a demo profile
+          </button>
+          <span aria-hidden="true">·</span>
+          <a
+            href={studioUrl('cv-to-github-readme')}
+            className="font-semibold text-[#6366F1] dark:text-[#818CF8] hover:underline"
+          >
+            or start from your CV
+          </a>
+        </div>
+
+        {/* Continue Your Draft Bar (N32) */}
+        {hasSavedDraft && (
+          <div className="-mt-3 mb-6 sm:mb-8 max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-2.5 rounded-2xl liquid-glass px-4 py-2.5 text-xs">
+            <a
+              href={studioUrl('customize', { template: savedTemplateId })}
+              className="font-semibold text-[#1F2328] dark:text-[#E6EDF3] hover:text-[#6366F1] dark:hover:text-[#818CF8] transition"
+            >
+              Continue your draft ({savedTemplateName}) →
+            </a>
+            <div className="flex items-center gap-3 shrink-0">
+              <a
+                href={studioUrl('preview', { template: savedTemplateId })}
+                className="font-medium text-[#656D76] dark:text-[#8B949E] hover:text-[#6366F1] dark:hover:text-[#818CF8] transition"
+              >
+                Preview
+              </a>
+              <button
+                type="button"
+                onClick={handleStartOver}
+                className="font-medium text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+              >
+                Start over
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ==================== STAGE 2: 3D COVERFLOW CAROUSEL ==================== */}
