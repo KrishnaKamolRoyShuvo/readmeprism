@@ -1,4 +1,4 @@
-import { HardDrive, Lock, ShieldCheck } from 'lucide-react';
+import { Globe, HardDrive, Lock, ShieldCheck } from 'lucide-react';
 
 interface PrivacyPanelProps {
   compact?: boolean;
@@ -11,21 +11,43 @@ const PRIVACY_ROWS = [
     icon: HardDrive,
     accent: 'text-[#059669] dark:text-[#00D492]',
     details:
-      'Default PDF, DOCX, TXT, and MD resume parsing runs in local browser code. Uploaded photos and GIFs stay in your browser IndexedDB vault.',
+      'Default PDF, DOCX, TXT, and MD resume parsing runs in local browser code. Uploaded photos and GIFs stay in your browser IndexedDB vault (readmeprism_media_vault_v1).',
   },
   {
-    scope: 'Sent only if you opt in',
+    scope: 'Public GitHub lookup',
+    icon: Globe,
+    accent: 'text-[#6366F1] dark:text-[#818CF8]',
+    details:
+      'When you click Load GitHub, only the public username you enter is fetched from the public GitHub REST & GraphQL API via ReadmePrism\'s stateless Cloudflare Worker (readmeprism-ai.kk-roy-shuvo.workers.dev) to read public repos, languages, and contribution graphs. Nothing is stored on a server.',
+  },
+  {
+    scope: 'Optional AI features (opt-in only)',
     icon: ShieldCheck,
     accent: 'text-[#6366F1] dark:text-[#818CF8]',
     details:
-      'Resume text is sent only if you enable "Optional: refine CV extraction with AI". Layout screenshots are sent only if you run "Clone from Screenshot" in Studio Labs. Both go over HTTPS for processing only and are never stored.',
+      'Resume text is sent only if you check "Optional: refine CV extraction with AI". Layout screenshots are sent only if you click "Clone from Screenshot". Opt-in payloads travel over HTTPS through the Cloudflare Worker to Google Gemini for one-time JSON extraction and are never stored or used for training by ReadmePrism.',
   },
   {
     scope: 'Stored in your browser',
     icon: Lock,
     accent: 'text-[#656D76] dark:text-[#8B949E]',
     details:
-      'Your workspace, drafts, and template settings stay in localStorage until you click "Clear Session Data". There are no user accounts, cookies, or tracking databases.',
+      'Your workspace, drafts, and template settings stay in localStorage until you click "Clear Session Data" or "Start over". Zero user accounts, tracking cookies, or databases.',
+  },
+] as const;
+
+const POLICY_LINKS = [
+  {
+    label: 'GitHub Privacy Statement',
+    href: 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement',
+  },
+  {
+    label: 'Cloudflare Privacy Policy',
+    href: 'https://www.cloudflare.com/privacypolicy/',
+  },
+  {
+    label: 'Google AI Terms',
+    href: 'https://ai.google.dev/gemini-api/terms',
   },
 ] as const;
 
@@ -72,7 +94,7 @@ export function PrivacyPanel({ compact = false, id }: PrivacyPanelProps) {
             id={id ? `${id}-heading` : undefined}
             className="text-lg sm:text-xl font-bold text-[#1F2328] dark:text-[#E6EDF3]"
           >
-            What stays local vs. optional AI features
+            What stays local vs. external services
           </h2>
         </div>
         <span className="text-xs text-[#656D76] dark:text-[#8B949E]">
@@ -101,6 +123,21 @@ export function PrivacyPanel({ compact = false, id }: PrivacyPanelProps) {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-black/10 dark:border-white/10 text-[11.5px] text-[#656D76] dark:text-[#8B949E]">
+        <span className="font-semibold text-[#1F2328] dark:text-[#E6EDF3]">Provider policies:</span>
+        {POLICY_LINKS.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#6366F1] dark:text-[#818CF8] hover:underline"
+          >
+            {link.label}
+          </a>
+        ))}
       </div>
     </section>
   );
