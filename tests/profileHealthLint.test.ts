@@ -75,3 +75,48 @@ test('profileHealthLint catches misleading link labels and missing alt text', ()
   assert.ok(report.issues.some((i) => i.id === 'broken-link-label'));
   assert.ok(report.issues.some((i) => i.id === 'missing-alt-text'));
 });
+
+test('profileHealthLint flags truncated text, truncated dates, long badges, and low contrast', () => {
+  const tpl = getFirstTemplateWithSocials();
+  const doc = cloneTemplateDocument(tpl.id);
+  const bundle = compileLayoutDocument(KRISHNA_SHOWCASE_PROFILE, doc);
+
+  const syntheticBundle = {
+    ...bundle,
+    assets: {
+      ...bundle.assets,
+      'assets/test-trunc.svg':
+        '<svg><text>Open to Full-Time…</text><text>Dec 2025 — May 20…</text></svg>',
+    },
+    readmeMarkdown:
+      '<a href="https://example.com"><img src="https://img.shields.io/badge/Enterprise%20Design%20System%20Architecture-Repo-6366F1" alt="Project" /></a>',
+  };
+  const lowContrastDoc = {
+    ...doc,
+    palette: {
+      ...doc.palette,
+      text: '#444444',
+      cardBg: '#333333',
+      canvasBg: '#2F2F2F',
+    },
+  };
+  const report = runProfileHealthLint(KRISHNA_SHOWCASE_PROFILE, lowContrastDoc, syntheticBundle);
+
+  assert.ok(report.issues.some((i) => i.id === 'truncated-text'), 'Expected truncated-text warning');
+  assert.ok(report.issues.some((i) => i.id === 'truncated-date'), 'Expected truncated-date warning');
+  assert.ok(report.issues.some((i) => i.id === 'long-badge-name'), 'Expected long-badge-name warning');
+  assert.ok(report.issues.some((i) => i.id === 'low-contrast'), 'Expected low-contrast warning');
+  assert.ok(report.counts.warning >= 4, 'Expected severity counts to track warnings');
+  assert.ok(report.summary.includes('warning'), 'Expected human-readable summary');
+});
+
+test('Preview and Customize UI display honest checklist summary instead of (100/100) score', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const preview = fs.readFileSync(path.join(process.cwd(), 'src/components/TemplatePreviewView.tsx'), 'utf8');
+  const customize = fs.readFileSync(path.join(process.cwd(), 'src/components/CustomizeStudioView.tsx'), 'utf8');
+  assert.ok(!preview.includes('/100)'), 'TemplatePreviewView must not show /100 score');
+  assert.ok(!customize.includes('/100)'), 'CustomizeStudioView must not show /100 score');
+  assert.ok(preview.includes('healthReport.summary'), 'TemplatePreviewView must show healthReport.summary');
+  assert.ok(customize.includes('healthReport.summary'), 'CustomizeStudioView must show healthReport.summary');
+});

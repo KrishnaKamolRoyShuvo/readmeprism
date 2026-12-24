@@ -48,7 +48,7 @@ function resolveStatsRows(
     { label: 'Commits (1Y)', short: 'COMMITS', val: formatNumber(totalCommits), ratio: Math.min(1, totalCommits / 800) },
     { label: 'PRs & Issues', short: 'PR / ISS', val: `${totalPRs} / ${totalIssues}`, ratio: Math.min(1, (totalPRs + totalIssues) / 80) },
     { label: 'Repositories', short: 'REPOS', val: formatNumber(profile.publicRepos), ratio: Math.min(1, profile.publicRepos / 50) },
-    { label: 'Stars / Followers', short: 'STARS', val: `${formatNumber(profile.totalStars)} / ${formatNumber(profile.followers)}`, ratio: Math.min(1, (profile.totalStars + profile.followers) / 100) },
+    { label: 'Stars / Followers', short: 'STARS / FLW', val: `${formatNumber(profile.totalStars)} / ${formatNumber(profile.followers)}`, ratio: Math.min(1, (profile.totalStars + profile.followers) / 100) },
   ];
 }
 
@@ -144,7 +144,7 @@ export function renderStatsVariant(input: StatsVariantContext): WidgetRenderOutp
       <rect x="18" y="16" width="54" height="24" rx="6" fill="${palette.accent}" fill-opacity="0.2" stroke="${palette.accent}" />
       <text x="45" y="32" text-anchor="middle" fill="${palette.accent}" font-family="${fonts.mono}" font-size="${scaledFont(11, doc.typography)}" font-weight="800">LV.${levelNum}</text>
       <text data-display-text="true" x="84" y="33" fill="${palette.text}" font-family="${fonts.display}" font-size="${rpgTitleSize}" font-weight="800"${sp}>${escapeXml(rpgTitle)}</text>
-      <text x="${width - 24}" y="33" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="800">CLASS: ${escapeXml(grade)}-TIER</text>
+      <text x="${width - 24}" y="33" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(11.5, doc.typography)}" font-weight="800">RANK ${escapeXml(grade)}</text>
       <line x1="24" y1="48" x2="${width - 24}" y2="48" stroke="${palette.border}" />
       ${barsSvg}
     `;
@@ -395,8 +395,9 @@ export function renderStreakVariant(input: StreakVariantContext): WidgetRenderOu
       </rect>`;
     }).join('');
 
+    const batteryTitle = ctx.widget.title?.trim() || 'Contribution Streak';
     const body = `
-      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>Streak Charge Cells</text>
+      <text data-display-text="true" x="24" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15, doc.typography)}" font-weight="800"${sp}>${escapeXml(batteryTitle)}</text>
       <text x="${width - 24}" y="34" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(12, doc.typography)}" font-weight="800">${currentStreak}D ACTIVE</text>
       ${cells}
       <text x="24" y="${height - 26}" fill="${palette.text}" font-family="${fonts.body}" font-size="${scaledFont(13, doc.typography)}" font-weight="700">Total: ${escapeXml(formatNumber(totalContribs))}</text>

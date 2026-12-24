@@ -428,6 +428,31 @@ function MarkdownSlotView({
         if (pMatch) {
           const align = pMatch[1];
           const inner = pMatch[2].trim();
+          const leadSub = inner.match(/^<sub>([\s\S]*?)<\/sub>\s*(?:<br\s*\/?>)?\s*([\s\S]*)$/i);
+          if (leadSub && leadSub[2].trim()) {
+            const justify = align === 'center' ? 'justify-center' : 'justify-start';
+            return (
+              <div
+                key={`pr-sub-${bIdx}`}
+                className={`space-y-1.5 ${align === 'center' ? 'text-center' : 'text-left'}`}
+              >
+                <div
+                  className="text-[11px] font-medium"
+                  style={{ color: palette.muted }}
+                >
+                  {decodeHtmlEntities(leadSub[1])}
+                </div>
+                <div
+                  className={`flex flex-wrap items-center gap-1.5 ${justify} ${
+                    compact ? 'text-[10.5px]' : 'text-xs'
+                  }`}
+                >
+                  {renderInlineTokens(leadSub[2].trim(), mediaLookup, palette, compact)}
+                </div>
+              </div>
+            );
+          }
+
           const subMatch = inner.match(/^<sub>([\s\S]*?)<\/sub>$/i);
           if (subMatch) {
             return (

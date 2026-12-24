@@ -544,7 +544,11 @@ export function wrapTextLines(
   if (lines.length === maxLines) {
     const consumedWords = lines.join(' ').split(' ').length;
     if (consumedWords < words.length) {
-      lines[maxLines - 1] = truncateText(lines[maxLines - 1], Math.max(10, charsPerLine - 1));
+      lines[maxLines - 1] = lines[maxLines - 1]
+        .replace(/[\s,;:\-_/]+$/u, '')
+        .replace(/\s+(?:and|or|with|for|of|to|in|on|at|the|a|an|by)$/i, '')
+        .replace(/[\s,;:\-_/]+$/u, '')
+        .trim();
     }
   }
 

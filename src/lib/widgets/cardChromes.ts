@@ -158,7 +158,7 @@ export function buildCardChrome(options: {
 
   if (chrome === 'macos-terminal') {
     const barH = 30;
-    const safeTitle = escapeXml(title || 'readme.tsx');
+    const safeTitle = escapeXml(title || 'README.md');
     const overLayer = `
   <rect x="0" y="0" width="${width}" height="${barH}" fill="${palette.canvasBg}" fill-opacity="0.9"/>
   <line x1="0" y1="${barH}" x2="${width}" y2="${barH}" stroke="${palette.border}" stroke-width="1"/>

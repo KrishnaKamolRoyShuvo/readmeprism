@@ -305,7 +305,7 @@ export default function LandingStudioHub() {
             Explore Designs
           </h2>
           <p className="text-xs sm:text-sm font-medium text-[#1F2328]/85 dark:text-[#8B949E]">
-            Browse shuffled designs — click or drag any card, or load your GitHub above to preview with real stats.
+            Browse curated designs — click or drag any card, or load your GitHub above to preview with real stats.
           </p>
         </div>
 
