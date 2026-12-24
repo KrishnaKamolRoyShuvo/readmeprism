@@ -60,7 +60,7 @@ function collectSocialLinks(
     const handle = profile.linkedin
       .replace(/^https?:\/\/(www\.)?linkedin\.com\/in\//i, '')
       .replace(/\/+$/, '');
-    const cleanHandle = handle.length > 0 && handle.length <= 22 ? handle.toUpperCase() : 'CONNECT';
+    const cleanHandle = handle.length > 0 && handle.length <= 18 ? handle.toUpperCase() : 'CONNECT';
     items.push({
       label: 'LINKEDIN',
       message: cleanHandle,
@@ -74,7 +74,7 @@ function collectSocialLinks(
     const host = profile.portfolio
       .replace(/^https?:\/\/(www\.)?/i, '')
       .replace(/\/+$/, '');
-    const cleanHost = host.length > 0 && host.length <= 22 ? host.toUpperCase() : 'PORTFOLIO';
+    const cleanHost = host.length > 0 && host.length <= 18 ? host.toUpperCase() : 'PORTFOLIO';
     items.push({
       label: 'WEBSITE',
       message: cleanHost,
@@ -99,9 +99,10 @@ function collectSocialLinks(
     const handle = profile.twitter
       .replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, '')
       .replace(/\/+$/, '');
+    const rawHandle = (handle || profile.username || 'DEV').trim();
     items.push({
       label: 'X / TWITTER',
-      message: `@${handle || profile.username || 'DEV'}`.toUpperCase().slice(0, 22),
+      message: rawHandle.length <= 18 ? `@${rawHandle}`.toUpperCase() : 'PROFILE',
       href: profile.twitter.trim(),
       brandColor: '1D9BF0',
       logo: 'x',
@@ -109,10 +110,11 @@ function collectSocialLinks(
   }
 
   if (profile.username.trim()) {
+    const ghHandle = profile.username.trim();
     items.push({
       label: 'GITHUB',
-      message: `@${profile.username.trim()}`.toUpperCase().slice(0, 24),
-      href: `https://github.com/${profile.username.trim()}`,
+      message: ghHandle.length <= 18 ? `@${ghHandle}`.toUpperCase() : 'PROFILE',
+      href: `https://github.com/${ghHandle}`,
       brandColor: primary,
       logo: 'github',
     });

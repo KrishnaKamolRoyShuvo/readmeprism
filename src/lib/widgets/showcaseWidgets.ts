@@ -136,6 +136,14 @@ export function classifyLinkTarget(rawUrl: string): LinkTargetMeta {
 }
 
 /**
+ * Resolves a concise, ellipsis-free project label (<= 24 graphemes) for clickable Shields badges.
+ */
+export function resolveProjectBadgeLabel(proj: ProjectItem): string {
+  const raw = proj.shortName?.trim() || proj.name?.trim() || 'Project';
+  return compactPhraseNoEllipsis(raw, 24);
+}
+
+/**
  * Builds a clean clickable row of host-matched links (Repo / Paper / Site / Live Demo)
  * below SVG project cards (because GitHub disables hyperlinks inside <img src="*.svg"> tags).
  */
@@ -155,7 +163,7 @@ function buildProjectLinksFooter(
   for (const proj of projects) {
     const repoUrl = resolveProjectRepoUrl(proj, username);
     const demoUrl = normalizeHttpUrl(proj.demoUrl);
-    const shortName = compactPhraseNoEllipsis(proj.name || 'Project', 24);
+    const shortName = resolveProjectBadgeLabel(proj);
 
     if (repoUrl) {
       const target = classifyLinkTarget(repoUrl);

@@ -6,6 +6,7 @@ import type {
 export interface ProjectItem {
   id: string;
   name: string;
+  shortName?: string;
   description: string;
   url: string;
   demoUrl: string;

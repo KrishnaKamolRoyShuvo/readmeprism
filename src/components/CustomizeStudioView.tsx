@@ -79,6 +79,7 @@ import {
   type ProfileHealthFixAction,
 } from '../lib/profileHealthLint';
 import { dedupeSkills } from '../lib/skillBadges';
+import { resolveProjectBadgeLabel } from '../lib/widgets/showcaseWidgets';
 import { copyTextToClipboard } from '../lib/clipboard';
 import {
   DEFAULT_AUTO_REFRESH,
@@ -2694,6 +2695,63 @@ export default function CustomizeStudioView() {
                     />
                   </div>
                 </div>
+
+                {/* Editable Project Badge Short Names (N03) */}
+                {combinedProfile.projects.length > 0 && (
+                  <div className="space-y-2 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E]">
+                        Project Badge Short Names
+                      </div>
+                      <span className="text-[10px] text-[#656D76] dark:text-[#8B949E]">
+                        Max 24 chars
+                      </span>
+                    </div>
+                    <p className="text-[10.5px] leading-snug text-[#656D76] dark:text-[#8B949E]">
+                      Shorten long titles shown on clickable Repo / Paper / Demo badges without cutting words.
+                    </p>
+                    <div className="space-y-1.5">
+                      {combinedProfile.projects.slice(0, 5).map((proj, pIdx) => {
+                        const fallbackShort = resolveProjectBadgeLabel({ ...proj, shortName: '' });
+                        return (
+                          <div key={proj.id || `${proj.name}-${pIdx}`} className="space-y-0.5">
+                            <label className="block text-[10.5px] font-medium text-[#656D76] dark:text-[#8B949E] truncate">
+                              {proj.name || `Project ${pIdx + 1}`}
+                            </label>
+                            <input
+                              type="text"
+                              maxLength={24}
+                              aria-label={`Short badge name for ${proj.name || `Project ${pIdx + 1}`}`}
+                              placeholder={fallbackShort}
+                              value={proj.shortName ?? ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const next = updateStudioState((prev) => {
+                                  const baseProjects = (
+                                    prev.manualPatch.projects ?? combinedProfile.projects
+                                  ).map((item, idx) =>
+                                    idx === pIdx
+                                      ? { ...item, shortName: val }
+                                      : item
+                                  );
+                                  return {
+                                    ...prev,
+                                    manualPatch: {
+                                      ...prev.manualPatch,
+                                      projects: baseProjects,
+                                    },
+                                  };
+                                });
+                                setStudio(next);
+                              }}
+                              className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Auto-Refresh GitHub Action */}
                 <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
