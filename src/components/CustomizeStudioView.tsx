@@ -2962,17 +2962,26 @@ export default function CustomizeStudioView() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="font-bold">
-                {healthReport.status === 'healthy'
-                  ? 'Profile Health: All checks passed (100/100)'
-                  : `Profile Health: ${healthReport.issues.length} ${healthReport.issues.length === 1 ? 'note' : 'notes'} (${healthReport.score}/100)`}
+                {`Profile Health: ${healthReport.summary}`}
               </strong>
             </div>
             {healthReport.issues.length > 0 && (
               <ul className="space-y-1 pt-0.5">
                 {healthReport.issues.map((issue) => (
                   <li key={issue.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      <span className="font-semibold mr-1">{issue.title}:</span>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide ${
+                          issue.severity === 'error'
+                            ? 'bg-rose-600 text-white'
+                            : issue.severity === 'warning'
+                              ? 'bg-amber-600 text-white'
+                              : 'bg-sky-600 text-white'
+                        }`}
+                      >
+                        {issue.severity}
+                      </span>
+                      <span className="font-semibold">{issue.title}:</span>
                       <span className="opacity-85">{issue.detail}</span>
                     </span>
                     {issue.fixAction && issue.fixLabel && (
