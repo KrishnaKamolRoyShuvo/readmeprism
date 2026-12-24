@@ -305,3 +305,78 @@ export async function downloadReadmeZip(
 
   return zipFilename;
 }
+
+export interface CreatedAssetsZip {
+  zip: JSZip;
+  zipFilename: string;
+  assetPaths: string[];
+}
+
+/**
+ * Packages strictly self-hosted files under assets/ (SVGs + uploaded binary media)
+ * so users who already pasted README.md can upload just the assets/ folder.
+ */
+export async function createAssetsOnlyZip(
+  bundle: ExportableBundle,
+  username: string,
+  studioState?: StudioSessionState,
+  options: { skipFontVectorization?: boolean } = {}
+): Promise<CreatedAssetsZip> {
+  const zip = new JSZip();
+
+  let exportSvgAssets = bundle.assets || {};
+  const fontId = studioState?.activeDocument?.typography?.fontId;
+  if (!options.skipFontVectorization && fontId && EXPRESSIVE_DISPLAY_FONT_IDS.has(fontId)) {
+    try {
+      const { vectorizeBundleDisplayFonts } = await import('./svgFontVectorizer');
+      exportSvgAssets = await vectorizeBundleDisplayFonts(exportSvgAssets, fontId);
+    } catch {
+      exportSvgAssets = bundle.assets || {};
+    }
+  }
+
+  const svgAssetPaths = Object.keys(exportSvgAssets)
+    .filter((p) => SAFE_ASSET_PATH_RE.test(p))
+    .sort();
+  svgAssetPaths.forEach((filepath) => {
+    zip.file(filepath, exportSvgAssets[filepath]);
+  });
+
+  const binaryMap = bundle.binaryAssets ?? {};
+  const binaryAssetPaths = Object.keys(binaryMap)
+    .filter((p) => SAFE_ASSET_PATH_RE.test(p))
+    .sort();
+  binaryAssetPaths.forEach((filepath) => {
+    zip.file(filepath, binaryMap[filepath], { binary: true });
+  });
+
+  const cleanUser = username.trim().replace(/^@/, '').replace(/[^a-zA-Z0-9-]/g, '');
+  const targetUser = cleanUser.length > 0 ? cleanUser : 'your-github-username';
+  const zipFilename = `${targetUser.toLowerCase()}-readme-assets.zip`;
+
+  return {
+    zip,
+    zipFilename,
+    assetPaths: [...svgAssetPaths, ...binaryAssetPaths].sort(),
+  };
+}
+
+export async function downloadAssetsOnlyZip(
+  bundle: ExportableBundle,
+  username: string,
+  studioState?: StudioSessionState
+): Promise<string> {
+  const { zip, zipFilename } = await createAssetsOnlyZip(bundle, username, studioState);
+  const blob = await zip.generateAsync({ type: 'blob' });
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = zipFilename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+  return zipFilename;
+}
