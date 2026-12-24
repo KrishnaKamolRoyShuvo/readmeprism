@@ -410,7 +410,9 @@ export default function CustomizeStudioView() {
   const [showMarkdown, setShowMarkdown] = useState(false);
   const [sandboxImgPreview, setSandboxImgPreview] = useState(false);
   const [copyOk, setCopyOk] = useState(false);
+  const [copyNoticeVisible, setCopyNoticeVisible] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
+  const [exportingAssets, setExportingAssets] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
   // Media vault state
@@ -1211,9 +1213,27 @@ export default function CustomizeStudioView() {
     const ok = await copyTextToClipboard(activeBundle.readmeMarkdown);
     if (ok) {
       setCopyOk(true);
+      setCopyNoticeVisible(true);
       window.setTimeout(() => setCopyOk(false), 1800);
     } else {
       setConfigMsg('Clipboard access was blocked. Open Inspect MD to copy manually.');
+    }
+  };
+
+  const handleDownloadAssetsOnly = async () => {
+    setExportingAssets(true);
+    try {
+      const { downloadAssetsOnlyZip } = await import('../lib/zipExport');
+      await downloadAssetsOnlyZip(
+        activeBundle,
+        combinedProfile.username || 'developer',
+        studio
+      );
+    } catch (err) {
+      const friendly = formatFriendlyError(err, 'export');
+      setConfigMsg(friendly.message);
+    } finally {
+      setExportingAssets(false);
     }
   };
 
@@ -1400,8 +1420,56 @@ export default function CustomizeStudioView() {
           >
             {exportingZip ? 'Exporting...' : 'Download ZIP'}
           </button>
+
+          <a
+            href={studioUrl('guide')}
+            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[#656D76] dark:text-[#8B949E] hover:text-[#6366F1] dark:hover:text-[#818CF8] transition whitespace-nowrap"
+          >
+            Upload steps →
+          </a>
         </div>
       </header>
+
+      {copyNoticeVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#059669]/35 dark:border-[#00D492]/35 bg-[#059669]/10 dark:bg-[#00D492]/10 px-4 py-3 text-xs text-[#1F2328] dark:text-[#E6EDF3]"
+        >
+          <div className="space-y-0.5">
+            <div className="font-bold text-[#059669] dark:text-[#00D492]">
+              README.md copied — don&apos;t forget the assets/ folder.
+            </div>
+            <p className="text-[11.5px] text-[#656D76] dark:text-[#8B949E]">
+              Your stat cards are self-hosted inside <code className="font-mono">./assets/</code>. Paste <code className="font-mono">README.md</code> into your <code className="font-mono">username/username</code> repo and upload the <code className="font-mono">assets/</code> folder so every card renders.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleDownloadAssetsOnly}
+              disabled={exportingAssets}
+              className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#059669] hover:opacity-90 text-white disabled:opacity-50 transition cursor-pointer whitespace-nowrap"
+            >
+              {exportingAssets ? 'Packaging...' : 'Download assets only'}
+            </button>
+            <a
+              href={studioUrl('guide')}
+              className="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-[#059669]/40 dark:border-[#00D492]/40 text-[#059669] dark:text-[#00D492] hover:bg-[#059669]/10 transition whitespace-nowrap"
+            >
+              Open upload steps →
+            </a>
+            <button
+              type="button"
+              aria-label="Dismiss copy notice"
+              onClick={() => setCopyNoticeVisible(false)}
+              className="px-2 py-1 rounded-lg text-xs font-bold text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Split Workspace: Left Controls + Right Live Canvas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 rp-grid-gap items-start">
