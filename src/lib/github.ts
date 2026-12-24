@@ -123,6 +123,67 @@ export function cleanGitHubUsername(raw: string): string {
     .replace(/[^a-zA-Z0-9-]/g, '');
 }
 
+export type GitHubUsernameValidation =
+  | { ok: true; username: string }
+  | { ok: false; title: string; message: string };
+
+const GITHUB_USERNAME_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
+
+/**
+ * Validates a GitHub username or profile URL locally before making any network request.
+ */
+export function validateGitHubUsernameInput(raw: string): GitHubUsernameValidation {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) {
+    return {
+      ok: false,
+      title: 'Enter a GitHub username',
+      message: 'Type a GitHub username like octocat or paste a github.com/username link.',
+    };
+  }
+
+  const candidate = trimmed
+    .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
+    .replace(/^@/, '')
+    .split(/[/?#]/)[0]
+    .trim();
+
+  if (!candidate) {
+    return {
+      ok: false,
+      title: 'Enter a GitHub username',
+      message: 'Type a GitHub username like octocat or paste a github.com/username link.',
+    };
+  }
+
+  if (/\s/.test(candidate)) {
+    return {
+      ok: false,
+      title: 'Usernames cannot contain spaces',
+      message: 'GitHub usernames use 1 to 39 letters, digits, or single hyphens — no spaces.',
+    };
+  }
+
+  if (candidate.length > 39) {
+    return {
+      ok: false,
+      title: 'Username is too long',
+      message: 'GitHub usernames can be at most 39 characters long.',
+    };
+  }
+
+  if (!GITHUB_USERNAME_RE.test(candidate)) {
+    return {
+      ok: false,
+      title: 'Invalid GitHub username',
+      message:
+        'Use 1 to 39 English letters, digits, or single hyphens (cannot start or end with a hyphen).',
+    };
+  }
+
+  return { ok: true, username: candidate };
+}
+
 function normalizeUrl(raw: string | null): string {
   if (!raw || !raw.trim()) return '';
   const cleaned = raw.trim();
