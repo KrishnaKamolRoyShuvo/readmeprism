@@ -1,10 +1,11 @@
 import { pickReadableInk } from '../colorContrast';
 import type { HeroSharedContext } from './heroGalleryA';
 import {
+  compactPhraseNoEllipsis,
   escapeXml,
   fitDisplayFontSize,
+  fitInlineFontSize,
   scaledFont,
-  truncateText,
   wrapAnimatedSvgCard,
   type WidgetRenderContext,
   type WidgetRenderOutput,
@@ -42,7 +43,7 @@ export function renderHeroGalleryC(
     <text x="${cx}" y="52" text-anchor="middle" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="700" letter-spacing="3.2">A GITHUB ORIGINAL PRODUCTION · @${escapeXml(s.handle.toUpperCase())}</text>
     <text data-display-text="true"${s.titleClassAttr} x="${cx}" y="114" text-anchor="middle" fill="url(#${uid}-gold)" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName.toUpperCase(), scaledFont(36, doc.typography), s.textAreaW, doc.typography.fontId, 13.5)}" font-weight="900"${s.spacingAttrs}>${escapeXml(s.displayName.toUpperCase())}</text>
     <rect x="${cx - 180}" y="128" width="360" height="2" fill="url(#${uid}-flare)"/>
-    <text x="${cx}" y="156" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="12" font-weight="600" letter-spacing="1.6">${escapeXml(truncateText(s.tagline.toUpperCase(), 48))}</text>
+    <text x="${cx}" y="156" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="${fitInlineFontSize(s.tagline.toUpperCase(), width - 84, 12, 9.5, 0.65)}" font-weight="600" letter-spacing="1.4">${escapeXml(compactPhraseNoEllipsis(s.tagline, 52).toUpperCase())}</text>
     <text x="${cx}" y="186" text-anchor="middle" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10" letter-spacing="1.8">STARRING ${profile.publicRepos} REPOS · ${profile.totalStars} STARS</text>
     ${slot.markup}`;
 
@@ -140,7 +141,7 @@ export function renderHeroGalleryC(
     <rect x="${tx}" y="28" width="118" height="22" rx="11" fill="url(#${uid}-rainbow)"/>
     <text x="${tx + 59}" y="43" text-anchor="middle" fill="#090D16" font-family="${s.fonts.mono}" font-size="10.5" font-weight="900">PRO FOIL #001</text>
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(29, doc.typography), Math.max(220, s.textAreaW - 80), doc.typography.fontId, 12.5)}" font-weight="900"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
-    <text x="${tx}" y="136" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="700">${escapeXml(truncateText(s.tagline, 34))}</text>
+    <text x="${tx}" y="136" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${fitInlineFontSize(s.tagline, Math.max(180, s.textAreaW - 24), s.roleSize, 10, 0.56)}" font-weight="700">${escapeXml(compactPhraseNoEllipsis(s.tagline, 40))}</text>
     <text x="${tx}" y="170" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">★★★★★ LEGENDARY BUILDER</text>
     ${!s.hasHeroMedia ? foilStats : ''}
     ${slot.markup}`;
@@ -185,7 +186,7 @@ export function renderHeroGalleryC(
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="94" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${s.titleSize}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="128" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="700">${escapeXml(s.tagline)}</text>
     <rect x="${tx}" y="152" width="${Math.min(440, s.textAreaW)}" height="42" fill="none" stroke="${palette.border}" stroke-width="1.2"/>
-    <text x="${tx + 12}" y="177" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5">SPEC: ${escapeXml(truncateText(s.metaLine || `${profile.publicRepos} MODULES`, 46))}</text>
+    <text x="${tx + 12}" y="177" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10.5">SPEC: ${escapeXml(compactPhraseNoEllipsis(s.metaLine || `${profile.publicRepos} MODULES`, 46))}</text>
     ${!s.hasHeroMedia ? wireCube : ''}
     ${slot.markup}`;
 
@@ -222,7 +223,7 @@ export function renderHeroGalleryC(
     <text x="${tx}" y="44" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="700">${escapeXml(s.handle)}@github:~$ ./wordmark.sh --banner</text>
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="102" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="${fitDisplayFontSize(s.displayName.toUpperCase(), scaledFont(31, doc.typography), Math.max(220, s.textAreaW - 80), doc.typography.fontId, 12.5)}" font-weight="900" letter-spacing="2.4">${escapeXml(s.displayName.toUpperCase())}</text>
     <text x="${tx}" y="136" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="700">// ${escapeXml(s.tagline)}</text>
-    <text x="${tx}" y="160" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(truncateText(s.metaLine || 'Ready to ship', 48))}</text>
+    <text x="${tx}" y="160" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(compactPhraseNoEllipsis(s.metaLine || 'Ready to ship', 48))}</text>
     ${swatches}
     ${slot.markup}`;
 
@@ -323,8 +324,8 @@ export function renderHeroGalleryC(
     const leftW = hasSidePanel ? artX - 48 : s.textAreaW;
     const tx = s.hasHeroMedia && s.mediaPos === 'left' ? s.textAreaLeft : 28;
     const promptLine = `Summarize ${s.firstName}'s engineering profile`;
-    const roleShort = truncateText(s.tagline, Math.max(28, Math.floor((leftW - 24) / 6.8)));
-    const metaShort = truncateText(s.metaLine || `@${s.handle}`, Math.max(30, Math.floor((leftW - 24) / 6.2)));
+    const roleShort = compactPhraseNoEllipsis(s.tagline, Math.max(28, Math.floor((leftW - 24) / 6.6)));
+    const metaShort = compactPhraseNoEllipsis(s.metaLine || `@${s.handle}`, Math.max(30, Math.floor((leftW - 24) / 6.2)));
     const skillsLine = profile.skills.slice(0, 4).join(' · ') || 'Full-Stack · TypeScript';
     const contribCount = profile.contributions?.totalContributions ?? profile.publicRepos * 14;
 
@@ -359,7 +360,7 @@ export function renderHeroGalleryC(
         .join('')}`
       : '';
 
-    const badgeLabel = `PRISM-4.5 · @${truncateText(s.handle.toUpperCase(), 12)}`;
+    const badgeLabel = `PRISM-4.5 · @${compactPhraseNoEllipsis(s.handle.toUpperCase(), 16)}`;
     const badgeW = Math.max(166, Math.round(badgeLabel.length * 6.5 + 34));
     const promptW = Math.min(leftW - 6, Math.max(220, promptLine.length * 6.9 + 30));
     const body = `
@@ -375,7 +376,7 @@ export function renderHeroGalleryC(
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="122" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(hasSidePanel ? 29 : 27, doc.typography), leftW, doc.typography.fontId, 13)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text class="${uid}-ai-l1" x="${tx}" y="152" fill="${palette.primary}" font-family="${s.fonts.body}" font-size="13.5" font-weight="700">${escapeXml(roleShort)}</text>
     <text class="${uid}-ai-l2" x="${tx}" y="178" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(metaShort)}</text>
-    <text class="${uid}-ai-l3" x="${tx}" y="204" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="11" font-weight="700">✦ ${escapeXml(truncateText(skillsLine, Math.max(24, Math.floor(leftW / 6.6))))}</text>
+    <text class="${uid}-ai-l3" x="${tx}" y="204" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="11" font-weight="700">✦ ${escapeXml(compactPhraseNoEllipsis(skillsLine, Math.max(24, Math.floor(leftW / 6.4))))}</text>
     <rect class="${uid}-ai-cur" x="${tx + 2}" y="213" width="7" height="12" rx="1.5" fill="${palette.primary}"/>
     ${artifactCard}
     ${slot.markup}`;

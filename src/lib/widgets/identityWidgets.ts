@@ -15,13 +15,15 @@ import { buildAssetZipPath, type StoredMediaRecord } from '../mediaStore';
 import { sanitizeHref } from '../sanitize';
 import {
   buildTextSpacingAttrs,
+  compactPhraseNoEllipsis,
   escapeXml,
   fitDisplayFontSize,
+  fitInlineFontSize,
   getFontStack,
   lineAdvance,
   scaledFont,
   stripHash,
-  truncateText,
+  trimToCleanSentence,
   wrapAnimatedSvgCard,
   wrapTextLines,
   type WidgetRenderContext,
@@ -271,7 +273,7 @@ function buildFramedSvgMedia(options: {
 
   const polaroidCaption =
     isPolaroid && (caption || rec.ref.altText)
-      ? `<text x="${x + w / 2}" y="${y + h - 7}" text-anchor="middle" fill="#334155" font-family="${fontMono || 'monospace'}" font-size="10" font-weight="700">${escapeXml(truncateText(caption || rec.ref.altText || '', 22))}</text>`
+      ? `<text x="${x + w / 2}" y="${y + h - 7}" text-anchor="middle" fill="#334155" font-family="${fontMono || 'monospace'}" font-size="10" font-weight="700">${escapeXml(compactPhraseNoEllipsis(caption || rec.ref.altText || '', 24))}</text>`
       : '';
 
   const markup = `
@@ -361,8 +363,8 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
   const maxMetaChars = Math.max(60, Math.floor(textAreaW / 6.1));
 
   const metaItems = [profile.location.trim(), profile.focusArea.trim(), education].filter(Boolean);
-  const metaLine = truncateText(metaItems.join('  ·  '), maxMetaChars);
-  const tagline = truncateText(rawTag, maxTagChars);
+  const metaLine = compactPhraseNoEllipsis(metaItems.join('  ·  '), maxMetaChars);
+  const tagline = compactPhraseNoEllipsis(rawTag, maxTagChars);
 
   const heroShared: HeroSharedContext = {
     displayName,
@@ -490,7 +492,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     const body = `
     <rect x="0" y="0" width="${width}" height="${height}" fill="url(#${uid}-sky)"/>
     <text data-display-text="true"${titleClassAttr} x="${textX}" y="68" text-anchor="${anchor}" fill="#1E293B" font-family="${fonts.mono}" font-size="${scaledFont(23, doc.typography)}" font-weight="700"${spacingAttrs}>Welcome to ${escapeXml(firstName)}&apos;s GitHub</text>
-    <text x="${textX}" y="96" text-anchor="${anchor}" fill="#475569" font-family="${fonts.mono}" font-size="14" font-weight="600">&lt;/&gt;  ${escapeXml(truncateText(role, maxTagChars))}</text>
+    <text x="${textX}" y="96" text-anchor="${anchor}" fill="#475569" font-family="${fonts.mono}" font-size="14" font-weight="600">&lt;/&gt;  ${escapeXml(compactPhraseNoEllipsis(role, maxTagChars))}</text>
     <path d="M0 150 Q ${Math.round(width * 0.18)} 110, ${Math.round(width * 0.37)} 146 T ${Math.round(width * 0.76)} 132 T ${width} 126 L ${width} ${height} L 0 ${height} Z" fill="${mtnBack}"/>
     <path d="M0 170 Q ${Math.round(width * 0.25)} 138, ${Math.round(width * 0.52)} 164 T ${width} 152 L ${width} ${height} L 0 ${height} Z" fill="${mtnFront}"/>
     <path d="M ${Math.round(width * 0.56)} 150 C ${Math.round(width * 0.49)} 166, ${Math.round(width * 0.67)} 174, ${Math.round(width * 0.54)} 192 C ${Math.round(width * 0.45)} 206, ${Math.round(width * 0.61)} 214, ${Math.round(width * 0.49)} ${height} L ${Math.round(width * 0.56)} ${height} C ${Math.round(width * 0.66)} 214, ${Math.round(width * 0.52)} 206, ${Math.round(width * 0.62)} 192 C ${Math.round(width * 0.73)} 174, ${Math.round(width * 0.55)} 164, ${Math.round(width * 0.61)} 150 Z" fill="url(#${uid}-river)"/>
@@ -623,7 +625,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     <text x="${cx}" y="130" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${roleSize}" font-weight="700">${escapeXml(tagline)}</text>
     <rect x="${cx - 90}" y="152" width="180" height="12" fill="${palette.cardBg}" stroke="${palette.border}" stroke-width="1.5"/>
     <rect x="${cx - 88}" y="154" width="${xpFill}" height="8" fill="${palette.accent}"/>
-    <text x="${cx}" y="188" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">PRESS START · ${escapeXml(truncateText(status || metaLine || `@${handle}`, 38))}</text>
+    <text x="${cx}" y="188" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">PRESS START · ${escapeXml(compactPhraseNoEllipsis(status || metaLine || `@${handle}`, 40))}</text>
     ${slot.markup}`;
 
     return {
@@ -656,7 +658,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
     const anchor = isCenter ? 'middle' : 'start';
     const lineStart = isCenter ? Math.round(width / 2) - 42 : textAreaLeft;
     const body = `
-    <text x="${textX}" y="52" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700" letter-spacing="2.2">${escapeXml(truncateText(role.toUpperCase(), maxTagChars))}</text>
+    <text x="${textX}" y="52" text-anchor="${anchor}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11" font-weight="700" letter-spacing="2.2">${escapeXml(compactPhraseNoEllipsis(role, maxTagChars).toUpperCase())}</text>
     <text data-display-text="true"${titleClassAttr} x="${textX}" y="104" text-anchor="${anchor}" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitDisplayFontSize(displayName, scaledFont(hasHeroMedia ? 31 : 36, doc.typography), textAreaW, doc.typography.fontId, 13.5)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
     <line x1="${lineStart}" y1="124" x2="${lineStart + 84}" y2="124" stroke="${palette.accent}" stroke-width="2.5" stroke-linecap="round"/>
     <text x="${textX}" y="156" text-anchor="${anchor}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${metaSize}"${spacingAttrs}>${escapeXml(metaLine || `@${handle}`)}</text>
@@ -696,7 +698,7 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
       const tx = mediaPos === 'left' ? textAreaLeft : 34;
       const body = `
       <circle class="${uid}-live" cx="${tx + 5}" cy="44" r="4" fill="${palette.accent}"/>
-      <text x="${tx + 17}" y="48" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">@${escapeXml(handle)} · ${escapeXml(truncateText(status || 'Shipping software', 28))}</text>
+      <text x="${tx + 17}" y="48" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(`@${handle} · ${compactPhraseNoEllipsis(status || 'Shipping software', 28)}`, Math.max(180, textAreaW - 24), 11.5, 9.2, 0.58)}">@${escapeXml(handle)} · ${escapeXml(compactPhraseNoEllipsis(status || 'Shipping software', 28))}</text>
       <text data-display-text="true"${titleClassAttr} x="${tx}" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitDisplayFontSize(displayName, scaledFont(30, doc.typography), textAreaW, doc.typography.fontId, 13.5)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
       <text x="${tx}" y="130" fill="${palette.primary}" font-family="${fonts.body}" font-size="${roleSize}" font-weight="600"${spacingAttrs}>${escapeXml(tagline)}</text>
       ${metaLine ? `<text x="${tx}" y="160" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${metaSize}">${escapeXml(metaLine)}</text>` : ''}
@@ -727,15 +729,19 @@ export function renderHeroWidget(ctx: WidgetRenderContext): WidgetRenderOutput {
 
     const rightX = Math.round(width * 0.68);
     const rightW = width - rightX - 24;
+    const bentoTag = compactPhraseNoEllipsis(tagline, 64);
+    const bentoMeta = compactPhraseNoEllipsis(metaLine, 68);
+    const bentoStatus = compactPhraseNoEllipsis(status || 'Shipping software', 26);
+    const bentoStatusFont = fitInlineFontSize(bentoStatus, Math.max(110, rightW - 32), 12.5, 9.5, 0.55);
     const body = `
     <text x="34" y="48" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">@${escapeXml(handle)}</text>
     <text data-display-text="true"${titleClassAttr} x="34" y="96" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitDisplayFontSize(displayName, scaledFont(32, doc.typography), Math.max(240, rightX - 54), doc.typography.fontId, 13.5)}" font-weight="800"${spacingAttrs}>${escapeXml(displayName)}</text>
-    <text x="34" y="130" fill="${palette.primary}" font-family="${fonts.body}" font-size="${Math.min(roleSize, Math.max(11.5, Number(((rightX - 54) / Math.max(1, tagline.length * 0.56)).toFixed(1))))}" font-weight="600"${spacingAttrs}>${escapeXml(truncateText(tagline, 64))}</text>
-    ${metaLine ? `<text x="34" y="164" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${Math.min(metaSize, 11)}">${escapeXml(truncateText(metaLine, 68))}</text>` : ''}
+    <text x="34" y="130" fill="${palette.primary}" font-family="${fonts.body}" font-size="${fitInlineFontSize(bentoTag, Math.max(220, rightX - 54), roleSize, 10, 0.55)}" font-weight="600"${spacingAttrs}>${escapeXml(bentoTag)}</text>
+    ${bentoMeta ? `<text x="34" y="164" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(bentoMeta, Math.max(220, rightX - 54), Math.min(metaSize, 11), 9.0, 0.56)}">${escapeXml(bentoMeta)}</text>` : ''}
     <rect x="${rightX}" y="24" width="${rightW}" height="${height - 48}" rx="12" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
     <circle class="${uid}-live" cx="${rightX + 20}" cy="48" r="4.5" fill="${palette.accent}"/>
     <text x="${rightX + 32}" y="52" fill="${palette.text}" font-family="${fonts.mono}" font-size="11" font-weight="700">STATUS</text>
-    <text x="${rightX + 18}" y="82" fill="${palette.text}" font-family="${fonts.body}" font-size="12.5" font-weight="600">${escapeXml(truncateText(status || 'Shipping software', 22))}</text>
+    <text x="${rightX + 18}" y="82" fill="${palette.text}" font-family="${fonts.body}" font-size="${bentoStatusFont}" font-weight="600">${escapeXml(bentoStatus)}</text>
     <line x1="${rightX + 18}" y1="104" x2="${rightX + rightW - 18}" y2="104" stroke="${palette.border}"/>
     <text x="${rightX + 18}" y="132" fill="${palette.primary}" font-family="${fonts.mono}" font-size="20" font-weight="800">${profile.publicRepos}</text>
     <text x="${rightX + 18}" y="150" fill="${palette.muted}" font-family="${fonts.body}" font-size="10.5">Public Repos</text>
@@ -845,7 +851,7 @@ export function renderSocialsWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
         const x = startX + col * (pillW + gap);
         const y = startY + rw * (pillH + gap);
         const c = dockColors[idx % dockColors.length];
-        const label = truncateText(item.label, Math.max(8, Math.floor((pillW - 36) / 7.4)));
+        const label = compactPhraseNoEllipsis(item.label, Math.max(10, Math.floor((pillW - 32) / 6.8)));
         const estContentW = 14 + label.length * 7.4;
         const dotX = Math.round(x + Math.max(16, (pillW - estContentW) / 2 + 4));
         const textX = dotX + 12;
@@ -988,9 +994,9 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
       ${doc.animation.enabled ? `<animate attributeName="x" values="-140;${width}" dur="4.4s" repeatCount="indefinite"/>` : ''}
     </rect>
     <text data-display-text="true" x="${padX}" y="33" fill="${palette.text}" font-family="${fonts.display}" font-size="${headingSize}" font-weight="700">${escapeXml(heading)}</text>
-    <text x="${width - padX}" y="32" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(role, 42))}</text>
+    <text x="${width - padX}" y="32" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(compactPhraseNoEllipsis(role, 42))}</text>
     ${bioSvg}
-    <text x="${padX}" y="${chipsY}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10" font-weight="700">${escapeXml(truncateText(facts.slice(0, 2).map((f) => `${f.k}: ${f.v}`).join('   ·   '), Math.max(36, Math.floor((width - padX * 2) / 5.9))))}</text>`;
+    <text x="${padX}" y="${chipsY}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10" font-weight="700">${escapeXml(compactPhraseNoEllipsis(facts.slice(0, 2).map((f) => `${f.k}: ${compactPhraseNoEllipsis(f.v, 22)}`).join('   ·   '), Math.max(36, Math.floor((width - padX * 2) / 5.7))))}</text>`;
 
     return {
       kind: 'svg',
@@ -1077,7 +1083,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
         const y = kvStartY + idx * rowH;
         return `
     <text x="${padX}" y="${y}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="11.5" font-weight="700">${escapeXml(f.k.padEnd(10, ' '))}:</text>
-    <text x="${padX + 94}" y="${y}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11.5">${escapeXml(truncateText(f.v, Math.max(18, Math.floor((width - padX * 2 - 96) / 7))))}</text>`;
+    <text x="${padX + 94}" y="${y}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(f.v, Math.max(20, Math.floor((width - padX * 2 - 96) / 6.5))), Math.max(120, width - padX * 2 - 98), 11.5, 9.2, 0.58)}">${escapeXml(compactPhraseNoEllipsis(f.v, Math.max(20, Math.floor((width - padX * 2 - 96) / 6.5))))}</text>`;
       })
       .join('');
 
@@ -1120,10 +1126,15 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
       )
       .join('\n    ');
 
-    const footerSummary = truncateText(
-      facts.slice(0, 3).map((f) => f.v).join('  ·  '),
-      Math.max(24, Math.floor((width - padX * 2) / 6.8))
-    );
+    const footerMax = Math.max(28, Math.floor((width - padX * 2) / 6.3));
+    const footerParts = facts.slice(0, 3).map((f) => compactPhraseNoEllipsis(f.v, 22));
+    let footerSummary = footerParts.join('  ·  ');
+    if (footerSummary.length > footerMax) {
+      footerSummary = footerParts.slice(0, 2).join('  ·  ');
+    }
+    if (footerSummary.length > footerMax) {
+      footerSummary = compactPhraseNoEllipsis(footerParts[0] || '', footerMax);
+    }
 
     const body = `
     <text x="${padX}" y="36" fill="${palette.primary}" font-family="${fonts.display}" font-size="${headingSize}" font-weight="700">${escapeXml(heading)}</text>
@@ -1175,7 +1186,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
         const y = 76 + i * factRowH;
         return `
     <text x="${rightX + 16}" y="${y}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(f.k)}</text>
-    <text x="${rightX + 94}" y="${y}" fill="${palette.text}" font-family="${fonts.body}" font-size="12">${escapeXml(truncateText(f.v, Math.max(16, Math.floor((rightW - 106) / 6.8))))}</text>`;
+    <text x="${rightX + 94}" y="${y}" fill="${palette.text}" font-family="${fonts.body}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(f.v, Math.max(18, Math.floor((rightW - 102) / 6.3))), Math.max(100, rightW - 104), 12, 9.5, 0.54)}">${escapeXml(compactPhraseNoEllipsis(f.v, Math.max(18, Math.floor((rightW - 102) / 6.3))))}</text>`;
       })
       .join('');
 
@@ -1234,7 +1245,7 @@ export function renderAboutWidget(ctx: WidgetRenderContext): WidgetRenderOutput 
       const y = factsStartY + i * effectiveRowH;
       return `
     <circle cx="${padX + 4}" cy="${y - 4}" r="3" fill="${palette.accent}"/>
-    <text x="${padX + 14}" y="${y}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11"><tspan fill="${palette.text}" font-weight="700">${escapeXml(f.k)}:</tspan> ${escapeXml(truncateText(f.v, Math.max(16, Math.floor((width - padX * 2 - 72) / 6.6))))}</text>`;
+    <text x="${padX + 14}" y="${y}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(`${f.k}: ${compactPhraseNoEllipsis(f.v, Math.max(18, Math.floor((width - padX * 2 - 68) / 6.1)))}`, Math.max(140, width - padX * 2 - 20), 11, 9.0, 0.58)}"><tspan fill="${palette.text}" font-weight="700">${escapeXml(f.k)}:</tspan> ${escapeXml(compactPhraseNoEllipsis(f.v, Math.max(18, Math.floor((width - padX * 2 - 68) / 6.1))))}</text>`;
     })
     .join('');
 
@@ -1278,7 +1289,7 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     resolveDropdownValue(profile.statusPreset, profile.statusCustom) ||
     'Open to Full-Time Roles & Collaborations';
   const focus =
-    profile.focusArea.trim() || profile.skills.slice(0, 3).join(', ') || 'Full-Stack Engineering';
+    profile.focusArea.trim() || profile.skills.slice(0, 2).join(', ') || 'Full-Stack Engineering';
   const latestProject = profile.projects[0]?.name || 'Open-Source Tools';
   const location = profile.location.trim() || 'Remote Worldwide';
   const heading = widget.title?.trim() || 'Currently Building';
@@ -1311,10 +1322,12 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
         const rw = Math.floor(idx / cols);
         const x = padX + col * (pillW + gap);
         const y = 14 + rw * (pillH + 10);
-        return `
+        const pillLabel = compactPhraseNoEllipsis(f.label, Math.max(16, Math.floor((pillW - 34) / 6.0)));
+      const pillFont = fitInlineFontSize(pillLabel, Math.max(84, pillW - 36), 11.5, 9.0, 0.54);
+      return `
       <rect x="${x}" y="${y}" width="${pillW}" height="${pillH}" rx="20" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.1"/>
       <circle cx="${x + 18}" cy="${y + 20}" r="4.2" fill="${f.color}"/>
-      <text x="${x + 30}" y="${y + 24.5}" fill="${palette.text}" font-family="${fonts.body}" font-size="12" font-weight="600">${escapeXml(truncateText(f.label, Math.max(12, Math.floor((pillW - 38) / 7))))}</text>`;
+      <text x="${x + 30}" y="${y + 24.5}" fill="${palette.text}" font-family="${fonts.body}" font-size="${pillFont}" font-weight="600">${escapeXml(pillLabel)}</text>`;
       })
       .join('');
 
@@ -1355,7 +1368,7 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
           const valMax = Math.max(20, Math.floor((barX - padX - 60) / 6.2));
           return `
         <text x="${padX}" y="${y}" fill="${r.c}" font-family="${fonts.mono}" font-size="11" font-weight="700">${r.k.padEnd(6, ' ')}</text>
-        <text x="${padX + 52}" y="${y}" fill="${palette.text}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(r.v, valMax))}</text>
+        <text x="${padX + 52}" y="${y}" fill="${palette.text}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(r.v, valMax), Math.max(110, barX - padX - 58), 10.5, 8.8, 0.58)}">${escapeXml(compactPhraseNoEllipsis(r.v, valMax))}</text>
         <rect x="${barX}" y="${y - 9}" width="${barW}" height="9" rx="3" fill="${palette.canvasBg}" stroke="${palette.border}"/>
         <rect x="${barX + 1}" y="${y - 8}" width="${Math.round((barW - 2) * r.pct)}" height="7" rx="2" fill="${r.c}"/>`;
         }
@@ -1363,12 +1376,12 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
           return `
         <rect x="${padX}" y="${y - 14}" width="64" height="20" rx="3" fill="${palette.canvasBg}" stroke="${palette.border}"/>
         <text x="${padX + 32}" y="${y}" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10" font-weight="800">${r.k}</text>
-        <text x="${padX + 76}" y="${y}" fill="${palette.text}" font-family="${fonts.mono}" font-size="11.5" font-weight="600">${escapeXml(truncateText(r.v, Math.max(16, Math.floor((width - padX * 2 - 84) / 7))))}</text>`;
+        <text x="${padX + 76}" y="${y}" fill="${palette.text}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(r.v, Math.max(18, Math.floor((width - padX * 2 - 80) / 6.4))), Math.max(120, width - padX * 2 - 82), 11.5, 9.2, 0.58)}" font-weight="600">${escapeXml(compactPhraseNoEllipsis(r.v, Math.max(18, Math.floor((width - padX * 2 - 80) / 6.4))))}</text>`;
         }
         return `
         <polygon points="${padX + 6},${y - 8} ${padX + 12},${y - 4} ${padX + 6},${y} ${padX},${y - 4}" fill="${r.c}"/>
         <text x="${padX + 20}" y="${y}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${r.k}:</text>
-        <text x="${padX + 74}" y="${y}" fill="${palette.text}" font-family="${fonts.body}" font-size="12" font-weight="600">${escapeXml(truncateText(r.v, Math.max(16, Math.floor((width - padX * 2 - 82) / 6.8))))}</text>`;
+        <text x="${padX + 74}" y="${y}" fill="${palette.text}" font-family="${fonts.body}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(r.v, Math.max(18, Math.floor((width - padX * 2 - 78) / 6.3))), Math.max(120, width - padX * 2 - 80), 12, 9.2, 0.55)}" font-weight="600">${escapeXml(compactPhraseNoEllipsis(r.v, Math.max(18, Math.floor((width - padX * 2 - 78) / 6.3))))}</text>`;
       })
       .join('');
     const body = `
@@ -1410,10 +1423,11 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
     const cellsSvg = cards
       .map((c, i) => {
         const x = padX + i * colW;
-        return `
+        const cellVal = compactPhraseNoEllipsis(c.v, 28);
+    return `
     ${i > 0 ? `<line x1="${x - 10}" y1="62" x2="${x - 10}" y2="124" stroke="${palette.border}"/>` : ''}
     <text x="${x}" y="80" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5" font-weight="700" letter-spacing="1">${c.k}</text>
-    <text x="${x}" y="108" fill="${c.color}" font-family="${fonts.body}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(c.v, 28))}</text>`;
+    <text x="${x}" y="108" fill="${c.color}" font-family="${fonts.body}" font-size="${fitInlineFontSize(cellVal, Math.max(120, colW - 20), scaledFont(13.5, doc.typography), 10, 0.55)}" font-weight="700"${spacingAttrs}>${escapeXml(cellVal)}</text>`;
       })
       .join('');
 
@@ -1471,7 +1485,7 @@ export function renderStatusWidget(ctx: WidgetRenderContext): WidgetRenderOutput
       return `
   <rect x="${narrowPadX}" y="${y}" width="${width - narrowPadX * 2}" height="${tileH}" rx="8" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
   <text x="${narrowPadX + 16}" y="${labelY}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="9.5" font-weight="700" letter-spacing="0.8">${r.k}</text>
-  <text x="${narrowPadX + 16}" y="${valueY}" fill="${r.color}" font-family="${fonts.body}" font-size="${scaledFont(12, doc.typography)}" font-weight="600"${spacingAttrs}>${escapeXml(truncateText(r.v, maxChars))}</text>`;
+  <text x="${narrowPadX + 16}" y="${valueY}" fill="${r.color}" font-family="${fonts.body}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(r.v, maxChars), Math.max(120, width - narrowPadX * 2 - 32), scaledFont(12, doc.typography), 9.2, 0.55)}" font-weight="600"${spacingAttrs}>${escapeXml(compactPhraseNoEllipsis(r.v, maxChars))}</text>`;
     })
     .join('');
 
@@ -1580,7 +1594,7 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
 
     const captionMarkup =
       caption && frameStyle !== 'polaroid'
-        ? `<text x="${Math.round(width / 2)}" y="${finalHeight - 10}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">${escapeXml(truncateText(caption, 64))}</text>`
+        ? `<text x="${Math.round(width / 2)}" y="${finalHeight - 10}" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">${escapeXml(compactPhraseNoEllipsis(caption, 64))}</text>`
         : '';
 
     return {
@@ -1628,7 +1642,7 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
     <path d="${wavePathC}" fill="${palette.primary}" opacity="0.9">
       ${doc.animation.enabled ? `<animateTransform attributeName="transform" type="translate" values="0 0;-340 0;0 0" dur="16s" repeatCount="indefinite"/>` : ''}
     </path>
-    <text x="${Math.round(width / 2)}" y="118" text-anchor="middle" fill="${waveInk}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(message, Math.max(26, Math.floor(width / 10))))}</text>`;
+    <text x="${Math.round(width / 2)}" y="118" text-anchor="middle" fill="${waveInk}" font-family="${fonts.display}" font-size="${fitInlineFontSize(trimToCleanSentence(message, Math.max(28, Math.floor(width / 9.2))), width - 48, scaledFont(13.5, doc.typography), 10.5, 0.56)}" font-weight="700"${spacingAttrs}>${escapeXml(trimToCleanSentence(message, Math.max(28, Math.floor(width / 9.2))))}</text>`;
 
     return {
       kind: 'svg',
@@ -1653,7 +1667,7 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
   if (variant === 'marquee-ticker') {
     const height = 74;
     const cx = Math.round(width / 2);
-    const itemsLine = (profile.skills.slice(0, 6).join('  ✦  ') || 'TypeScript  ✦  React  ✦  Node.js') + `  ✦  ${truncateText(message, 36)}`;
+    const itemsLine = (profile.skills.slice(0, 6).join('  ✦  ') || 'TypeScript  ✦  React  ✦  Node.js') + `  ✦  ${compactPhraseNoEllipsis(message, 40)}`;
     const body = `
     <rect x="0" y="0" width="${width}" height="${height}" fill="${palette.primary}"/>
     <text x="${cx}" y="42" text-anchor="middle" fill="${pickReadableInk(palette.primary)}" font-family="${fonts.mono}" font-size="13.5" font-weight="800" letter-spacing="1.0">${escapeXml(itemsLine)}${doc.animation.enabled ? `<animate attributeName="x" values="${cx - 48};${cx + 48};${cx - 48}" dur="12s" repeatCount="indefinite"/>` : ''}</text>`;
@@ -1685,7 +1699,7 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
     <path d="M 32 76 L ${cx - 64} 76 M ${cx + 64} 76 L ${width - 32} 76 M 96 46 L ${cx - 48} 76 L 96 106 M ${width - 96} 46 L ${cx + 48} 76 L ${width - 96} 106" stroke="${palette.primary}" stroke-opacity="0.4" stroke-width="1.5" fill="none"/>
     <circle cx="${cx}" cy="74" r="34" fill="none" stroke="${palette.primary}" stroke-width="2" stroke-dasharray="6 4"/>
     <text x="${cx}" y="82" text-anchor="middle" fill="${palette.text}" font-family="${fonts.mono}" font-size="20" font-weight="800">&lt;/&gt;</text>
-    <text x="${cx}" y="134" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">@${escapeXml(handle)} · ${escapeXml(truncateText(message, maxFooterChars))}</text>`;
+    <text x="${cx}" y="134" text-anchor="middle" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">@${escapeXml(handle)} · ${escapeXml(trimToCleanSentence(message, maxFooterChars))}</text>`;
 
     return {
       kind: 'svg',
@@ -1753,7 +1767,7 @@ export function renderMediaBannerWidget(ctx: WidgetRenderContext): WidgetRenderO
     : '';
   const body = `
   <path class="${uid}-cta-wv" d="M -20 52 Q ${Math.round(width * 0.28)} 22, ${Math.round(width * 0.56)} 54 T ${width + 40} 46 L ${width + 40} ${height + 10} L -20 ${height + 10} Z" fill="url(#${uid}-grad)" opacity="0.86"/>
-  <text x="${Math.round(width / 2)}" y="68" text-anchor="middle" fill="${waveInk}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(message, Math.max(26, Math.floor(width / 11))))}</text>`;
+  <text x="${Math.round(width / 2)}" y="68" text-anchor="middle" fill="${waveInk}" font-family="${fonts.display}" font-size="${fitInlineFontSize(trimToCleanSentence(message, Math.max(28, Math.floor(width / 9.8))), width - 48, scaledFont(13.5, doc.typography), 10.5, 0.56)}" font-weight="700"${spacingAttrs}>${escapeXml(trimToCleanSentence(message, Math.max(28, Math.floor(width / 9.8))))}</text>`;
 
   return {
     kind: 'svg',

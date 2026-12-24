@@ -1,9 +1,11 @@
 import { pickReadableInk } from '../colorContrast';
 import {
+  compactPhraseNoEllipsis,
   escapeXml,
   fitDisplayFontSize,
+  fitInlineFontSize,
+  formatTechTileLabel,
   scaledFont,
-  truncateText,
   wrapAnimatedSvgCard,
   type FontStack,
   type WidgetRenderContext,
@@ -71,9 +73,9 @@ export function renderHeroGalleryA(
     </linearGradient>
     ${slot.defs}`;
 
-    const badgeText = truncateText((s.status || 'OPEN TO FULL-TIME ROLES').toUpperCase(), 28);
+    const badgeText = compactPhraseNoEllipsis((s.status || 'OPEN TO FULL-TIME ROLES').toUpperCase(), 30);
     const badgeW = Math.max(150, badgeText.length * 7.2 + 34);
-    const cmdText = truncateText(
+    const cmdText = compactPhraseNoEllipsis(
       `whoami  //  @${s.handle}  ·  ${profile.publicRepos} repos  ·  ${profile.skills.length} tools`,
       s.maxTagChars
     );
@@ -126,7 +128,7 @@ export function renderHeroGalleryA(
     const colors = [palette.primary, palette.accent, '#F59E0B', '#EC4899'];
     const orbits = [38, 58, 78, 96].map((r, i) => {
       const dur = `${8 + i * 4}s`;
-      const lbl = truncateText(langs[i] || ['TS', 'React', 'Node', 'Go'][i], 6);
+      const lbl = formatTechTileLabel(langs[i] || ['TS', 'React', 'Node', 'Go'][i], 6);
       const px = sunX + r;
       return `
       <circle cx="${sunX}" cy="${sunY}" r="${r}" fill="none" stroke="${palette.border}" stroke-dasharray="3 4" stroke-width="1"/>
@@ -238,14 +240,16 @@ export function renderHeroGalleryA(
         <circle cx="${cx}" cy="${spoolY}" r="5" fill="${palette.text}"/>
       </g>`;
 
+    const casTag = compactPhraseNoEllipsis(s.tagline, 38);
+    const casMeta = compactPhraseNoEllipsis(s.metaLine, 44);
     const body = `
     <rect x="24" y="22" width="${width - 48}" height="${height - 44}" rx="12" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.5"/>
     <rect x="34" y="34" width="${width - 68}" height="28" rx="4" fill="${palette.primary}"/>
     <text x="48" y="53" fill="${pickReadableInk(palette.primary)}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="800" letter-spacing="1.4">SIDE A · 90 MIN · @${escapeXml(s.handle.toUpperCase())}</text>
     <text x="${width - 48}" y="53" text-anchor="end" fill="${pickReadableInk(palette.primary)}" font-family="${s.fonts.mono}" font-size="11" font-weight="700">CHROMIUM DIOXIDE</text>
     <text data-display-text="true"${s.titleClassAttr} x="40" y="108" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, s.textAreaW - 80), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
-    <text x="40" y="138" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="700">${escapeXml(truncateText(s.tagline, 34))}</text>
-    ${s.metaLine ? `<text x="40" y="168" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${escapeXml(truncateText(s.metaLine, 42))}</text>` : ''}
+    <text x="40" y="138" fill="${palette.accent}" font-family="${s.fonts.mono}" font-size="${fitInlineFontSize(casTag, Math.max(220, s.textAreaW - 48), s.roleSize, 10, 0.58)}" font-weight="700">${escapeXml(casTag)}</text>
+    ${casMeta ? `<text x="40" y="168" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="${fitInlineFontSize(casMeta, Math.max(220, s.textAreaW - 48), 11, 9.2, 0.56)}">${escapeXml(casMeta)}</text>` : ''}
     ${!s.hasHeroMedia ? `<rect x="${spoolL - 36}" y="${spoolY - 30}" width="${spoolR - spoolL + 72}" height="60" rx="8" fill="${palette.cardBg}" stroke="${palette.border}"/>${makeSpool(spoolL)}${makeSpool(spoolR)}` : ''}
     ${slot.markup}`;
 
@@ -275,14 +279,17 @@ export function renderHeroGalleryA(
     const height = 224;
     const cx = Math.round(width / 2);
     const slot = s.makeHeroSlot(height, 0);
+    const mastheadTitle = `The ${s.firstName} Chronicle`;
+    const mastheadSize = fitDisplayFontSize(mastheadTitle, scaledFont(34, doc.typography), width - 96, doc.typography.fontId, 16);
+    const mastheadTag = compactPhraseNoEllipsis(s.tagline, 62);
     const body = `
     <line x1="28" y1="26" x2="${width - 28}" y2="26" stroke="${palette.text}" stroke-width="2"/>
     <text x="32" y="42" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10" font-weight="700">VOL. 2026 · NO. ${profile.publicRepos}</text>
     <text x="${cx}" y="42" text-anchor="middle" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="10" font-weight="700">GITHUB EDITION · FREE</text>
     <text x="${width - 32}" y="42" text-anchor="end" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="10" font-weight="700">@${escapeXml(s.handle.toUpperCase())}</text>
     <line x1="28" y1="50" x2="${width - 28}" y2="50" stroke="${palette.border}" stroke-width="1"/>
-    <text data-display-text="true"${s.titleClassAttr} x="${cx}" y="106" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${scaledFont(34, doc.typography)}" font-weight="900"${s.spacingAttrs}>${escapeXml(truncateText(`The ${s.firstName} Chronicle`, 28))}</text>
-    <text x="${cx}" y="138" text-anchor="middle" fill="${palette.muted}" font-family="${s.fonts.body}" font-size="14" font-style="italic">"${escapeXml(truncateText(s.tagline, 58))}"</text>
+    <text data-display-text="true"${s.titleClassAttr} x="${cx}" y="106" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${mastheadSize}" font-weight="900"${s.spacingAttrs}>${escapeXml(mastheadTitle)}</text>
+    <text x="${cx}" y="138" text-anchor="middle" fill="${palette.muted}" font-family="${s.fonts.body}" font-size="${fitInlineFontSize(mastheadTag, width - 88, 14, 10.5, 0.54)}" font-style="italic">"${escapeXml(mastheadTag)}"</text>
     <line x1="28" y1="158" x2="${width - 28}" y2="158" stroke="${palette.text}" stroke-width="1.5"/>
     <line x1="28" y1="162" x2="${width - 28}" y2="162" stroke="${palette.border}" stroke-width="1"/>
     <text x="36" y="190" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="700">REPOS: ${profile.publicRepos}</text>
@@ -325,20 +332,21 @@ export function renderHeroGalleryA(
     }).join('');
     const tickerStr = (profile.projects.slice(0, 4).map((p) => `${p.name.toUpperCase()} ▲ ${p.stars || 1}★`)).join('   ·   ') || `${s.handle.toUpperCase()} ▲ +100% SHIPPED`;
 
-    const tickerHeader = `$${truncateText(s.handle.toUpperCase(), 24)} · NASDAQ:DEV`;
+    const tickerHeader = `$${s.handle.toUpperCase()} · NASDAQ:DEV`;
     const pillW = 112;
-    const pillX = Math.min(width - pillW - 24, Math.max(tx + 175, Math.round(tx + tickerHeader.length * 7.6 + 18)));
+    const tickerHeaderFont = fitInlineFontSize(tickerHeader, Math.max(160, width - pillW - 68), 12, 9.2, 0.62);
+    const pillX = Math.min(width - pillW - 24, Math.max(tx + 175, Math.round(tx + tickerHeader.length * tickerHeaderFont * 0.64 + 18)));
     const titleMaxW = !s.hasHeroMedia ? Math.max(240, width - 292) : s.textAreaW;
 
     const body = `
-    <text x="${tx}" y="42" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="12" font-weight="800">${escapeXml(tickerHeader)}</text>
+    <text x="${tx}" y="42" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="${tickerHeaderFont}" font-weight="800">${escapeXml(tickerHeader)}</text>
     <rect x="${pillX}" y="27" width="${pillW}" height="20" rx="4" fill="#22C55E" fill-opacity="0.18"/>
     <text x="${pillX + pillW / 2}" y="41" text-anchor="middle" fill="#22C55E" font-family="${s.fonts.mono}" font-size="10.5" font-weight="800">+${profile.publicRepos} REPOS ▲</text>
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="100" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, s.titleSize, titleMaxW, doc.typography.fontId, 13)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
     <text x="${tx}" y="132" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="${s.roleSize}" font-weight="600">${escapeXml(s.tagline)}</text>
     ${!s.hasHeroMedia ? bars : ''}
     <rect x="0" y="${height - 34}" width="${width}" height="34" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1"/>
-    <text x="24" y="${height - 13}" fill="#22C55E" font-family="${s.fonts.mono}" font-size="11" font-weight="700">${escapeXml(truncateText(tickerStr, 86))}${doc.animation.enabled ? `<animate attributeName="x" values="24;-140;24" dur="14s" repeatCount="indefinite"/>` : ''}</text>
+    <text x="24" y="${height - 13}" fill="#22C55E" font-family="${s.fonts.mono}" font-size="11" font-weight="700">${escapeXml(compactPhraseNoEllipsis(tickerStr, 96))}${doc.animation.enabled ? `<animate attributeName="x" values="24;-140;24" dur="14s" repeatCount="indefinite"/>` : ''}</text>
     ${slot.markup}`;
 
     return {

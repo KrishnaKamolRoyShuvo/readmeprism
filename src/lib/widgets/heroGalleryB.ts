@@ -1,10 +1,12 @@
 import { pickReadableInk } from '../colorContrast';
 import type { HeroSharedContext } from './heroGalleryA';
 import {
+  compactPhraseNoEllipsis,
   escapeXml,
   fitDisplayFontSize,
+  fitInlineFontSize,
+  formatTechTileLabel,
   scaledFont,
-  truncateText,
   wrapAnimatedSvgCard,
   type WidgetRenderContext,
   type WidgetRenderOutput,
@@ -36,9 +38,9 @@ export function renderHeroGalleryB(
     </linearGradient>${slot.defs}`;
 
     const crtTextW = Math.max(220, screenW - 36);
-    const crtRoleText = truncateText(s.tagline, 58);
+    const crtRoleText = compactPhraseNoEllipsis(s.tagline, 58);
     const crtRoleSize = Math.min(12.5, Math.max(10.2, Number((crtTextW / Math.max(1, crtRoleText.length * 0.62)).toFixed(1))));
-    const crtMetaText = truncateText(s.metaLine || `@${s.handle}`, 64);
+    const crtMetaText = compactPhraseNoEllipsis(s.metaLine || `@${s.handle}`, 64);
     const crtMetaSize = Math.min(10.5, Math.max(9.2, Number((crtTextW / Math.max(1, crtMetaText.length * 0.6)).toFixed(1))));
     const body = `
     <rect x="16" y="16" width="${width - 32}" height="${height - 32}" rx="18" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="2.5"/>
@@ -100,8 +102,8 @@ export function renderHeroGalleryB(
     <text x="58" y="66" text-anchor="middle" fill="${ink}" font-family="${s.fonts.display}" font-size="22" font-weight="900">#${Math.max(1, profile.publicRepos)}</text>
     <text data-display-text="true"${s.titleClassAttr} x="114" y="68" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName.toUpperCase(), scaledFont(32, doc.typography), Math.max(220, width - 160), doc.typography.fontId, 12.5)}" font-weight="900"${s.spacingAttrs}>${escapeXml(s.displayName.toUpperCase())}</text>
     <rect x="114" y="88" width="${Math.min(430, width - 250)}" height="38" rx="14" fill="${palette.canvasBg}" stroke="${palette.text}" stroke-width="2"/>
-    <text x="130" y="112" fill="${palette.text}" font-family="${s.fonts.body}" font-size="13.5" font-weight="700">"${escapeXml(truncateText(s.tagline, 42))}"</text>
-    <text x="26" y="182" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="12" font-weight="800">ORIGIN: ${escapeXml(truncateText(s.metaLine || `@${s.handle}`, 48))}</text>
+    <text x="130" y="112" fill="${palette.text}" font-family="${s.fonts.body}" font-size="${fitInlineFontSize(s.tagline, Math.max(200, width - 170), 13.5, 10, 0.56)}" font-weight="700">"${escapeXml(compactPhraseNoEllipsis(s.tagline, 46))}"</text>
+    <text x="26" y="182" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="12" font-weight="800">ORIGIN: ${escapeXml(compactPhraseNoEllipsis(s.metaLine || `@${s.handle}`, 48))}</text>
     ${!s.hasHeroMedia ? `
       <polygon points="${starX},${starY - 40} ${starX + 14},${starY - 14} ${starX + 42},${starY - 16} ${starX + 20},${starY + 6} ${starX + 34},${starY + 34} ${starX + 4},${starY + 18} ${starX - 24},${starY + 36} ${starX - 16},${starY + 8} ${starX - 40},${starY - 10} ${starX - 12},${starY - 16}" fill="${palette.accent}" stroke="${palette.text}" stroke-width="2"/>
       <text x="${starX}" y="${starY + 4}" text-anchor="middle" fill="${pickReadableInk(palette.accent)}" font-family="${s.fonts.mono}" font-size="11.5" font-weight="900">${profile.totalStars} ★</text>` : ''}
@@ -144,7 +146,7 @@ export function renderHeroGalleryB(
     const tracks = lines.map((ln, idx) => {
       const xStart = Math.round(width * 0.45);
       const d = `M ${xStart} ${ln.y1} L ${hubX - 42} ${ln.y1} L ${hubX} ${ln.y2} L ${width - 28} ${ln.y1}`;
-      const lbl = truncateText(ln.label, 12);
+      const lbl = formatTechTileLabel(ln.label, 12);
       const pillW = Math.max(40, Math.round(lbl.length * 6.4) + 14);
       const pillX = Math.max(xStart, Math.min(hubX - 44 - pillW, Math.round((xStart + (hubX - 42) - pillW) / 2)));
       const pillY = ln.y1 - 22;
@@ -167,7 +169,7 @@ export function renderHeroGalleryB(
     </g>
     <text x="${tx}" y="52" fill="${palette.primary}" font-family="${s.fonts.mono}" font-size="11" font-weight="800">CENTRAL INTERCHANGE · @${escapeXml(s.handle.toUpperCase())}</text>
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="106" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, s.textAreaW - 80), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
-    <text x="${tx}" y="140" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="600">${escapeXml(truncateText(s.tagline, 30))}</text>
+    <text x="${tx}" y="140" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${fitInlineFontSize(s.tagline, Math.max(180, s.textAreaW - 24), s.roleSize, 10, 0.56)}" font-weight="600">${escapeXml(compactPhraseNoEllipsis(s.tagline, 36))}</text>
     <text x="${tx}" y="172" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">${profile.publicRepos} STATIONS · ${profile.skills.length} LINES</text>
     ${slot.markup}`;
 
@@ -216,7 +218,7 @@ export function renderHeroGalleryB(
     <rect x="${tx}" y="28" width="96" height="22" rx="4" fill="${palette.primary}"/>
     <text x="${tx + 48}" y="43" text-anchor="middle" fill="${pickReadableInk(palette.primary)}" font-family="${s.fonts.mono}" font-size="10.5" font-weight="800">CLASS // LVL ${lvl}</text>
     <text data-display-text="true"${s.titleClassAttr} x="${tx}" y="98" fill="${palette.text}" font-family="${s.fonts.display}" font-size="${fitDisplayFontSize(s.displayName, scaledFont(28, doc.typography), Math.max(220, s.textAreaW - 60), doc.typography.fontId, 12.5)}" font-weight="800"${s.spacingAttrs}>${escapeXml(s.displayName)}</text>
-    <text x="${tx}" y="132" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${s.roleSize}" font-weight="700">${escapeXml(truncateText(s.tagline, 34))}</text>
+    <text x="${tx}" y="132" fill="${palette.accent}" font-family="${s.fonts.body}" font-size="${fitInlineFontSize(s.tagline, Math.max(180, s.textAreaW - 24), s.roleSize, 10, 0.56)}" font-weight="700">${escapeXml(compactPhraseNoEllipsis(s.tagline, 38))}</text>
     <text x="${tx}" y="166" fill="${palette.muted}" font-family="${s.fonts.mono}" font-size="11">EQUIPPED: ${escapeXml(profile.skills.slice(0, 4).join(' · ') || 'Full-Stack')}</text>
     ${!s.hasHeroMedia ? statBars : ''}
     ${slot.markup}`;
@@ -264,7 +266,7 @@ export function renderHeroGalleryB(
         <ellipse cx="${fx}" cy="${f.y}" rx="18" ry="9" fill="${f.col}" fill-opacity="0.9"/>
         <polygon points="${fx - 16},${f.y} ${fx - 27},${f.y - 7} ${fx - 27},${f.y + 7}" fill="${f.col}" fill-opacity="0.74"/>
         <circle cx="${fx + 9}" cy="${f.y - 2}" r="1.9" fill="#0B1220"/>
-        <text x="${fx}" y="${f.y - 12}" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(truncateText(f.name, 14))}</text>
+        <text x="${fx}" y="${f.y - 12}" text-anchor="middle" fill="${palette.text}" font-family="${s.fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(formatTechTileLabel(f.name, 14))}</text>
       </g>`;
     }).join('');
 

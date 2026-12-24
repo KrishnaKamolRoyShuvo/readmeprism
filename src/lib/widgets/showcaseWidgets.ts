@@ -9,17 +9,34 @@ import type { StudioPalette } from '../layoutTypes';
 import { escapeMarkdownLinkUrl, sanitizeHref } from '../sanitize';
 import {
   buildTextSpacingAttrs,
+  compactPhraseNoEllipsis,
   escapeXml,
+  fitInlineFontSize,
+  formatTechTileLabel,
   getFontStack,
   lineAdvance,
   scaledFont,
   stripHash,
-  truncateText,
+  trimToCleanSentence,
   wrapAnimatedSvgCard,
   wrapTextLines,
   type WidgetRenderContext,
   type WidgetRenderOutput,
 } from './svgPrimitives';
+
+function compactStackLine(raw: string, maxChars: number): string {
+  const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return 'Open Source';
+  if (clean.length <= maxChars) return clean;
+  const parts = clean.split(/\s*[·,|/]\s*/).filter(Boolean);
+  let acc = '';
+  for (const part of parts) {
+    const next = acc ? `${acc} · ${part}` : part;
+    if (next.length <= maxChars) acc = next;
+    else break;
+  }
+  return acc || compactPhraseNoEllipsis(clean, maxChars);
+}
 
 function escapeMdCell(input: string): string {
   return String(input || '')
@@ -138,7 +155,7 @@ function buildProjectLinksFooter(
   for (const proj of projects) {
     const repoUrl = resolveProjectRepoUrl(proj, username);
     const demoUrl = normalizeHttpUrl(proj.demoUrl);
-    const shortName = truncateText(proj.name || 'Project', 20);
+    const shortName = compactPhraseNoEllipsis(proj.name || 'Project', 24);
 
     if (repoUrl) {
       const target = classifyLinkTarget(repoUrl);
@@ -282,7 +299,7 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
 
       let x = padX;
       for (const spec of group.skills) {
-        const label = truncateText(spec.label, 18);
+        const label = formatTechTileLabel(spec.label, 20);
         const brand = getBrandIconMeta(spec.label);
         const pillW = Math.max(78, Math.round(label.length * (7.5 * scaleFactor + spacingExtra) + 36));
         if (x + pillW > width - padX && x > padX) {
@@ -369,12 +386,14 @@ export function renderSkillsWidget(ctx: WidgetRenderContext): WidgetRenderOutput
 
       const tileRx = Math.max(4, Math.min(16, doc.typography.cardRadius ?? 12));
       const wellRx = Math.max(3, Math.min(14, tileRx - 2));
+      const tileLabel = formatTechTileLabel(skill.label, width >= 480 ? 12 : 10);
+      const tileFont = fitInlineFontSize(tileLabel, tileW - 10, width >= 480 ? 10 : 9.5, 7.8, 0.54);
       tiles.push(
         `<g class="${uid}-tile">`,
         `  <rect x="${x}" y="${y}" width="${tileW}" height="${tileH}" rx="${tileRx}" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.1"/>`,
         `  <rect x="${wellX}" y="${wellY}" width="${wellSize}" height="${wellSize}" rx="${wellRx}" fill="${accentTint}" fill-opacity="${surfaceMode === 'dark' ? '0.16' : '0.12'}" stroke="${accentTint}" stroke-opacity="0.32" stroke-width="0.8"/>`,
         `  <g transform="translate(${logoX}, ${logoY}) scale(${logoScale})">${brand.svgContent}</g>`,
-        `  <text x="${x + Math.round(tileW / 2)}" y="${y + tileH - 10}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${width >= 480 ? 10 : 9.5}" font-weight="600">${escapeXml(truncateText(skill.label, width >= 480 ? 11 : 9))}</text>`,
+        `  <text x="${x + Math.round(tileW / 2)}" y="${y + tileH - 10}" text-anchor="middle" fill="${palette.text}" font-family="${fonts.body}" font-size="${tileFont}" font-weight="600">${escapeXml(tileLabel)}</text>`,
         `</g>`
       );
     });
@@ -467,7 +486,7 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       const titleCell = safeMdRepoUrl
         ? `[**${escapeMdCell(p.name)}**](${safeMdRepoUrl})`
         : `**${escapeMdCell(p.name)}**`;
-      const descCell = escapeMdCell(truncateText(p.description || 'Software project', 96));
+      const descCell = escapeMdCell(trimToCleanSentence(p.description || 'Software project', 96));
       const stackCell = `\`${escapeMdCell(p.stack || 'Open Source')}\``;
       const links: string[] = [];
       if (repoUrl) {
@@ -515,18 +534,21 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         const repoUrl = resolveProjectRepoUrl(p, profile.username);
         const tag = isLive ? '[LIVE]' : `[${classifyLinkTarget(repoUrl).tag}]`;
         const tagCol = isLive ? palette.accent : palette.primary;
+        const termTitle = `./${compactPhraseNoEllipsis(p.name, 22)}`;
+        const termDesc = trimToCleanSentence(p.description || 'Repository build', Math.floor((cardW - 28) / 6.5));
+        const termStack = compactStackLine(p.stack, Math.max(18, Math.floor((cardW - 82) / 6.5)));
         return `
           <rect x="${x.toFixed(1)}" y="${y}" width="${cardW.toFixed(1)}" height="${cardH}" rx="8" fill="${palette.canvasBg}" stroke="${palette.border}" />
-          <text x="${(x + 14).toFixed(1)}" y="${y + 24}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(12, doc.typography)}" font-weight="700">./${escapeXml(truncateText(p.name, 22))}</text>
+          <text x="${(x + 14).toFixed(1)}" y="${y + 24}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(termTitle, Math.max(110, cardW - 88), scaledFont(12, doc.typography), 9.2, 0.62)}" font-weight="700">${escapeXml(termTitle)}</text>
           <text x="${(x + cardW - 14).toFixed(1)}" y="${y + 24}" text-anchor="end" fill="${tagCol}" font-family="${fonts.mono}" font-size="10.5" font-weight="800">${tag}</text>
-          <text x="${(x + 14).toFixed(1)}" y="${y + 48}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">${escapeXml(truncateText(p.description || 'Repository build', Math.floor((cardW - 28) / 6.8)))}</text>
-          <text x="${(x + 14).toFixed(1)}" y="${y + 74}" fill="${palette.text}" font-family="${fonts.mono}" font-size="10.5" font-weight="600">$ stack: ${escapeXml(truncateText(p.stack || 'Open Source', 24))}</text>
+          <text x="${(x + 14).toFixed(1)}" y="${y + 48}" fill="${palette.muted}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(termDesc, Math.max(140, cardW - 28), 11, 8.8, 0.6)}">${escapeXml(termDesc)}</text>
+          <text x="${(x + 14).toFixed(1)}" y="${y + 74}" fill="${palette.text}" font-family="${fonts.mono}" font-size="10.5" font-weight="600">$ stack: ${escapeXml(termStack)}</text>
         `;
       })
       .join('');
 
     const body = `
-      <text data-display-text="true" x="24" y="34" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800">$ ls -la ./${escapeXml(truncateText(heading.toLowerCase().replace(/\s+/g, '-'), 24))}</text>
+      <text data-display-text="true" x="24" y="34" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800">$ ls -la ./${escapeXml(compactPhraseNoEllipsis(heading.toLowerCase().replace(/\s+/g, '-'), 26))}</text>
       <text x="${width - 24}" y="34" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="11">${projects.length} MODULES</text>
       ${boxes}
     `;
@@ -560,11 +582,11 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       .map((p, idx) => {
         const y = 66 + idx * rowH;
         const num = String(idx + 1).padStart(2, '0');
-        const stackTag = truncateText(p.stack || 'Open Source', 16);
+        const stackTag = compactStackLine(p.stack, 16);
         return `
           <text x="${padX}" y="${y}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="11.5" font-weight="800">${num}</text>
-          <text x="${padX + 30}" y="${y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(p.name, 26))}</text>
-          <text x="${padX + 30}" y="${y + 16}" fill="${palette.muted}" font-family="${fonts.body}" font-size="11">${escapeXml(truncateText(p.description || 'Featured release', Math.floor((width - 200) / 6.4)))}</text>
+          <text x="${padX + 30}" y="${y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(p.name, 28), Math.max(140, width - 190), scaledFont(13.5, doc.typography), 10, 0.56)}" font-weight="700"${spacingAttrs}>${escapeXml(compactPhraseNoEllipsis(p.name, 28))}</text>
+          <text x="${padX + 30}" y="${y + 16}" fill="${palette.muted}" font-family="${fonts.body}" font-size="11">${escapeXml(trimToCleanSentence(p.description || 'Featured release', Math.floor((width - 200) / 6.2)))}</text>
           <rect x="${width - padX - 110}" y="${y - 12}" width="110" height="22" rx="11" fill="${palette.canvasBg}" stroke="${palette.border}" />
           <text x="${width - padX - 55}" y="${y + 3}" text-anchor="middle" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10" font-weight="700">${escapeXml(stackTag)}</text>
           ${idx < projects.length - 1 ? `<line x1="${padX}" y1="${y + 26}" x2="${width - padX}" y2="${y + 26}" stroke="${palette.border}" stroke-opacity="0.55" />` : ''}
@@ -614,16 +636,16 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         const badge = p.stars ? `★ ${p.stars}` : p.stack || 'CASE STUDY';
         return `
           <text x="${padX}" y="${y + 4}" fill="${palette.primary}" font-family="${fonts.display}" font-size="20" font-weight="800" opacity="0.85">${num}</text>
-          <text x="${padX + 40}" y="${y - 2}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(p.name, 30))}</text>
-          <text x="${padX + 40}" y="${y + 16}" fill="${palette.muted}" font-family="${fonts.body}" font-size="11.5">${escapeXml(truncateText(p.description || 'Engineering case study', Math.max(24, Math.floor((width - 255) / 6.5))))}</text>
-          <text x="${width - padX}" y="${y + 2}" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(truncateText(String(badge), 28))}</text>
+          <text x="${padX + 40}" y="${y - 2}" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(p.name, 32), Math.max(160, width - 250), scaledFont(14, doc.typography), 10, 0.56)}" font-weight="800"${spacingAttrs}>${escapeXml(compactPhraseNoEllipsis(p.name, 32))}</text>
+          <text x="${padX + 40}" y="${y + 16}" fill="${palette.muted}" font-family="${fonts.body}" font-size="11.5">${escapeXml(trimToCleanSentence(p.description || 'Engineering case study', Math.max(24, Math.floor((width - 255) / 6.3))))}</text>
+          <text x="${width - padX}" y="${y + 2}" text-anchor="end" fill="${palette.accent}" font-family="${fonts.mono}" font-size="9.5" font-weight="700">${escapeXml(compactStackLine(String(badge), 28))}</text>
           ${idx < projects.length - 1 ? `<line x1="${padX}" y1="${y + 28}" x2="${width - padX}" y2="${y + 28}" stroke="${palette.border}" />` : ''}
         `;
       })
       .join('');
 
     const body = `
-      <text data-display-text="true" x="${padX}" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(16, doc.typography)}" font-weight="800" letter-spacing="0.04em">${escapeXml(truncateText(heading.toUpperCase(), 34))}</text>
+      <text data-display-text="true" x="${padX}" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(16, doc.typography)}" font-weight="800" letter-spacing="0.04em">${escapeXml(compactPhraseNoEllipsis(heading, 34).toUpperCase())}</text>
       <text x="${width - padX}" y="34" text-anchor="end" fill="${palette.muted}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">SELECTED INDEX</text>
       <line x1="${padX}" y1="46" x2="${width - padX}" y2="46" stroke="${palette.text}" stroke-opacity="0.3" stroke-width="1.5" />
       ${entries}
@@ -671,10 +693,10 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
         return `
     ${idx > 0 ? `<line x1="${padX}" y1="${y - 6}" x2="${width - padX}" y2="${y - 6}" stroke="${palette.border}" stroke-opacity="0.7"/>` : ''}
     <circle cx="${padX + 6}" cy="${y + 14}" r="3.5" fill="${idx % 2 === 0 ? palette.primary : palette.accent}"/>
-    <text x="${padX + 18}" y="${y + 18}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(proj.name, maxTitleChars))}</text>
+    <text x="${padX + 18}" y="${y + 18}" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(proj.name, maxTitleChars + 4), Math.max(120, width - padX * 2 - 125), scaledFont(14, doc.typography), 10, 0.56)}" font-weight="700"${spacingAttrs}>${escapeXml(compactPhraseNoEllipsis(proj.name, maxTitleChars + 4))}</text>
     <text x="${width - padX}" y="${y + 18}" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(badgeText)}</text>
-    <text x="${padX + 18}" y="${y + 38}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${scaledFont(11.5, doc.typography)}">${escapeXml(truncateText(proj.description || 'Software project built on GitHub.', maxDescChars))}</text>
-    <text x="${padX + 18}" y="${y + 54}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(proj.stack || 'Open Source', maxDescChars))}</text>`;
+    <text x="${padX + 18}" y="${y + 38}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${scaledFont(11.5, doc.typography)}">${escapeXml(trimToCleanSentence(proj.description || 'Software project built on GitHub.', maxDescChars))}</text>
+    <text x="${padX + 18}" y="${y + 54}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(compactStackLine(proj.stack, maxDescChars))}</text>`;
       })
       .join('');
 
@@ -753,11 +775,11 @@ export function renderProjectsWidget(ctx: WidgetRenderContext): WidgetRenderOutp
       return `
     <rect x="${x}" y="${y}" width="${cardW}" height="${cardH}" rx="${cardRx}" fill="${palette.canvasBg}" stroke="${palette.border}" stroke-width="1.1"/>
     <rect x="${x}" y="${y}" width="${cardW}" height="3.5" rx="2" fill="${accentBarColor}"/>
-    <text x="${x + 18}" y="${y + 34}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(14.5, doc.typography)}" font-weight="700"${spacingAttrs}>${escapeXml(truncateText(proj.name, Math.max(16, Math.floor((cardW - 105) / 8.2))))}</text>
+    <text x="${x + 18}" y="${y + 34}" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(proj.name, Math.max(18, Math.floor((cardW - 88) / 7.8))), Math.max(120, cardW - 102), scaledFont(14.5, doc.typography), 10.2, 0.56)}" font-weight="700"${spacingAttrs}>${escapeXml(compactPhraseNoEllipsis(proj.name, Math.max(18, Math.floor((cardW - 88) / 7.8))))}</text>
     <text x="${x + cardW - 18}" y="${y + 33}" text-anchor="end" fill="${accentBarColor}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(rightTag)}</text>
     ${descMarkup}
     <line x1="${x + 18}" y1="${y + cardH - 36}" x2="${x + cardW - 18}" y2="${y + cardH - 36}" stroke="${palette.border}" stroke-opacity="0.6"/>
-    <text x="${x + 18}" y="${y + cardH - 16}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(truncateText(proj.stack || shortRepoHost || 'Open Source', Math.max(18, Math.floor((cardW - 36) / 6.6))))}</text>`;
+    <text x="${x + 18}" y="${y + cardH - 16}" fill="${palette.accent}" font-family="${fonts.mono}" font-size="10.5">${escapeXml(compactStackLine(proj.stack || shortRepoHost, Math.max(18, Math.floor((cardW - 36) / 6.4))))}</text>`;
     })
     .join('');
 
@@ -882,14 +904,13 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
               `<text x="${contentX}" y="${m.y + (showRightPeriod ? 20 : 34) + li * detailLineH}" fill="${palette.muted}" font-family="${fonts.body}" font-size="${detailFont}"${spacingAttrs}>${escapeXml(line)}</text>`
           )
           .join('');
-        const periodPillW = Math.min(144, Math.max(96, Math.round(width * 0.2)));
-        const periodMaxChars = periodPillW >= 136 ? 22 : 14;
-        const titleMaxChars = width >= 600 ? 44 : 22;
+        const periodPillW = Math.min(156, Math.max(108, Math.round(width * 0.22)));
+        const stationTitle = compactPhraseNoEllipsis(m.titleLine, width >= 600 ? 48 : 26);
         return `
           <circle cx="${nodeX}" cy="${m.y - 4}" r="6.5" fill="${palette.cardBg}" stroke="${col}" stroke-width="3" />
-          <text x="${contentX}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(m.titleLine, titleMaxChars))}</text>
+          <text x="${contentX}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitInlineFontSize(stationTitle, Math.max(120, width - padX - periodPillW - contentX - 12), scaledFont(13.5, doc.typography), 9.6, 0.56)}" font-weight="800"${spacingAttrs}>${escapeXml(stationTitle)}</text>
           <rect x="${width - padX - periodPillW}" y="${m.y - 12}" width="${periodPillW}" height="19" rx="9.5" fill="${col}" fill-opacity="0.14" stroke="${col}" stroke-opacity="0.45" />
-          <text x="${width - padX - Math.round(periodPillW / 2)}" y="${m.y + 1}" text-anchor="middle" fill="${col}" font-family="${fonts.mono}" font-size="10" font-weight="700">${escapeXml(truncateText(m.period, periodMaxChars))}</text>
+          <text x="${width - padX - Math.round(periodPillW / 2)}" y="${m.y + 1}" text-anchor="middle" fill="${col}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(m.period, periodPillW - 12, 10, 8.2, 0.6)}" font-weight="700">${escapeXml(m.period)}</text>
           ${detailsMarkup}
         `;
       })
@@ -933,15 +954,15 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
           )
           .join('');
         return `
-          <text x="${padX}" y="${m.y}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" font-weight="700">${escapeXml(truncateText(m.period, 24))}</text>
-          <text x="${splitX + 18}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(13.5, doc.typography)}" font-weight="800"${spacingAttrs}>${escapeXml(truncateText(m.titleLine, 40))}</text>
+          <text x="${padX}" y="${m.y}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(m.period, splitX - padX - 10, 10.5, 8.2, 0.6)}" font-weight="700">${escapeXml(m.period)}</text>
+          <text x="${splitX + 18}" y="${m.y}" fill="${palette.text}" font-family="${fonts.display}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(m.titleLine, 46), Math.max(160, width - splitX - padX - 24), scaledFont(13.5, doc.typography), 9.6, 0.56)}" font-weight="800"${spacingAttrs}>${escapeXml(compactPhraseNoEllipsis(m.titleLine, 46))}</text>
           ${detailsMarkup}
         `;
       })
       .join('');
 
     const body = `
-      <text data-display-text="true" x="${padX}" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="800" letter-spacing="0.03em">${escapeXml(truncateText(heading.toUpperCase(), 36))}</text>
+      <text data-display-text="true" x="${padX}" y="34" fill="${palette.text}" font-family="${fonts.display}" font-size="${scaledFont(15.5, doc.typography)}" font-weight="800" letter-spacing="0.03em">${escapeXml(compactPhraseNoEllipsis(heading, 36).toUpperCase())}</text>
       <line x1="${padX}" y1="48" x2="${width - padX}" y2="48" stroke="${palette.text}" stroke-opacity="0.3" stroke-width="1.5" />
       <line x1="${splitX}" y1="56" x2="${splitX}" y2="${height - 18}" stroke="${palette.border}" />
       ${rowsLedger}
@@ -988,11 +1009,11 @@ export function renderJourneyWidget(ctx: WidgetRenderContext): WidgetRenderOutpu
 
       return `
     <circle class="${idx === 0 ? `${uid}-head-node` : ''}" cx="${nodeX}" cy="${m.y - 4}" r="${idx === 0 ? 5 : 4}" fill="${idx === 0 ? palette.primary : palette.cardBg}" stroke="${idx === 0 ? palette.accent : palette.primary}" stroke-width="2"/>
-    <text x="${contentX}" y="${m.y}" fill="${palette.text}" font-family="${isGitLog ? fonts.mono : fonts.display}" font-size="${scaledFont(13, doc.typography)}" font-weight="700"${spacingAttrs}>${hashPrefix}${escapeXml(truncateText(m.titleLine, titleMaxChars))}</text>
+    <text x="${contentX}" y="${m.y}" fill="${palette.text}" font-family="${isGitLog ? fonts.mono : fonts.display}" font-size="${fitInlineFontSize(compactPhraseNoEllipsis(m.titleLine, titleMaxChars + 6), Math.max(140, showRightPeriod ? contentW - 126 : contentW), scaledFont(13, doc.typography), 9.5, 0.56)}" font-weight="700"${spacingAttrs}>${hashPrefix}${escapeXml(compactPhraseNoEllipsis(m.titleLine, titleMaxChars + 6))}</text>
     ${
       showRightPeriod
-        ? `<text x="${width - padX}" y="${m.y}" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" font-weight="600">${escapeXml(truncateText(m.period, 22))}</text>`
-        : `<text x="${contentX}" y="${m.y + 15}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="10.5" font-weight="600">${escapeXml(truncateText(m.period, 26))}</text>`
+        ? `<text x="${width - padX}" y="${m.y}" text-anchor="end" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(m.period, 130, 10.5, 8.2, 0.6)}" font-weight="600">${escapeXml(m.period)}</text>`
+        : `<text x="${contentX}" y="${m.y + 15}" fill="${palette.primary}" font-family="${fonts.mono}" font-size="${fitInlineFontSize(m.period, contentW, 10.5, 8.2, 0.6)}" font-weight="600">${escapeXml(m.period)}</text>`
     }
     ${detailsMarkup}`;
     })
