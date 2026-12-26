@@ -8,6 +8,10 @@ export interface BentoGalleryGridProps {
   visibleCount: number;
   totalCount: number;
   profile: ReturnType<typeof resolveStudioProfile>;
+  favoriteIds?: Set<string>;
+  compareIds?: string[];
+  onToggleFavorite?: (template: StudioTemplateDefinition) => void;
+  onToggleCompare?: (template: StudioTemplateDefinition) => void;
   onOpenPreview: (template: StudioTemplateDefinition) => void;
   onOpenCustomize: (template: StudioTemplateDefinition) => void;
   onSeeMore: () => void;
@@ -19,6 +23,10 @@ export function BentoGalleryGrid({
   visibleCount,
   totalCount,
   profile,
+  favoriteIds,
+  compareIds,
+  onToggleFavorite,
+  onToggleCompare,
   onOpenPreview,
   onOpenCustomize,
   onSeeMore,
@@ -43,6 +51,10 @@ export function BentoGalleryGrid({
                   profile={profile}
                   variant={item.variant}
                   spanClass={item.spanClass}
+                  isFavorite={favoriteIds?.has(item.template.id) ?? false}
+                  isCompared={compareIds?.includes(item.template.id) ?? false}
+                  onToggleFavorite={onToggleFavorite}
+                  onToggleCompare={onToggleCompare}
                   onOpenPreview={onOpenPreview}
                   onOpenCustomize={onOpenCustomize}
                 />

@@ -74,6 +74,8 @@ export interface StudioSessionState {
   aiCvEnhancementEnabled?: boolean;
   /** Scheduled GitHub Actions auto-refresh configuration */
   autoRefresh?: AutoRefreshConfig;
+  /** User-starred template IDs persisted in localStorage */
+  favoriteTemplateIds?: string[];
   /** Live customized LayoutDocument */
   activeDocument: LayoutDocument | null;
   updatedAt: number;
@@ -132,6 +134,7 @@ export function createEmptyStudioState(): StudioSessionState {
     baseDocument: null,
     activeDocument: null,
     autoRefresh: { ...DEFAULT_AUTO_REFRESH },
+    favoriteTemplateIds: [],
     updatedAt: Date.now(),
   };
 }
@@ -286,6 +289,15 @@ export function migrateStudioState(raw: unknown): StudioSessionState {
     baseDocument: sanitizeLayoutDocument(parsed.baseDocument),
     activeDocument: sanitizeLayoutDocument(parsed.activeDocument),
     autoRefresh: sanitizeAutoRefreshConfig(parsed.autoRefresh),
+    favoriteTemplateIds: Array.isArray(parsed.favoriteTemplateIds)
+      ? Array.from(
+          new Set(
+            parsed.favoriteTemplateIds
+              .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+              .map((id) => id.trim())
+          )
+        ).slice(0, 40)
+      : [],
   };
 }
 
@@ -356,6 +368,21 @@ export function updateStudioState(
   const next = updater(loadStudioState());
   saveStudioState(next);
   return next;
+}
+
+export function toggleFavoriteTemplate(templateId: string): StudioSessionState {
+  const cleanId = templateId.trim();
+  return updateStudioState((prev) => {
+    const existing = prev.favoriteTemplateIds ?? [];
+    const hasIt = existing.includes(cleanId);
+    const nextIds = hasIt
+      ? existing.filter((id) => id !== cleanId)
+      : [cleanId, ...existing].slice(0, 40);
+    return {
+      ...prev,
+      favoriteTemplateIds: nextIds,
+    };
+  });
 }
 
 export function hasUserImportedData(state: StudioSessionState): boolean {

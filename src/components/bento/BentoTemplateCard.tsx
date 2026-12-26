@@ -11,6 +11,10 @@ export interface BentoTemplateCardProps {
   profile: ReturnType<typeof resolveStudioProfile>;
   variant: BentoCardVariant;
   spanClass?: string;
+  isFavorite?: boolean;
+  isCompared?: boolean;
+  onToggleFavorite?: (template: StudioTemplateDefinition) => void;
+  onToggleCompare?: (template: StudioTemplateDefinition) => void;
   onOpenPreview: (template: StudioTemplateDefinition) => void;
   onOpenCustomize: (template: StudioTemplateDefinition) => void;
 }
@@ -59,6 +63,10 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
   profile,
   variant,
   spanClass = '',
+  isFavorite = false,
+  isCompared = false,
+  onToggleFavorite,
+  onToggleCompare,
   onOpenPreview,
   onOpenCustomize,
 }: BentoTemplateCardProps) {
@@ -136,11 +144,51 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
       />
     );
 
+  const favoriteButton = onToggleFavorite ? (
+    <button
+      type="button"
+      aria-label={
+        isFavorite
+          ? `Remove ${template.name} from favorites`
+          : `Save ${template.name} to favorites`
+      }
+      aria-pressed={Boolean(isFavorite)}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggleFavorite(template);
+      }}
+      className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center text-sm leading-none transition cursor-pointer liquid-glass-pill ${
+        isFavorite
+          ? 'text-amber-400 border-amber-400/50 bg-amber-500/15'
+          : 'text-[#656D76] dark:text-[#8B949E] hover:text-amber-400 opacity-85 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100'
+      }`}
+    >
+      {isFavorite ? '★' : '☆'}
+    </button>
+  ) : null;
+
   const floatingActions = (
     <div
       className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-xl liquid-glass-elevated p-1 shadow-lg opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:focus-within:opacity-100 sm:focus-within:translate-y-0 transition-all duration-200"
       onClick={(e) => e.stopPropagation()}
     >
+      {onToggleCompare && (
+        <button
+          type="button"
+          aria-pressed={Boolean(isCompared)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleCompare(template);
+          }}
+          className={`min-h-[34px] px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+            isCompared
+              ? 'bg-[#059669] text-white'
+              : 'text-[#1F2328] dark:text-[#E6EDF3] hover:bg-[#059669]/12 dark:hover:bg-[#00D492]/12'
+          }`}
+        >
+          {isCompared ? '✓ Comparing' : 'Compare'}
+        </button>
+      )}
       <button
         type="button"
         onClick={(e) => {
@@ -231,6 +279,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           </div>
         </div>
         {floatingActions}
+        {favoriteButton}
       </article>
     );
   }
@@ -279,6 +328,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
           </div>
         </div>
         {floatingActions}
+        {favoriteButton}
       </article>
     );
   }
@@ -326,6 +376,7 @@ export const BentoTemplateCard = memo(function BentoTemplateCard({
         </div>
       </div>
       {floatingActions}
+      {favoriteButton}
     </article>
   );
 });
