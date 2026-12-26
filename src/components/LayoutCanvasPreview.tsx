@@ -45,6 +45,8 @@ export interface LayoutCanvasPreviewProps {
   chromeLabel?: string;
   /** Render SVGs via <img src="data:image/svg+xml;charset=utf-8,..."> inside an 896px GitHub frame */
   sandboxImgPreview?: boolean;
+  /** Preview frame width simulating GitHub desktop or mobile (390px) */
+  previewViewport?: 'desktop' | 'mobile';
   /** Enable interactive row/widget toolbars for /customize Studio */
   editable?: boolean;
   selectedWidgetId?: string | null;
@@ -104,8 +106,8 @@ function resolvePreviewSrc(src: string, mediaLookup: Record<string, string>): st
   return clean;
 }
 
-function getRowGridClass(layout: RowLayoutKind, slotCount: number): string {
-  if (slotCount <= 1 || layout === 'full') return 'grid-cols-1';
+function getRowGridClass(layout: RowLayoutKind, slotCount: number, forceSingleCol = false): string {
+  if (forceSingleCol || slotCount <= 1 || layout === 'full') return 'grid-cols-1';
   if (layout === '60-40') return 'grid-cols-1 sm:grid-cols-[3fr_2fr]';
   if (layout === '40-60') return 'grid-cols-1 sm:grid-cols-[2fr_3fr]';
   return 'grid-cols-1 sm:grid-cols-2';
@@ -513,6 +515,7 @@ export default function LayoutCanvasPreview({
   compact = false,
   chromeLabel,
   sandboxImgPreview = false,
+  previewViewport = 'desktop',
   editable = false,
   selectedWidgetId = null,
   onSelectWidget,
@@ -605,8 +608,13 @@ export default function LayoutCanvasPreview({
   return (
     <div
       data-cursor-surface={surfaceMode}
-      className={`w-full overflow-hidden rounded-2xl transition-colors ${
-        sandboxImgPreview ? 'max-w-[896px] mx-auto' : ''
+      data-preview-viewport={previewViewport}
+      className={`w-full overflow-hidden rounded-2xl transition-all ${
+        previewViewport === 'mobile'
+          ? 'max-w-[390px] mx-auto shadow-2xl ring-1 ring-black/15 dark:ring-white/15'
+          : sandboxImgPreview
+            ? 'max-w-[896px] mx-auto'
+            : ''
       }`}
       style={{
         backgroundColor: palette.canvasBg,
@@ -634,6 +642,11 @@ export default function LayoutCanvasPreview({
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0 text-[10.5px]">
+            {previewViewport === 'mobile' && (
+              <span className="px-1.5 py-0.5 rounded font-semibold bg-[#6366F1]/15 text-[#6366F1] dark:text-[#818CF8]">
+                Phone · 390px
+              </span>
+            )}
             {sandboxImgPreview && (
               <span className="px-1.5 py-0.5 rounded font-semibold bg-[#059669]/12 dark:bg-[#00D492]/12 text-[#059669] dark:text-[#00D492]">
                 GitHub &lt;img&gt; Sandbox
@@ -677,7 +690,11 @@ export default function LayoutCanvasPreview({
           bundle.renderedRows.map((compiledRow: CompiledRowPreview, rowIndex: number) => {
             const { row, slots } = compiledRow;
             const isSplit = slots.length === 2;
-            const gridClass = getRowGridClass(row.layout, slots.length);
+            const gridClass = getRowGridClass(
+              row.layout,
+              slots.length,
+              previewViewport === 'mobile'
+            );
             const canDrag = editable && Boolean(onDropRow);
             const isDraggingThis = draggedRowId === row.id;
             const activeDrop =

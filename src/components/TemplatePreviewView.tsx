@@ -65,6 +65,7 @@ export default function TemplatePreviewView() {
   const [compareMode, setCompareMode] = useState<PreviewCompareMode>('single');
   const [showMarkdown, setShowMarkdown] = useState(false);
   const [sandboxImgPreview, setSandboxImgPreview] = useState(false);
+  const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [copyFeedback, setCopyFeedback] = useState(false);
   const [copyNoticeVisible, setCopyNoticeVisible] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
@@ -707,6 +708,36 @@ export default function TemplatePreviewView() {
                 </button>
               );
             })()}
+            <div
+              role="group"
+              aria-label="Preview viewport"
+              className="inline-flex rounded-lg border border-[#D0D7DE] dark:border-[#30363D] overflow-hidden"
+            >
+              <button
+                type="button"
+                aria-pressed={previewViewport === 'desktop'}
+                onClick={() => setPreviewViewport('desktop')}
+                className={`px-2 py-1 text-[11px] font-semibold cursor-pointer transition ${
+                  previewViewport === 'desktop'
+                    ? 'bg-[#6366F1] text-white'
+                    : 'text-[#656D76] dark:text-[#8B949E] hover:bg-black/5 dark:hover:bg-white/10'
+                }`}
+              >
+                Desktop
+              </button>
+              <button
+                type="button"
+                aria-pressed={previewViewport === 'mobile'}
+                onClick={() => setPreviewViewport('mobile')}
+                className={`px-2 py-1 text-[11px] font-semibold cursor-pointer transition ${
+                  previewViewport === 'mobile'
+                    ? 'bg-[#6366F1] text-white'
+                    : 'text-[#656D76] dark:text-[#8B949E] hover:bg-black/5 dark:hover:bg-white/10'
+                }`}
+              >
+                Phone
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setSandboxImgPreview((v) => !v)}
@@ -880,6 +911,7 @@ export default function TemplatePreviewView() {
               mediaMap={mediaMap}
               chromeLabel={`${chromeLabel} (GitHub Only)`}
               sandboxImgPreview={sandboxImgPreview}
+              previewViewport={previewViewport}
             />
           </div>
 
@@ -898,6 +930,7 @@ export default function TemplatePreviewView() {
               mediaMap={mediaMap}
               chromeLabel={`${chromeLabel} (GitHub + CV)`}
               sandboxImgPreview={sandboxImgPreview}
+              previewViewport={previewViewport}
             />
           </div>
         </section>
@@ -913,6 +946,7 @@ export default function TemplatePreviewView() {
               mediaMap={mediaMap}
               chromeLabel={`${chromeLabel} (Premade)`}
               sandboxImgPreview={sandboxImgPreview}
+              previewViewport={previewViewport}
             />
           </div>
 
@@ -926,6 +960,7 @@ export default function TemplatePreviewView() {
               mediaMap={mediaMap}
               chromeLabel={`${chromeLabel} (Customized)`}
               sandboxImgPreview={sandboxImgPreview}
+              previewViewport={previewViewport}
             />
           </div>
         </section>
@@ -937,6 +972,7 @@ export default function TemplatePreviewView() {
             mediaMap={mediaMap}
             chromeLabel={chromeLabel}
             sandboxImgPreview={sandboxImgPreview}
+            previewViewport={previewViewport}
           />
         </section>
       )}

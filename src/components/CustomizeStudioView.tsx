@@ -409,6 +409,7 @@ export default function CustomizeStudioView() {
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [showMarkdown, setShowMarkdown] = useState(false);
   const [sandboxImgPreview, setSandboxImgPreview] = useState(false);
+  const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [copyOk, setCopyOk] = useState(false);
   const [copyNoticeVisible, setCopyNoticeVisible] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
@@ -1373,6 +1374,37 @@ export default function CustomizeStudioView() {
                 GH vs. GH+CV
               </button>
             )}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Preview viewport"
+            className="inline-flex rounded-xl border border-[#D0D7DE] dark:border-[#30363D] overflow-hidden bg-[#F6F8FA] dark:bg-[#0D1117]"
+          >
+            <button
+              type="button"
+              aria-pressed={previewViewport === 'desktop'}
+              onClick={() => setPreviewViewport('desktop')}
+              className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
+                previewViewport === 'desktop'
+                  ? 'bg-[#6366F1] text-white'
+                  : 'text-[#656D76] dark:text-[#8B949E]'
+              }`}
+            >
+              Desktop
+            </button>
+            <button
+              type="button"
+              aria-pressed={previewViewport === 'mobile'}
+              onClick={() => setPreviewViewport('mobile')}
+              className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
+                previewViewport === 'mobile'
+                  ? 'bg-[#6366F1] text-white'
+                  : 'text-[#656D76] dark:text-[#8B949E]'
+              }`}
+            >
+              Phone
+            </button>
           </div>
 
           <button
@@ -3085,6 +3117,7 @@ export default function CustomizeStudioView() {
                   mediaMap={mediaMap}
                   chromeLabel={`${chromeLabel} (Premade)`}
                   sandboxImgPreview={sandboxImgPreview}
+                  previewViewport={previewViewport}
                 />
               </div>
               <div className="space-y-1.5">
@@ -3097,6 +3130,7 @@ export default function CustomizeStudioView() {
                   mediaMap={mediaMap}
                   chromeLabel={`${chromeLabel} (Custom)`}
                   sandboxImgPreview={sandboxImgPreview}
+                  previewViewport={previewViewport}
                 />
               </div>
             </div>
@@ -3112,6 +3146,7 @@ export default function CustomizeStudioView() {
                   mediaMap={mediaMap}
                   chromeLabel={`${chromeLabel} (GitHub Only)`}
                   sandboxImgPreview={sandboxImgPreview}
+                  previewViewport={previewViewport}
                 />
               </div>
               <div className="space-y-1.5">
@@ -3124,6 +3159,7 @@ export default function CustomizeStudioView() {
                   mediaMap={mediaMap}
                   chromeLabel={`${chromeLabel} (GitHub + CV)`}
                   sandboxImgPreview={sandboxImgPreview}
+                  previewViewport={previewViewport}
                 />
               </div>
             </div>
@@ -3134,6 +3170,7 @@ export default function CustomizeStudioView() {
               mediaMap={mediaMap}
               chromeLabel={chromeLabel}
               sandboxImgPreview={sandboxImgPreview}
+              previewViewport={previewViewport}
               editable
               selectedWidgetId={selectedWidgetId}
               onSelectWidget={(widget) => {
