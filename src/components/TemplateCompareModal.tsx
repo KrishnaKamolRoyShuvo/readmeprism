@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import type { StudioTemplateDefinition } from '../lib/layoutTypes';
 import { compileLayoutDocument } from '../lib/layoutCompiler';
 import type { resolveStudioProfile } from '../lib/studioStore';
@@ -25,11 +26,16 @@ export function TemplateCompareModal({
 }: TemplateCompareModalProps) {
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open, onClose]);
 
   const compiledPair = useMemo(() => {
@@ -46,11 +52,11 @@ export function TemplateCompareModal({
     ];
   }, [open, templates, profile]);
 
-  if (!open || !compiledPair) return null;
+  if (!open || !compiledPair || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-sm"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Compare two templates"
@@ -143,6 +149,7 @@ export function TemplateCompareModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
