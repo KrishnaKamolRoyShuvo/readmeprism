@@ -82,6 +82,10 @@ import { dedupeSkills } from '../lib/skillBadges';
 import { resolveProjectBadgeLabel } from '../lib/widgets/showcaseWidgets';
 import { copyTextToClipboard } from '../lib/clipboard';
 import {
+  buildShareableStudioUrl,
+  decodeShareableDesignSettings,
+} from '../lib/shareSettingsLink';
+import {
   DEFAULT_AUTO_REFRESH,
   type AutoRefreshSchedule,
 } from '../lib/autoRefresh';
@@ -412,6 +416,8 @@ export default function CustomizeStudioView() {
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [copyOk, setCopyOk] = useState(false);
   const [copyNoticeVisible, setCopyNoticeVisible] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [sharedNotice, setSharedNotice] = useState<string | null>(null);
   const [exportingZip, setExportingZip] = useState(false);
   const [exportingAssets, setExportingAssets] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -448,7 +454,33 @@ export default function CustomizeStudioView() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const paramTemplate = params.get('template');
+    const shareParam = params.get('share');
     const current = loadStudioState();
+
+    const decodedShare = shareParam ? decodeShareableDesignSettings(shareParam) : null;
+    if (decodedShare) {
+      const synced = updateStudioState((prev) => ({
+        ...prev,
+        selectedTemplateId: decodedShare.templateId,
+        baseDocument: cloneTemplateDocument(decodedShare.templateId),
+        activeDocument: decodedShare.document,
+      }));
+      setStudio(synced);
+      setDrafts(listSavedDrafts());
+      if (synced.githubPatch?.username) setGhInput(synced.githubPatch.username);
+      if (synced.activeDocument?.rows[0]?.slots[0]?.id) {
+        setSelectedWidgetId(synced.activeDocument.rows[0].slots[0].id);
+      }
+      setSharedNotice('Loaded shared design settings — your local profile and CV data stay private.');
+      listMediaRecords()
+        .then((records) => {
+          setVaultRecords(records);
+        })
+        .catch(() => {});
+      setHydrated(true);
+      return;
+    }
+
     const targetTemplate = getStudioTemplateById(paramTemplate || current.selectedTemplateId);
 
     const needsFreshDoc =
@@ -1221,6 +1253,18 @@ export default function CustomizeStudioView() {
     }
   };
 
+  const handleShareLink = async () => {
+    const url = buildShareableStudioUrl(activeDoc, templateDef.id);
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
+      setShareCopied(true);
+      setSharedNotice('Design settings link copied — CV text, emails, and uploaded photos are never included.');
+      window.setTimeout(() => setShareCopied(false), 2200);
+    } else {
+      setConfigMsg('Clipboard access was blocked. Try copying the URL manually.');
+    }
+  };
+
   const handleDownloadAssetsOnly = async () => {
     setExportingAssets(true);
     try {
@@ -1446,6 +1490,15 @@ export default function CustomizeStudioView() {
 
           <button
             type="button"
+            onClick={handleShareLink}
+            title="Copy a link with only design & layout settings (no CV, email, or photos)"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#6366F1]/35 bg-[#6366F1]/10 text-[#6366F1] dark:text-[#818CF8] hover:bg-[#6366F1]/18 transition cursor-pointer whitespace-nowrap"
+          >
+            {shareCopied ? '✓ Link Copied' : 'Share Link'}
+          </button>
+
+          <button
+            type="button"
             onClick={handleDownloadZip}
             disabled={exportingZip}
             className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-50 transition cursor-pointer"
@@ -1461,6 +1514,25 @@ export default function CustomizeStudioView() {
           </a>
         </div>
       </header>
+
+      {sharedNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-share-notice="true"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#6366F1]/35 bg-[#6366F1]/10 px-4 py-2.5 text-xs text-[#1F2328] dark:text-[#E6EDF3]"
+        >
+          <span className="font-medium text-[#6366F1] dark:text-[#818CF8]">{sharedNotice}</span>
+          <button
+            type="button"
+            aria-label="Dismiss share notice"
+            onClick={() => setSharedNotice(null)}
+            className="px-2 py-0.5 rounded-lg text-xs font-bold text-[#656D76] dark:text-[#8B949E] hover:text-[#1F2328] dark:hover:text-[#E6EDF3] cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {copyNoticeVisible && (
         <div
