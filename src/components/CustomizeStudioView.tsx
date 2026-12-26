@@ -32,7 +32,6 @@ import {
   type WidgetType,
 } from '../lib/layoutTypes';
 import {
-  STUDIO_TEMPLATES,
   cloneTemplateDocument,
   getStudioTemplateById,
 } from '../lib/studioTemplates';
@@ -64,6 +63,7 @@ import {
   studioUrl,
   subscribeStudioState,
   summarizeCvAdditions,
+  toggleFavoriteTemplate,
   updateStudioState,
   type CvMergeToggles,
   type SavedStudioDraft,
@@ -74,6 +74,7 @@ import { MediaStudioPanel } from './MediaStudioPanel';
 import { BundleInspectorModal } from './BundleInspectorModal';
 import { ScreenshotClonerCard } from './ScreenshotClonerCard';
 import { PrivacyPanel } from './PrivacyPanel';
+import { TemplatePickerModal } from './TemplatePickerModal';
 import {
   runProfileHealthLint,
   type ProfileHealthFixAction,
@@ -421,6 +422,7 @@ export default function CustomizeStudioView() {
   const [exportingZip, setExportingZip] = useState(false);
   const [exportingAssets, setExportingAssets] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // Media vault state
   const [vaultRecords, setVaultRecords] = useState<StoredMediaRecord[]>([]);
@@ -1327,23 +1329,19 @@ export default function CustomizeStudioView() {
             ← Back to Preview
           </a>
           <span className="text-[#8B949E] hidden sm:inline">|</span>
-          <label className="flex items-center gap-2 text-xs">
-            <span className="font-semibold text-[#656D76] dark:text-[#8B949E] hidden md:inline">
-              Base Template:
-            </span>
-            <select
-              aria-label="Base template"
-              value={templateDef.id}
-              onChange={(e) => handleSwitchTemplate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
-            >
-              {STUDIO_TEMPLATES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <button
+            type="button"
+            aria-label="Choose base template"
+            onClick={() => setPickerOpen(true)}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3] hover:border-[#6366F1]/60 transition cursor-pointer"
+          >
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: templateDef.document.palette.primary }}
+            />
+            <span className="max-w-[170px] truncate">{templateDef.name}</span>
+            <span className="text-[10px] text-[#656D76] dark:text-[#8B949E]">Change ▾</span>
+          </button>
           {canCompareDesign && (
             <button
               type="button"
@@ -3305,6 +3303,17 @@ export default function CustomizeStudioView() {
         autoRefresh={studio.autoRefresh}
         exportingZip={exportingZip}
         onDownloadZip={handleDownloadZip}
+      />
+      <TemplatePickerModal
+        open={pickerOpen}
+        activeTemplateId={templateDef.id}
+        favoriteIds={studio.favoriteTemplateIds ?? []}
+        onToggleFavorite={(id) => {
+          const next = toggleFavoriteTemplate(id);
+          setStudio(next);
+        }}
+        onSelectTemplate={(id) => handleSwitchTemplate(id)}
+        onClose={() => setPickerOpen(false)}
       />
     </div>
   );

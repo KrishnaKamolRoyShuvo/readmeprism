@@ -16,12 +16,14 @@ import {
   loadStudioState,
   resolveStudioProfile,
   studioUrl,
+  toggleFavoriteTemplate,
   updateStudioState,
   type StudioSessionState,
 } from '../lib/studioStore';
 import { fetchGitHubProfile } from '../lib/github';
 import { BentoGalleryGrid } from './bento/BentoGalleryGrid';
 import { buildBentoBlocks } from './bento/bentoLayout';
+import { TemplateCompareModal } from './TemplateCompareModal';
 
 export default function TemplateGalleryView() {
   const [studio, setStudio] = useState<StudioSessionState | null>(null);
@@ -31,10 +33,13 @@ export default function TemplateGalleryView() {
   const [surfaceFilter, setSurfaceFilter] = useState<'all' | 'dark' | 'light'>('all');
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(12);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   useEffect(() => {
     setVisibleCount(12);
-  }, [category, animationFilter, densityFilter, surfaceFilter, query]);
+  }, [category, animationFilter, densityFilter, surfaceFilter, query, favoritesOnly]);
 
   const [ghInput, setGhInput] = useState('');
   const [ghLoading, setGhLoading] = useState(false);
@@ -55,6 +60,10 @@ export default function TemplateGalleryView() {
   );
 
   const isPersonalized = studio ? hasUserImportedData(studio) : false;
+  const favoriteIds = useMemo(
+    () => new Set(studio?.favoriteTemplateIds ?? []),
+    [studio?.favoriteTemplateIds]
+  );
 
   const filteredTemplates = useMemo(() => {
     return filterStudioTemplates({
@@ -62,10 +71,32 @@ export default function TemplateGalleryView() {
       animationLevel: animationFilter,
       density: densityFilter,
       query,
-    }).filter((tpl) =>
-      surfaceFilter === 'all' ? true : tpl.document.surfaceMode === surfaceFilter
-    );
-  }, [category, animationFilter, densityFilter, surfaceFilter, query]);
+    }).filter((tpl) => {
+      if (surfaceFilter !== 'all' && tpl.document.surfaceMode !== surfaceFilter) return false;
+      if (favoritesOnly && !favoriteIds.has(tpl.id)) return false;
+      return true;
+    });
+  }, [category, animationFilter, densityFilter, surfaceFilter, query, favoritesOnly, favoriteIds]);
+
+  const comparePair = useMemo<[StudioTemplateDefinition, StudioTemplateDefinition] | null>(() => {
+    if (compareIds.length !== 2) return null;
+    const a = STUDIO_TEMPLATES.find((t) => t.id === compareIds[0]);
+    const b = STUDIO_TEMPLATES.find((t) => t.id === compareIds[1]);
+    return a && b ? [a, b] : null;
+  }, [compareIds]);
+
+  const handleToggleFavorite = (tpl: StudioTemplateDefinition) => {
+    const next = toggleFavoriteTemplate(tpl.id);
+    setStudio(next);
+  };
+
+  const handleToggleCompare = (tpl: StudioTemplateDefinition) => {
+    setCompareIds((prev) => {
+      if (prev.includes(tpl.id)) return prev.filter((id) => id !== tpl.id);
+      if (prev.length >= 2) return [prev[1], tpl.id];
+      return [...prev, tpl.id];
+    });
+  };
 
   const visibleTemplates = useMemo(
     () => filteredTemplates.slice(0, visibleCount),
@@ -183,14 +214,29 @@ export default function TemplateGalleryView() {
           <div className="rp-pill-wrap items-center">
             <button
               type="button"
-              onClick={() => setCategory('all')}
+              onClick={() => {
+                setCategory('all');
+                setFavoritesOnly(false);
+              }}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
-                category === 'all'
+                category === 'all' && !favoritesOnly
                   ? 'bg-[#6366F1] text-white'
                   : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D] hover:border-[#6366F1]/50'
               }`}
             >
               All ({STUDIO_TEMPLATES.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={favoritesOnly}
+              onClick={() => setFavoritesOnly((v) => !v)}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                favoritesOnly
+                  ? 'bg-amber-500 text-white'
+                  : 'bg-[#F6F8FA] dark:bg-[#0D1117] text-[#656D76] dark:text-[#8B949E] border border-[#D0D7DE] dark:border-[#30363D] hover:border-amber-400/60'
+              }`}
+            >
+              ★ Favorites ({favoriteIds.size})
             </button>
             {TEMPLATE_CATEGORY_META.map((cat) => {
               const count = STUDIO_TEMPLATES.filter((t) => t.category === cat.id).length;
@@ -294,6 +340,7 @@ export default function TemplateGalleryView() {
               setAnimationFilter('all');
               setDensityFilter('all');
               setSurfaceFilter('all');
+              setFavoritesOnly(false);
               setQuery('');
             }}
             className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#6366F1] text-white hover:bg-[#4F46E5] cursor-pointer"
@@ -307,6 +354,10 @@ export default function TemplateGalleryView() {
           visibleCount={visibleTemplates.length}
           totalCount={filteredTemplates.length}
           profile={profile}
+          favoriteIds={favoriteIds}
+          compareIds={compareIds}
+          onToggleFavorite={handleToggleFavorite}
+          onToggleCompare={handleToggleCompare}
           onOpenPreview={(tpl) => commitTemplateAndNavigate(tpl, 'preview')}
           onOpenCustomize={(tpl) => commitTemplateAndNavigate(tpl, 'customize')}
           onSeeMore={() =>
@@ -315,6 +366,51 @@ export default function TemplateGalleryView() {
           onShowAll={() => setVisibleCount(filteredTemplates.length)}
         />
       )}
+
+      {/* Sticky 2-Template Compare Tray */}
+      {compareIds.length > 0 && (
+        <div
+          role="region"
+          aria-label="Template comparison tray"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-2xl rounded-2xl liquid-glass-elevated px-4 py-3 shadow-2xl border border-[#6366F1]/40 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="text-xs font-medium text-[#1F2328] dark:text-[#E6EDF3]">
+            <strong className="text-[#059669] dark:text-[#00D492]">
+              {compareIds.length}/2 selected:
+            </strong>{' '}
+            {compareIds
+              .map((id) => STUDIO_TEMPLATES.find((t) => t.id === id)?.name || id)
+              .join(' vs. ')}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCompareIds([])}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#656D76] dark:text-[#8B949E] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              disabled={!comparePair}
+              onClick={() => setCompareOpen(true)}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white disabled:opacity-45 transition cursor-pointer"
+            >
+              Compare Side-by-Side
+            </button>
+          </div>
+        </div>
+      )}
+
+      <TemplateCompareModal
+        open={compareOpen}
+        templates={comparePair}
+        profile={profile}
+        onClose={() => setCompareOpen(false)}
+        onSwap={() => setCompareIds((prev) => (prev.length === 2 ? [prev[1], prev[0]] : prev))}
+        onOpenPreview={(tpl) => commitTemplateAndNavigate(tpl, 'preview')}
+        onOpenCustomize={(tpl) => commitTemplateAndNavigate(tpl, 'customize')}
+      />
     </div>
   );
 }
