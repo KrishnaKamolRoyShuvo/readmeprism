@@ -1,9 +1,12 @@
 import {
   DEFAULT_PROFILE,
   KRISHNA_SHOWCASE_PROFILE,
+  type CertificationItem,
   type JourneyItem,
+  type OpenSourceContributionItem,
   type ProfileData,
   type ProjectItem,
+  type PublicationItem,
 } from './types';
 import {
   DEFAULT_TYPOGRAPHY,
@@ -30,6 +33,8 @@ export interface CvMergeToggles {
   projects: boolean;
   journey: boolean;
   contact: boolean;
+  publications?: boolean;
+  certifications?: boolean;
 }
 
 export interface CvAdditionSummary {
@@ -93,6 +98,8 @@ export const DEFAULT_CV_TOGGLES: CvMergeToggles = {
   projects: true,
   journey: true,
   contact: true,
+  publications: true,
+  certifications: true,
 };
 
 /**
@@ -265,6 +272,39 @@ export function sanitizeProfilePatch(
           : '',
     }));
   }
+  if (Array.isArray(clean.publications)) {
+    clean.publications = clean.publications.slice(0, 12).map((item) => ({
+      ...item,
+      kind: item.kind === 'award' ? 'award' : 'publication',
+      url: typeof item.url === 'string' && item.url.trim() ? sanitizeHref(item.url, { allowMailto: false }) : '',
+    }));
+  }
+  if (Array.isArray(clean.openSourceContributions)) {
+    clean.openSourceContributions = clean.openSourceContributions.slice(0, 12).map((item) => ({
+      ...item,
+      kind: item.kind === 'issue' ? 'issue' : 'pr',
+      state: item.state === 'open' || item.state === 'closed' ? item.state : 'merged',
+      url: typeof item.url === 'string' && item.url.trim() ? sanitizeHref(item.url, { allowMailto: false }) : '',
+    }));
+  }
+  if (Array.isArray(clean.certifications)) {
+    clean.certifications = clean.certifications.slice(0, 12).map((item) => ({
+      ...item,
+      url: typeof item.url === 'string' && item.url.trim() ? sanitizeHref(item.url, { allowMailto: false }) : '',
+    }));
+  }
+  if (clean.services && typeof clean.services === 'object') {
+    const svc = clean.services;
+    clean.services = {
+      headline: String(svc.headline || '').slice(0, 100),
+      availability: String(svc.availability || '').slice(0, 64),
+      offerings: Array.isArray(svc.offerings)
+        ? svc.offerings.map((o) => String(o || '').trim()).filter(Boolean).slice(0, 8)
+        : [],
+      ctaLabel: String(svc.ctaLabel || '').slice(0, 32),
+      ctaUrl: typeof svc.ctaUrl === 'string' && svc.ctaUrl.trim() ? sanitizeHref(svc.ctaUrl, { allowMailto: true }) : '',
+    };
+  }
   return clean;
 }
 
@@ -432,6 +472,51 @@ function mergeUniqueJourney(primary: JourneyItem[], extra: JourneyItem[]): Journ
   return out.slice(0, 6);
 }
 
+function mergeUniquePublications(
+  primary: PublicationItem[],
+  extra: PublicationItem[]
+): PublicationItem[] {
+  const seen = new Set<string>();
+  const out: PublicationItem[] = [];
+  for (const item of [...primary, ...extra]) {
+    const key = `${item.title || ''}::${item.venue || ''}`.trim().toLowerCase();
+    if (!key || key === '::' || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out.slice(0, 8);
+}
+
+function mergeUniqueCertifications(
+  primary: CertificationItem[],
+  extra: CertificationItem[]
+): CertificationItem[] {
+  const seen = new Set<string>();
+  const out: CertificationItem[] = [];
+  for (const item of [...primary, ...extra]) {
+    const key = `${item.name || ''}::${item.issuer || ''}`.trim().toLowerCase();
+    if (!key || key === '::' || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out.slice(0, 8);
+}
+
+function mergeUniqueOpenSource(
+  primary: OpenSourceContributionItem[],
+  extra: OpenSourceContributionItem[]
+): OpenSourceContributionItem[] {
+  const seen = new Set<string>();
+  const out: OpenSourceContributionItem[] = [];
+  for (const item of [...primary, ...extra]) {
+    const key = `${item.repo || ''}::${item.title || ''}`.trim().toLowerCase();
+    if (!key || key === '::' || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out.slice(0, 8);
+}
+
 function applyCvWithToggles(
   base: ProfileData,
   cv: Partial<ProfileData>,
@@ -494,6 +579,32 @@ function applyCvWithToggles(
   if (toggles.journey && Array.isArray(cv.journey) && cv.journey.length > 0) {
     // CV usually holds richer experience & education than GitHub's single `company` field
     next.journey = mergeUniqueJourney(cv.journey, next.journey);
+  }
+
+  if (
+    (toggles.publications ?? true) &&
+    Array.isArray(cv.publications) &&
+    cv.publications.length > 0
+  ) {
+    next.publications = mergeUniquePublications(cv.publications, next.publications ?? []);
+  }
+
+  if (
+    (toggles.certifications ?? true) &&
+    Array.isArray(cv.certifications) &&
+    cv.certifications.length > 0
+  ) {
+    next.certifications = mergeUniqueCertifications(
+      cv.certifications,
+      next.certifications ?? []
+    );
+  }
+
+  if (Array.isArray(cv.openSourceContributions) && cv.openSourceContributions.length > 0) {
+    next.openSourceContributions = mergeUniqueOpenSource(
+      next.openSourceContributions ?? [],
+      cv.openSourceContributions
+    );
   }
 
   return next;
@@ -613,6 +724,10 @@ export function summarizeCvAdditions(
   if (addedSkillCount > 0) badges.push(`+${addedSkillCount} skills`);
   if (addedJourneyCount > 0) badges.push(`+${addedJourneyCount} experience`);
   if (addedProjectCount > 0) badges.push(`+${addedProjectCount} projects`);
+  const addedPubCount = (cvPatch.publications ?? []).length;
+  const addedCertCount = (cvPatch.certifications ?? []).length;
+  if (addedPubCount > 0) badges.push(`+${addedPubCount} publications`);
+  if (addedCertCount > 0) badges.push(`+${addedCertCount} certifications`);
   if (addedEducation) badges.push('education');
   if (addedHeadline) badges.push('headline');
   if (addedBio) badges.push('bio');

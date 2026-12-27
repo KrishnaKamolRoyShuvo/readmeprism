@@ -23,6 +23,41 @@ export interface JourneyItem {
   detail: string;
 }
 
+export interface PublicationItem {
+  id: string;
+  kind: 'publication' | 'award';
+  title: string;
+  venue: string;
+  year: string;
+  url?: string;
+}
+
+export interface OpenSourceContributionItem {
+  id: string;
+  repo: string;
+  title: string;
+  kind: 'pr' | 'issue';
+  state: 'merged' | 'open' | 'closed';
+  url?: string;
+  date?: string;
+}
+
+export interface CertificationItem {
+  id: string;
+  name: string;
+  issuer: string;
+  year: string;
+  url?: string;
+}
+
+export interface ServiceProfile {
+  headline: string;
+  availability: string;
+  offerings: string[];
+  ctaLabel: string;
+  ctaUrl: string;
+}
+
 export interface StatMetricItem {
   value: string;
   label: string;
@@ -253,6 +288,10 @@ export interface ProfileData {
   skills: string[];
   projects: ProjectItem[];
   journey: JourneyItem[];
+  publications?: PublicationItem[];
+  openSourceContributions?: OpenSourceContributionItem[];
+  certifications?: CertificationItem[];
+  services?: ServiceProfile;
   publicRepos: number;
   followers: number;
   totalStars: number;
@@ -1075,6 +1114,9 @@ export const DEFAULT_PROFILE: ProfileData = {
   skills: ['TypeScript', 'React', 'Node.js', 'Tailwind CSS', 'Git'],
   projects: [],
   journey: [],
+  publications: [],
+  openSourceContributions: [],
+  certifications: [],
   publicRepos: 0,
   followers: 0,
   totalStars: 0,
@@ -1269,6 +1311,48 @@ export const KRISHNA_SHOWCASE_PROFILE: ProfileData = {
         'Focus on algorithms, databases, networks, software engineering and machine learning.',
     },
   ],
+  publications: [
+    {
+      id: 'kr-pub-1',
+      kind: 'publication',
+      title: 'Fake News Detection Using Machine Learning and NLP',
+      venue: 'Springer · ICACCP 2025',
+      year: '2025',
+      url: 'https://doi.org/10.1007/978-3-032-13555-1_34',
+    },
+    {
+      id: 'kr-awd-1',
+      kind: 'award',
+      title: 'Bangla Sign Language Detection Thesis Distinction',
+      venue: 'IUBAT CSE',
+      year: '2026',
+      url: 'https://krishnakamolroyshuvo.github.io/Portfolio/#research',
+    },
+  ],
+  openSourceContributions: [],
+  certifications: [
+    {
+      id: 'kr-cert-1',
+      name: 'Microsoft Certified: Azure Fundamentals',
+      issuer: 'Microsoft',
+      year: '2025',
+      url: '',
+    },
+    {
+      id: 'kr-cert-2',
+      name: 'Meta Back-End Developer',
+      issuer: 'Meta · Coursera',
+      year: '2024',
+      url: '',
+    },
+  ],
+  services: {
+    headline: 'Available for Full-Stack & API Projects',
+    availability: 'Open for Freelance & Full-Time',
+    offerings: ['ASP.NET Core APIs', 'MERN Web Apps', 'Real-Time Dashboards', 'ML Integration'],
+    ctaLabel: 'Book a Call',
+    ctaUrl: 'https://www.linkedin.com/in/krishna-kamol-royshuvo',
+  },
 };
 
 export function resolveDropdownValue(preset: string, custom: string): string {

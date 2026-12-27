@@ -1,4 +1,9 @@
-import type { LanguageStatItem, ProfileData, ProjectItem } from './types';
+import type {
+  LanguageStatItem,
+  OpenSourceContributionItem,
+  ProfileData,
+  ProjectItem,
+} from './types';
 import type {
   GitHubContributionStats,
   LanguageBreakdownItem,
@@ -477,11 +482,52 @@ function extractRealTechFromGitHub(
   return { skills, languageStats };
 }
 
+async function fetchExternalOpenSourceContributions(
+  username: string
+): Promise<OpenSourceContributionItem[]> {
+  try {
+    const q = `author:${username} type:pr is:merged -user:${username}`;
+    const res = await fetchWithTimeout(
+      `https://api.github.com/search/issues?q=${encodeURIComponent(q)}&sort=updated&per_page=5`,
+      { headers: { Accept: 'application/vnd.github+json' } },
+      3500
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      items?: Array<{
+        id: number;
+        title: string;
+        html_url: string;
+        repository_url?: string;
+        closed_at?: string;
+        updated_at?: string;
+      }>;
+    };
+    return (data.items ?? []).slice(0, 5).map((item) => {
+      const repoMatch = (item.repository_url || '').match(/\/repos\/([^/]+\/[^/]+)$/);
+      const repo = repoMatch?.[1] || 'open-source';
+      const dateRaw = item.closed_at || item.updated_at || '';
+      return {
+        id: `gh-pr-${item.id}`,
+        repo,
+        title: (item.title || 'Merged pull request').trim(),
+        kind: 'pr' as const,
+        state: 'merged' as const,
+        url: item.html_url || '',
+        date: dateRaw ? dateRaw.slice(0, 10) : '',
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
 function buildImportResult(
   user: GitHubUserResponse,
   repos: GitHubRepoResponse[],
   contributions: GitHubContributionStats | null = null,
-  languageBreakdown: LanguageBreakdownItem[] = []
+  languageBreakdown: LanguageBreakdownItem[] = [],
+  openSourceContributions: OpenSourceContributionItem[] = []
 ): GitHubImportResult {
   const totalStars = repos.reduce((sum, r) => sum + (r.stargazers_count || 0), 0);
 
@@ -578,6 +624,7 @@ function buildImportResult(
     contributions,
     focusArea: finalSkills.slice(0, 3).join(', '),
     projects,
+    openSourceContributions,
   };
 
   if (user.company) {
@@ -752,17 +799,22 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
           repos?: GitHubRepoResponse[];
           contributions?: GitHubContributionStats | null;
           languageBreakdown?: LanguageBreakdownItem[];
+          openSourceContributions?: OpenSourceContributionItem[];
           error?: string;
           resetAt?: number | null;
         })
       : {};
 
     if (workerRes.ok && json.ok && json.user) {
+      const externalPrs = Array.isArray(json.openSourceContributions)
+        ? json.openSourceContributions
+        : await fetchExternalOpenSourceContributions(json.user.login);
       const result = buildImportResult(
         json.user,
         json.repos ?? [],
         json.contributions ?? null,
-        json.languageBreakdown ?? []
+        json.languageBreakdown ?? [],
+        externalPrs
       );
       writeCachedProfile(username, result);
       if (result.patch.username) {
@@ -800,12 +852,13 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
   }
 
   const headers: HeadersInit = { Accept: 'application/vnd.github+json' };
-  const [userRes, reposRes] = await Promise.all([
+  const [userRes, reposRes, externalPrs] = await Promise.all([
     fetchWithTimeout(`https://api.github.com/users/${encodeURIComponent(username)}`, { headers }),
     fetchWithTimeout(
       `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
       { headers }
     ),
+    fetchExternalOpenSourceContributions(username),
   ]);
 
   if (userRes.status === 404) {
@@ -827,7 +880,7 @@ export async function fetchGitHubProfile(rawInput: string): Promise<GitHubImport
     ? ((await reposRes.json()) as GitHubRepoResponse[])
     : [];
 
-  const result = buildImportResult(user, repos);
+  const result = buildImportResult(user, repos, null, [], externalPrs);
   // Short TTL on degraded REST-only fallback so next sync retries GraphQL promptly
   writeCachedProfile(username, result, DEGRADED_CACHE_TTL_MS);
   return result;

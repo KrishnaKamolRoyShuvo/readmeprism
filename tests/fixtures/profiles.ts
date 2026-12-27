@@ -230,6 +230,76 @@ export const TEST_FIXTURE_PROFILES: Record<FixtureProfileKey, ProfileData> = {
         detail: 'Maintained open data pipelines serving 400k monthly API queries.',
       },
     ],
+    publications: [
+      {
+        id: 'nd-pub-1',
+        kind: 'publication',
+        title: 'Tail Latency Under Bursty HTTP/3 and gRPC Traffic',
+        venue: 'ACM SIGCOMM Workshop',
+        year: '2024',
+        url: 'https://doi.org/10.1145/1234567.8901234',
+      },
+      {
+        id: 'nd-awd-1',
+        kind: 'award',
+        title: 'Cloud Native Contributor Spotlight',
+        venue: 'CNCF Community Awards',
+        year: '2025',
+        url: 'https://samira.dev',
+      },
+    ],
+    openSourceContributions: [
+      {
+        id: 'nd-os-1',
+        repo: 'withastro/astro',
+        title: 'Preserve trailing slashes when resolving static base links',
+        kind: 'pr',
+        state: 'merged',
+        url: 'https://github.com/withastro/astro/pull/10123',
+        date: '2026-02-14',
+      },
+      {
+        id: 'nd-os-2',
+        repo: 'vercel/next.js',
+        title: 'Handle quoted headers inside edge middleware redirects',
+        kind: 'pr',
+        state: 'merged',
+        url: 'https://github.com/vercel/next.js/pull/68412',
+        date: '2026-01-08',
+      },
+      {
+        id: 'nd-os-3',
+        repo: 'postgres/postgres',
+        title: 'Clarify partial index planning notes for JSONB operators',
+        kind: 'issue',
+        state: 'open',
+        url: 'https://github.com/postgres/postgres/issues/441',
+        date: '2025-11-19',
+      },
+    ],
+    certifications: [
+      {
+        id: 'nd-cert-1',
+        name: 'Certified Kubernetes Application Developer',
+        issuer: 'CNCF',
+        year: '2025',
+        url: 'https://samira.dev',
+      },
+      {
+        id: 'nd-cert-2',
+        name: 'AWS Certified Solutions Architect',
+        issuer: 'Amazon Web Services',
+        year: '2024',
+        url: '',
+      },
+    ],
+    services: {
+      headline: 'Backend Architecture & API Advisory',
+      availability: 'Booking Q2 Consulting',
+      offerings: ['Go Microservices', 'Postgres Tuning', 'CI/CD Pipelines', 'API Audits'],
+      ctaLabel: 'Hire Me',
+      ctaUrl: 'https://samira.dev',
+    },
   },
 
   newAccountZero: {
@@ -257,6 +327,9 @@ export const TEST_FIXTURE_PROFILES: Record<FixtureProfileKey, ProfileData> = {
     skills: [],
     projects: [],
     journey: [],
+    publications: [],
+    openSourceContributions: [],
+    certifications: [],
   },
 
   heavyContributor: {

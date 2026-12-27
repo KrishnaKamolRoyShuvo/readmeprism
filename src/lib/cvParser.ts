@@ -1,9 +1,11 @@
 import {
   EDUCATION_OPTIONS,
   ROLE_OPTIONS,
+  type CertificationItem,
   type JourneyItem,
   type ProfileData,
   type ProjectItem,
+  type PublicationItem,
 } from './types';
 import { sanitizeHref } from './sanitize';
 import {
@@ -298,7 +300,16 @@ function guessEducationPreset(text: string): string | undefined {
   return undefined;
 }
 
-type CvSectionKey = 'summary' | 'experience' | 'projects' | 'education' | 'skills' | 'other';
+type CvSectionKey =
+  | 'summary'
+  | 'experience'
+  | 'projects'
+  | 'education'
+  | 'skills'
+  | 'publications'
+  | 'awards'
+  | 'certifications'
+  | 'other';
 
 const BULLET_LINE_RE = /^[•\-*▪◦‣▸➤]\s+/;
 
@@ -323,7 +334,16 @@ function detectSectionHeader(line: string): CvSectionKey | null {
   if (/^(?:(?:technical|core)\s+)?(?:skills?(?:\s*(?:&|and)\s*(?:tools?|technologies))?|technologies|tech\s+stack|core\s+competencies|tools?)$/i.test(clean)) {
     return 'skills';
   }
-  if (/^(?:certifications?|awards?|honors?|languages?|publications?|references?)$/i.test(clean)) {
+  if (/^(?:(?:selected|peer[- ]reviewed|research)\s+)?(?:publications?|papers?|research(?:\s+papers?)?)$/i.test(clean)) {
+    return 'publications';
+  }
+  if (/^(?:awards?(?:\s*(?:&|and)\s*honors?)?|honors?(?:\s*(?:&|and)\s*awards?)?|achievements?|distinctions?)$/i.test(clean)) {
+    return 'awards';
+  }
+  if (/^(?:(?:licenses?\s*(?:&|and)\s*)?certifications?|certificates?)$/i.test(clean)) {
+    return 'certifications';
+  }
+  if (/^(?:languages?|references?)$/i.test(clean)) {
     return 'other';
   }
   return null;
@@ -336,6 +356,9 @@ function splitResumeSections(rawText: string): Record<CvSectionKey, string[]> {
     projects: [],
     education: [],
     skills: [],
+    publications: [],
+    awards: [],
+    certifications: [],
     other: [],
   };
   let current: CvSectionKey | null = null;
@@ -684,7 +707,124 @@ function parseCVLocally(rawText: string, links: string[]): Omit<CVParseResult, '
     extractedSummary.push(`${localJourney.length} milestones`);
   }
 
+  // 11. Publications, Awards & Certifications
+  const localPublications = extractLocalPublications(
+    sections.publications,
+    sections.awards,
+    allUrls
+  );
+  if (localPublications.length > 0) {
+    patch.publications = localPublications;
+    extractedSummary.push(`${localPublications.length} publications`);
+  }
+
+  const localCerts = extractLocalCertifications(sections.certifications, allUrls);
+  if (localCerts.length > 0) {
+    patch.certifications = localCerts;
+    extractedSummary.push(`${localCerts.length} certifications`);
+  }
+
   return { patch, extractedSummary };
+}
+
+const YEAR_RE = /\b(19|20)\d{2}\b/;
+const INLINE_URL_RE = /https?:\/\/[^\s,)]+/i;
+const ACADEMIC_URL_RE = /(?:doi\.org|arxiv\.org|springer\.com|ieeexplore\.ieee\.org|dl\.acm\.org|openreview\.net)/i;
+
+function matchUrlForLine(line: string, candidateUrls: string[], preferAcademic = false): string {
+  const inline = line.match(INLINE_URL_RE)?.[0];
+  if (inline) return sanitizeHref(inline, { allowMailto: false });
+
+  const doiMatch = line.match(/\b(10\.\d{4,9}\/[-._;()/:A-Z0-9]+)\b/i);
+  if (doiMatch) return sanitizeHref(`https://doi.org/${doiMatch[1]}`, { allowMailto: false });
+
+  const lowerWords = line
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4);
+  for (const url of candidateUrls) {
+    const lowUrl = url.toLowerCase();
+    if (preferAcademic && !ACADEMIC_URL_RE.test(lowUrl)) continue;
+    if (lowerWords.some((w) => lowUrl.includes(w))) {
+      return sanitizeHref(url, { allowMailto: false });
+    }
+  }
+  return '';
+}
+
+function extractLocalPublications(
+  pubLines: string[],
+  awardLines: string[],
+  allUrls: string[]
+): PublicationItem[] {
+  const out: PublicationItem[] = [];
+  const pushGroup = (lines: string[], kind: 'publication' | 'award') => {
+    for (const rawLine of lines) {
+      if (out.length >= 8) break;
+      const line = rawLine.replace(BULLET_LINE_RE, '').trim();
+      if (line.length < 6) continue;
+      const url = matchUrlForLine(line, allUrls, kind === 'publication');
+      const year = line.match(YEAR_RE)?.[0] ?? '';
+      const stripped = line
+        .replace(INLINE_URL_RE, '')
+        .replace(/\bDOI\s*:\s*\S+/gi, '')
+        .replace(/[()[\]]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const parts = stripped
+        .split(/\s*[|—–·]\s*|\s+-\s+/)
+        .map((p) => p.replace(/\b(19|20)\d{2}\b/g, '').trim())
+        .filter((p) => p.length >= 2);
+      const title = (parts[0] || stripped.replace(YEAR_RE, '').trim()).slice(0, 120);
+      const venue = (parts[1] || (kind === 'publication' ? 'Research Publication' : 'Honor / Award')).slice(0, 80);
+      if (title.length < 4) continue;
+      out.push({
+        id: `cv-${kind === 'publication' ? 'pub' : 'awd'}-${out.length + 1}`,
+        kind,
+        title,
+        venue,
+        year,
+        url,
+      });
+    }
+  };
+  pushGroup(pubLines, 'publication');
+  pushGroup(awardLines, 'award');
+  return out;
+}
+
+function extractLocalCertifications(
+  certLines: string[],
+  allUrls: string[]
+): CertificationItem[] {
+  const out: CertificationItem[] = [];
+  for (const rawLine of certLines) {
+    if (out.length >= 8) break;
+    const line = rawLine.replace(BULLET_LINE_RE, '').trim();
+    if (line.length < 5) continue;
+    const url = matchUrlForLine(line, allUrls, false);
+    const year = line.match(YEAR_RE)?.[0] ?? '';
+    const stripped = line
+      .replace(INLINE_URL_RE, '')
+      .replace(/[()[\]]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const parts = stripped
+      .split(/\s*[|—–·]\s*|\s+-\s+/)
+      .map((p) => p.replace(/\b(19|20)\d{2}\b/g, '').trim())
+      .filter((p) => p.length >= 2);
+    const name = (parts[0] || stripped.replace(YEAR_RE, '').trim()).slice(0, 100);
+    const issuer = (parts[1] || 'Certified Issuer').slice(0, 72);
+    if (name.length < 3) continue;
+    out.push({
+      id: `cv-cert-${out.length + 1}`,
+      name,
+      issuer,
+      year,
+      url,
+    });
+  }
+  return out;
 }
 
 /**
@@ -725,6 +865,14 @@ export function mergeAiAndLocalPatches(
       ai.patch.journey && ai.patch.journey.length > 0
         ? ai.patch.journey
         : local.patch.journey,
+    publications:
+      ai.patch.publications && ai.patch.publications.length > 0
+        ? ai.patch.publications
+        : local.patch.publications,
+    certifications:
+      ai.patch.certifications && ai.patch.certifications.length > 0
+        ? ai.patch.certifications
+        : local.patch.certifications,
   };
 
   const summary =
