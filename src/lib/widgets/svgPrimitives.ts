@@ -45,6 +45,8 @@ export interface WidgetRenderOutput {
   href?: string;
   /** Optional media record referenced directly (bundled into assets/media-*) */
   usedMediaIds?: string[];
+  /** When true, layoutCompiler omits this widget (and collapses empty rows) */
+  omitted?: boolean;
 }
 
 export interface FontStack {

@@ -227,27 +227,52 @@ export function compileLayoutDocument(
   let totalWidgets = 0;
 
   doc.rows.forEach((row, rowIdx) => {
-    const activeSlots = row.slots.slice(0, row.layout === 'full' ? 1 : 2);
-    if (activeSlots.length === 0) return;
+    const rawActiveSlots = row.slots.slice(0, row.layout === 'full' ? 1 : 2);
+    if (rawActiveSlots.length === 0) return;
 
-    const effectiveLayout = activeSlots.length === 1 ? 'full' : row.layout;
-    const slotSizes = ROW_SLOT_SIZES[effectiveLayout];
-    const widthPercents = ROW_HTML_PERCENTAGES[effectiveLayout];
+    const initialLayout = rawActiveSlots.length === 1 ? 'full' : row.layout;
+    const initialSlotSizes = ROW_SLOT_SIZES[initialLayout];
     const compiledSlots: CompiledSlotPreview[] = [];
     const cellHtmlFragments: string[] = [];
 
-    // Pass 1: measure natural heights for the row
-    const rawPrimaryOutputs = activeSlots.map((widget, slotIdx) =>
+    // Pass 1: measure natural heights (and detect omitted empty-state widgets)
+    const rawMeasuredOutputs = rawActiveSlots.map((widget, slotIdx) =>
       renderSlotForSurface(
         profile,
         doc,
         widget,
-        slotSizes[slotIdx] ?? 'full',
+        initialSlotSizes[slotIdx] ?? 'full',
         doc.surfaceMode,
         mediaMap,
         `r${rowIdx + 1}c${slotIdx + 1}`
       )
     );
+
+    const visibleEntries = rawActiveSlots
+      .map((widget, idx) => ({ widget, initialOut: rawMeasuredOutputs[idx] }))
+      .filter((entry) => !entry.initialOut.omitted);
+
+    if (visibleEntries.length === 0) return;
+
+    // If a split row drops one omitted widget, promote the survivor to full width (850px)
+    const promotedToFull = rawActiveSlots.length === 2 && visibleEntries.length === 1;
+    const activeSlots = visibleEntries.map((entry) => entry.widget);
+    const effectiveLayout = activeSlots.length === 1 ? 'full' : row.layout;
+    const slotSizes = ROW_SLOT_SIZES[effectiveLayout];
+    const widthPercents = ROW_HTML_PERCENTAGES[effectiveLayout];
+    const rawPrimaryOutputs = promotedToFull
+      ? [
+          renderSlotForSurface(
+            profile,
+            doc,
+            activeSlots[0],
+            'full',
+            doc.surfaceMode,
+            mediaMap,
+            `r${rowIdx + 1}c1`
+          ),
+        ]
+      : visibleEntries.map((entry) => entry.initialOut);
 
     // Equalize heights whenever a split row contains two SVG widgets
     let equalizedRowHeight: number | undefined;
