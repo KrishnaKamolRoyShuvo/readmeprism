@@ -223,6 +223,22 @@ const WIDGET_VARIANTS: Record<WidgetType, Array<{ id: string; label: string }>> 
     { id: 'metro-stops', label: 'Metro Station Rail' },
     { id: 'resume-ledger', label: 'Typographic Resume Ledger' },
   ],
+  publications: [
+    { id: 'academic-cards', label: 'Academic Paper Cards' },
+    { id: 'compact-list', label: 'Compact List' },
+  ],
+  'open-source': [
+    { id: 'pr-ledger', label: 'PR & Issue Ledger' },
+    { id: 'repo-summary', label: 'Repository Summary Bars' },
+  ],
+  certifications: [
+    { id: 'credential-grid', label: 'Credential Grid' },
+    { id: 'minimal-list', label: 'Minimal List' },
+  ],
+  services: [
+    { id: 'hire-me-card', label: 'Hire Me Card' },
+    { id: 'freelance-strip', label: 'Compact Freelance Strip' },
+  ],
 };
 
 const BORDER_EFFECTS: Array<{ id: AnimationConfig['borderEffect']; label: string }> = [
@@ -451,6 +467,29 @@ export default function CustomizeStudioView() {
   );
   const [labsOpen, setLabsOpen] = useState(false);
   const labsRef = useRef<HTMLDetailsElement | null>(null);
+
+  // Phase 4B draft form state for Data tab editors
+  const [newPub, setNewPub] = useState({
+    kind: 'publication' as 'publication' | 'award',
+    title: '',
+    venue: '',
+    year: '',
+    url: '',
+  });
+  const [newOs, setNewOs] = useState({
+    repo: '',
+    title: '',
+    kind: 'pr' as 'pr' | 'issue',
+    state: 'merged' as 'merged' | 'open' | 'closed',
+    url: '',
+    date: '',
+  });
+  const [newCert, setNewCert] = useState({
+    name: '',
+    issuer: '',
+    year: '',
+    url: '',
+  });
 
   // Hydrate studioStore & IndexedDB media vault on mount
   useEffect(() => {
@@ -1719,10 +1758,21 @@ export default function CustomizeStudioView() {
                       </div>
                     </div>
 
-                    {/* Max Items for Skills / Projects / Journey */}
+                    {/* Open-Source empty-state auto-hide notice */}
+                    {selectedSelection.widget.type === 'open-source' &&
+                      (combinedProfile.openSourceContributions?.length ?? 0) === 0 && (
+                        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-2 text-[11px] leading-snug text-amber-800 dark:text-amber-200">
+                          Auto-hidden in exported README until you add an open-source contribution in the Data tab.
+                        </div>
+                      )}
+
+                    {/* Max Items for Skills / Projects / Journey / Publications / Open-Source / Certifications */}
                     {(selectedSelection.widget.type === 'skills' ||
                       selectedSelection.widget.type === 'projects' ||
-                      selectedSelection.widget.type === 'journey') && (
+                      selectedSelection.widget.type === 'journey' ||
+                      selectedSelection.widget.type === 'publications' ||
+                      selectedSelection.widget.type === 'open-source' ||
+                      selectedSelection.widget.type === 'certifications') && (
                       <div className="space-y-1">
                         <div className="flex justify-between text-[11px]">
                           <span className="font-semibold text-[#656D76] dark:text-[#8B949E]">
@@ -1737,7 +1787,14 @@ export default function CustomizeStudioView() {
                           type="range"
                           aria-label="Maximum items shown"
                           min={selectedSelection.widget.type === 'skills' ? 4 : 1}
-                          max={selectedSelection.widget.type === 'skills' ? 24 : 5}
+                          max={
+                            selectedSelection.widget.type === 'skills'
+                              ? 24
+                              : selectedSelection.widget.type === 'projects' ||
+                                  selectedSelection.widget.type === 'journey'
+                                ? 5
+                                : 6
+                          }
                           value={
                             selectedSelection.widget.maxItems ??
                             (selectedSelection.widget.type === 'skills' ? 16 : 4)
@@ -2922,6 +2979,432 @@ export default function CustomizeStudioView() {
                     </div>
                   </div>
                 )}
+
+                {/* Phase 4B: Publications & Awards Editor (T35) */}
+                <details className="group pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                  <summary className="flex items-center justify-between cursor-pointer text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E] list-none py-1">
+                    <span>Publications &amp; Awards ({combinedProfile.publications?.length ?? 0})</span>
+                    <span className="text-[10px] group-open:rotate-180 transition-transform">▾</span>
+                  </summary>
+                  <div className="mt-2 space-y-2">
+                    {(combinedProfile.publications ?? []).map((item, idx) => (
+                      <div
+                        key={item.id || `${item.title}-${idx}`}
+                        className="flex items-start justify-between gap-2 rounded-lg p-2 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                            {item.kind === 'award' ? 'Award' : 'Paper'} · {item.title}
+                          </div>
+                          <div className="text-[10px] text-[#656D76] dark:text-[#8B949E] truncate">
+                            {[item.venue, item.year].filter(Boolean).join(' · ')}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${item.title}`}
+                          onClick={() => {
+                            const next = updateStudioState((prev) => ({
+                              ...prev,
+                              manualPatch: {
+                                ...prev.manualPatch,
+                                publications: (prev.manualPatch.publications ?? combinedProfile.publications ?? []).filter((_, i) => i !== idx),
+                              },
+                            }));
+                            setStudio(next);
+                          }}
+                          className="text-xs px-1.5 text-[#656D76] dark:text-[#8B949E] hover:text-rose-500 cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    <div className="space-y-1.5 rounded-lg p-2 border border-dashed border-[#D0D7DE] dark:border-[#30363D]">
+                      <div className="flex gap-1.5">
+                        <select
+                          aria-label="Publication or award kind"
+                          value={newPub.kind}
+                          onChange={(e) => setNewPub((p) => ({ ...p, kind: e.target.value as 'publication' | 'award' }))}
+                          className="px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                        >
+                          <option value="publication">Paper</option>
+                          <option value="award">Award</option>
+                        </select>
+                        <input
+                          type="text"
+                          placeholder="Year"
+                          aria-label="Publication year"
+                          value={newPub.year}
+                          onChange={(e) => setNewPub((p) => ({ ...p, year: e.target.value }))}
+                          className="w-20 px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Title"
+                        aria-label="Publication title"
+                        value={newPub.title}
+                        onChange={(e) => setNewPub((p) => ({ ...p, title: e.target.value }))}
+                        className="w-full px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Venue / Conference / Organization"
+                        aria-label="Publication venue"
+                        value={newPub.venue}
+                        onChange={(e) => setNewPub((p) => ({ ...p, venue: e.target.value }))}
+                        className="w-full px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
+                      <input
+                        type="url"
+                        placeholder="DOI or link (optional)"
+                        aria-label="Publication link"
+                        value={newPub.url}
+                        onChange={(e) => setNewPub((p) => ({ ...p, url: e.target.value }))}
+                        className="w-full px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newPub.title.trim()) return;
+                          const next = updateStudioState((prev) => ({
+                            ...prev,
+                            manualPatch: {
+                              ...prev.manualPatch,
+                              publications: [
+                                ...(prev.manualPatch.publications ?? combinedProfile.publications ?? []),
+                                {
+                                  id: `pub-${Date.now()}`,
+                                  kind: newPub.kind,
+                                  title: newPub.title.trim(),
+                                  venue: newPub.venue.trim() || (newPub.kind === 'award' ? 'Honor' : 'Publication'),
+                                  year: newPub.year.trim(),
+                                  url: newPub.url.trim(),
+                                },
+                              ],
+                            },
+                          }));
+                          setStudio(next);
+                          setNewPub({ kind: newPub.kind, title: '', venue: '', year: '', url: '' });
+                        }}
+                        className="w-full py-1.5 rounded-md text-[11px] font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white cursor-pointer"
+                      >
+                        + Add Publication / Award
+                      </button>
+                    </div>
+                  </div>
+                </details>
+
+                {/* Phase 4B: Open-Source Contributions Editor (T36) */}
+                <details className="group pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                  <summary className="flex items-center justify-between cursor-pointer text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E] list-none py-1">
+                    <span>Open-Source PRs ({combinedProfile.openSourceContributions?.length ?? 0})</span>
+                    <span className="text-[10px] group-open:rotate-180 transition-transform">▾</span>
+                  </summary>
+                  <div className="mt-2 space-y-2">
+                    <p className="text-[10.5px] leading-snug text-[#656D76] dark:text-[#8B949E]">
+                      External merged PRs and issues. Empty lists auto-hide the widget in exported READMEs.
+                    </p>
+                    {(combinedProfile.openSourceContributions ?? []).map((item, idx) => (
+                      <div
+                        key={item.id || `${item.repo}-${idx}`}
+                        className="flex items-start justify-between gap-2 rounded-lg p-2 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                            {item.state.toUpperCase()} · {item.repo}
+                          </div>
+                          <div className="text-[10px] text-[#656D76] dark:text-[#8B949E] truncate">
+                            {item.title}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${item.title}`}
+                          onClick={() => {
+                            const next = updateStudioState((prev) => ({
+                              ...prev,
+                              manualPatch: {
+                                ...prev.manualPatch,
+                                openSourceContributions: (prev.manualPatch.openSourceContributions ?? combinedProfile.openSourceContributions ?? []).filter((_, i) => i !== idx),
+                              },
+                            }));
+                            setStudio(next);
+                          }}
+                          className="text-xs px-1.5 text-[#656D76] dark:text-[#8B949E] hover:text-rose-500 cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    <div className="space-y-1.5 rounded-lg p-2 border border-dashed border-[#D0D7DE] dark:border-[#30363D]">
+                      <div className="flex gap-1.5">
+                        <select
+                          aria-label="Open-source item kind"
+                          value={newOs.kind}
+                          onChange={(e) => setNewOs((o) => ({ ...o, kind: e.target.value as 'pr' | 'issue' }))}
+                          className="px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                        >
+                          <option value="pr">PR</option>
+                          <option value="issue">Issue</option>
+                        </select>
+                        <select
+                          aria-label="Open-source item state"
+                          value={newOs.state}
+                          onChange={(e) => setNewOs((o) => ({ ...o, state: e.target.value as 'merged' | 'open' | 'closed' }))}
+                          className="px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                        >
+                          <option value="merged">Merged</option>
+                          <option value="open">Open</option>
+                          <option value="closed">Closed</option>
+                        </select>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="owner/repo (e.g. withastro/astro)"
+                        aria-label="Open-source repository"
+                        value={newOs.repo}
+                        onChange={(e) => setNewOs((o) => ({ ...o, repo: e.target.value }))}
+                        className="w-full px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
+                      <input
+                        type="text"
+                        placeholder="PR or issue title"
+                        aria-label="Open-source contribution title"
+                        value={newOs.title}
+                        onChange={(e) => setNewOs((o) => ({ ...o, title: e.target.value }))}
+                        className="w-full px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
+                      <input
+                        type="url"
+                        placeholder="GitHub PR/Issue URL (optional)"
+                        aria-label="Open-source contribution URL"
+                        value={newOs.url}
+                        onChange={(e) => setNewOs((o) => ({ ...o, url: e.target.value }))}
+                        className="w-full px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newOs.repo.trim() || !newOs.title.trim()) return;
+                          const next = updateStudioState((prev) => ({
+                            ...prev,
+                            manualPatch: {
+                              ...prev.manualPatch,
+                              openSourceContributions: [
+                                ...(prev.manualPatch.openSourceContributions ?? combinedProfile.openSourceContributions ?? []),
+                                {
+                                  id: `os-${Date.now()}`,
+                                  repo: newOs.repo.trim(),
+                                  title: newOs.title.trim(),
+                                  kind: newOs.kind,
+                                  state: newOs.state,
+                                  url: newOs.url.trim(),
+                                  date: newOs.date.trim() || new Date().toISOString().slice(0, 10),
+                                },
+                              ],
+                            },
+                          }));
+                          setStudio(next);
+                          setNewOs({ repo: '', title: '', kind: newOs.kind, state: newOs.state, url: '', date: '' });
+                        }}
+                        className="w-full py-1.5 rounded-md text-[11px] font-semibold bg-[#059669] hover:bg-[#047857] text-white cursor-pointer"
+                      >
+                        + Add Open-Source Contribution
+                      </button>
+                    </div>
+                  </div>
+                </details>
+
+                {/* Phase 4B: Certifications Editor (T38) */}
+                <details className="group pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                  <summary className="flex items-center justify-between cursor-pointer text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E] list-none py-1">
+                    <span>Certifications ({combinedProfile.certifications?.length ?? 0})</span>
+                    <span className="text-[10px] group-open:rotate-180 transition-transform">▾</span>
+                  </summary>
+                  <div className="mt-2 space-y-2">
+                    {(combinedProfile.certifications ?? []).map((cert, idx) => (
+                      <div
+                        key={cert.id || `${cert.name}-${idx}`}
+                        className="flex items-start justify-between gap-2 rounded-lg p-2 bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D]"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-semibold text-[#1F2328] dark:text-[#E6EDF3] truncate">
+                            {cert.name}
+                          </div>
+                          <div className="text-[10px] text-[#656D76] dark:text-[#8B949E] truncate">
+                            {[cert.issuer, cert.year].filter(Boolean).join(' · ')}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${cert.name}`}
+                          onClick={() => {
+                            const next = updateStudioState((prev) => ({
+                              ...prev,
+                              manualPatch: {
+                                ...prev.manualPatch,
+                                certifications: (prev.manualPatch.certifications ?? combinedProfile.certifications ?? []).filter((_, i) => i !== idx),
+                              },
+                            }));
+                            setStudio(next);
+                          }}
+                          className="text-xs px-1.5 text-[#656D76] dark:text-[#8B949E] hover:text-rose-500 cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    <div className="space-y-1.5 rounded-lg p-2 border border-dashed border-[#D0D7DE] dark:border-[#30363D]">
+                      <input
+                        type="text"
+                        placeholder="Certification name"
+                        aria-label="Certification name"
+                        value={newCert.name}
+                        onChange={(e) => setNewCert((c) => ({ ...c, name: e.target.value }))}
+                        className="w-full px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          placeholder="Issuer"
+                          aria-label="Certification issuer"
+                          value={newCert.issuer}
+                          onChange={(e) => setNewCert((c) => ({ ...c, issuer: e.target.value }))}
+                          className="flex-1 px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Year"
+                          aria-label="Certification year"
+                          value={newCert.year}
+                          onChange={(e) => setNewCert((c) => ({ ...c, year: e.target.value }))}
+                          className="w-20 px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                        />
+                      </div>
+                      <input
+                        type="url"
+                        placeholder="Verification URL (optional)"
+                        aria-label="Certification URL"
+                        value={newCert.url}
+                        onChange={(e) => setNewCert((c) => ({ ...c, url: e.target.value }))}
+                        className="w-full px-2 py-1 rounded-md text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newCert.name.trim()) return;
+                          const next = updateStudioState((prev) => ({
+                            ...prev,
+                            manualPatch: {
+                              ...prev.manualPatch,
+                              certifications: [
+                                ...(prev.manualPatch.certifications ?? combinedProfile.certifications ?? []),
+                                {
+                                  id: `cert-${Date.now()}`,
+                                  name: newCert.name.trim(),
+                                  issuer: newCert.issuer.trim() || 'Certified Issuer',
+                                  year: newCert.year.trim(),
+                                  url: newCert.url.trim(),
+                                },
+                              ],
+                            },
+                          }));
+                          setStudio(next);
+                          setNewCert({ name: '', issuer: '', year: '', url: '' });
+                        }}
+                        className="w-full py-1.5 rounded-md text-[11px] font-semibold bg-[#6366F1] hover:bg-[#4F46E5] text-white cursor-pointer"
+                      >
+                        + Add Certification
+                      </button>
+                    </div>
+                  </div>
+                </details>
+
+                {/* Phase 4B: Services & Hire Me Editor (T38) */}
+                <details className="group pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">
+                  <summary className="flex items-center justify-between cursor-pointer text-[11px] font-bold uppercase tracking-wider text-[#656D76] dark:text-[#8B949E] list-none py-1">
+                    <span>Services &amp; Hire Me</span>
+                    <span className="text-[10px] group-open:rotate-180 transition-transform">▾</span>
+                  </summary>
+                  <div className="mt-2 space-y-1.5">
+                    {(() => {
+                      const svc = studio.manualPatch.services ?? combinedProfile.services ?? {
+                        headline: '',
+                        availability: '',
+                        offerings: [],
+                        ctaLabel: '',
+                        ctaUrl: '',
+                      };
+                      const patchServices = (patch: Partial<typeof svc>) => {
+                        const next = updateStudioState((prev) => ({
+                          ...prev,
+                          manualPatch: {
+                            ...prev.manualPatch,
+                            services: {
+                              ...(prev.manualPatch.services ?? svc),
+                              ...patch,
+                            },
+                          },
+                        }));
+                        setStudio(next);
+                      };
+                      return (
+                        <>
+                          <input
+                            type="text"
+                            placeholder="Headline (e.g. Available for Full-Stack APIs)"
+                            aria-label="Services headline"
+                            value={svc.headline}
+                            onChange={(e) => patchServices({ headline: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Availability (e.g. Open for Freelance)"
+                            aria-label="Services availability"
+                            value={svc.availability}
+                            onChange={(e) => patchServices({ availability: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Offerings (comma-separated)"
+                            aria-label="Service offerings"
+                            value={svc.offerings.join(', ')}
+                            onChange={(e) =>
+                              patchServices({
+                                offerings: e.target.value
+                                  .split(',')
+                                  .map((s) => s.trim())
+                                  .filter(Boolean),
+                              })
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                          />
+                          <div className="flex gap-1.5">
+                            <input
+                              type="text"
+                              placeholder="CTA label"
+                              aria-label="Services CTA label"
+                              value={svc.ctaLabel}
+                              onChange={(e) => patchServices({ ctaLabel: e.target.value })}
+                              className="w-28 px-2 py-1.5 rounded-lg text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                            />
+                            <input
+                              type="url"
+                              placeholder="Booking / contact URL"
+                              aria-label="Services CTA URL"
+                              value={svc.ctaUrl}
+                              onChange={(e) => patchServices({ ctaUrl: e.target.value })}
+                              className="flex-1 px-2 py-1.5 rounded-lg text-[11px] bg-[#F6F8FA] dark:bg-[#0D1117] border border-[#D0D7DE] dark:border-[#30363D] text-[#1F2328] dark:text-[#E6EDF3]"
+                            />
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </details>
 
                 {/* Auto-Refresh GitHub Action */}
                 <div className="space-y-2.5 pt-2 border-t border-[#D0D7DE] dark:border-[#30363D]">

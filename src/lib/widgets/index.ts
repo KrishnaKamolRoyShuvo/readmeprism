@@ -19,6 +19,12 @@ import {
   renderProjectsWidget,
   renderSkillsWidget,
 } from './showcaseWidgets';
+import {
+  renderCertificationsWidget,
+  renderOpenSourceWidget,
+  renderPublicationsWidget,
+  renderServicesWidget,
+} from './portfolioWidgets';
 import type { WidgetRenderContext, WidgetRenderOutput } from './svgPrimitives';
 
 export type WidgetRendererFn = (ctx: WidgetRenderContext) => WidgetRenderOutput;
@@ -38,6 +44,10 @@ const WIDGET_RENDERERS: Record<WidgetType, WidgetRendererFn> = {
   'top-langs': renderTopLangsWidget,
   status: renderStatusWidget,
   'media-banner': renderMediaBannerWidget,
+  publications: renderPublicationsWidget,
+  'open-source': renderOpenSourceWidget,
+  certifications: renderCertificationsWidget,
+  services: renderServicesWidget,
 };
 
 /**

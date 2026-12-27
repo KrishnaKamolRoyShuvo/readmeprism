@@ -78,7 +78,11 @@ export type WidgetType =
   | 'lang-radar'
   | 'top-langs'
   | 'status'
-  | 'media-banner';
+  | 'media-banner'
+  | 'publications'
+  | 'open-source'
+  | 'certifications'
+  | 'services';
 
 export type PlacementPosition = 'above' | 'below' | 'left' | 'right';
 
@@ -220,6 +224,42 @@ export const WIDGET_CATALOG: Record<WidgetType, WidgetCatalogMeta> = {
     canPairSideBySide: true,
     preferredSplit: '40-60',
     defaultVariant: 'framed-media',
+  },
+  publications: {
+    type: 'publications',
+    label: 'Publications & Awards',
+    shortDesc: 'Research papers, DOI links, thesis distinctions, and honors',
+    category: 'showcase',
+    canPairSideBySide: true,
+    preferredSplit: '60-40',
+    defaultVariant: 'academic-cards',
+  },
+  'open-source': {
+    type: 'open-source',
+    label: 'Open-Source Contributions',
+    shortDesc: 'Merged PRs and issues on external repositories (auto-hidden if empty)',
+    category: 'metrics',
+    canPairSideBySide: true,
+    preferredSplit: '50-50',
+    defaultVariant: 'pr-ledger',
+  },
+  certifications: {
+    type: 'certifications',
+    label: 'Certifications',
+    shortDesc: 'Verified licenses, cloud credentials, and course certificates',
+    category: 'showcase',
+    canPairSideBySide: true,
+    preferredSplit: '50-50',
+    defaultVariant: 'credential-grid',
+  },
+  services: {
+    type: 'services',
+    label: 'Services & Hire Me',
+    shortDesc: 'Freelance availability beacon, service offerings, and booking CTA',
+    category: 'identity',
+    canPairSideBySide: true,
+    preferredSplit: '50-50',
+    defaultVariant: 'hire-me-card',
   },
 };
 
